@@ -266,6 +266,10 @@ private fun AppNavHost() {
             )
         }
 
+        composable("eboard") {
+            cc.skysparkle.matewave.ui.screens.EBoardScreen(onBack = { navController.popBackStack() })
+        }
+
         composable("history") {
             cc.skysparkle.matewave.ui.screens.HistoryScreen(
                 onBack = { navController.popBackStack() },
@@ -298,6 +302,8 @@ private fun AppNavHost() {
                 onOpenPermissions = { navController.navigate("permissions") },
                 onOpenAppearance = { navController.navigate("appearance") },
                 onOpenLicenses = { navController.navigate("licenses") },
+                onOpenLichess = { navController.navigate("lichess") },
+                onOpenEBoard = { navController.navigate("eboard") },
                 onOpenShare = { navController.navigate("shareApk") },
                 onOpenGuide = { navController.navigate("guide") }
             )

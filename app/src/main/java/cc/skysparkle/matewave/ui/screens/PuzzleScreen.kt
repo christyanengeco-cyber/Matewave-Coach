@@ -143,6 +143,14 @@ fun PuzzleSolveScreen(viewModel: GameViewModel, onBack: () -> Unit, onNextPuzzle
             Text(text, color = color, style = MaterialTheme.typography.titleMedium)
         }
 
+        cc.skysparkle.matewave.ui.components.EBoardBridge(
+            board = state.board,
+            lastMove = state.lastMove,
+            canMove = state.puzzleStarted && !state.puzzleAutoMoving && !state.puzzleSolved &&
+                state.pendingPromotion == null && state.board.sideToMove == state.myColor,
+            onMove = viewModel::playBoardMove
+        )
+
         // Progress through multi-move puzzles: one dot per move of the solver.
         if (puzzle != null) {
             val total = (puzzle.solutionUci.size + 1) / 2

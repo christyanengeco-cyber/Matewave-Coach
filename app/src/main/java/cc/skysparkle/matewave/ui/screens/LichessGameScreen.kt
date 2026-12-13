@@ -143,6 +143,12 @@ fun LichessGameScreen(
         }
     ) {
         LichessPlayerRow(s.me, bottomColor, s, viewModel.clock)
+        cc.skysparkle.matewave.ui.components.EBoardBridge(
+            board = s.board,
+            lastMove = s.lastMove,
+            canMove = s.myTurn && !s.loading,
+            onMove = viewModel::playBoardMove
+        )
         // No opening name or move marks during the game: that would be outside help.
         MovesBar(sans = s.sans, startBoard = s.startBoard, opening = null)
 

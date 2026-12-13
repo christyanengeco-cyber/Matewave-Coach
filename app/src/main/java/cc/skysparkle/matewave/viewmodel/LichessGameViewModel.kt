@@ -338,6 +338,11 @@ class LichessGameViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** A move made on the electronic board. */
+    fun playBoardMove(move: Move) {
+        if (_state.value.myTurn) play(move)
+    }
+
     fun choosePromotion(type: PieceType) {
         val s = _state.value
         val p = s.pendingPromotion ?: return

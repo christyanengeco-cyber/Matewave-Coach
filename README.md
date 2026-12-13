@@ -35,11 +35,14 @@
 - **6,000+ puzzles** picked for your rating, plus three paths of 100 levels each.
 - **Opening trainer** — learn lines and their variations step by step.
 - **Play nearby** over Bluetooth or Wi-Fi/LAN, with up to 20 spectators.
+- **Lichess** (optional): sign in to play friends or players worldwide, see who is online, bring your Lichess games into My games and count puzzles for your Lichess rating.
+- **My games**: every finished game in one list, from this phone and from Lichess, each one open to review, share as PGN or upload to Lichess.
+- **Electronic boards** over Bluetooth: Chessnut, Millennium (ChessLink) and DGT Pegasus. Play on the real board; its lights show the other side's move.
 - **Stockfish analysis** marks every move (brilliant, best, mistake, blunder…) while you play.
 - **Game review** after every game: accuracy for both sides, an advantage graph and the better move where one was missed.
 - **Backups** of your profile, progress and settings to a file on the device.
 - **Share the app** with a friend via QR code.
-- **Optional jazz radio**, dark colour styles and no ads.
+- **Optional jazz radio**, dark colour styles, 16 piece sets from Lichess and no ads.
 - **Seven languages** — English, Russian, German, Japanese, Lithuanian, Chinese and Spanish.
 
 ## Verify the APK
@@ -78,3 +81,24 @@ Matewave is free and ad-free. If you'd like to, you can [support the project](ht
 ## License
 
 [GPL-3.0-or-later](LICENSE). Stockfish 15.1 in `app/src/main/cpp/stockfish` is GPL-3.0 by the Stockfish developers; Matewave changes only its default for the "Use NNUE" option.
+
+### Piece sets
+
+The piece sets come from [Lichess](https://github.com/lichess-org/lila/tree/master/public/piece) and were converted to WebP:
+
+| Set | Author | License |
+|---|---|---|
+| cburnett | Colin M.L. Burnett | GPLv2+ |
+| Merida | Armando Hernandez Marroquin | GPLv2+ |
+| Chessnut | Alexis Luengas | Apache 2.0 |
+| MPChess | Maxime Chupin | GPLv3+ |
+| Pixel | therealqtpi | AGPLv3+ |
+| Fantasy, Spatial, Celtic | Maurizio Monge | MIT |
+| RhosGFX | RhosGFX | CC0 1.0 |
+| Papercut | Nikolay Anzarov | CC BY 4.0 |
+| Firi | James Faure | CC BY 4.0 |
+| Kiwen-suwi | neverRare | CC BY 4.0 |
+| Totoy | Kosal Sen | CC BY 4.0 |
+| Pirouetti | pirouetti | AGPLv3+ |
+| Letter | usolando | AGPLv3+ |
+| Shapes | flugsio | CC BY-SA 4.0 |

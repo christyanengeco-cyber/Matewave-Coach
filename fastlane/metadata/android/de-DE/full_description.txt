@@ -6,6 +6,7 @@
 <li>Lerne und übe Eröffnungen, Varianten und Zugfolgen.</li>
 <li>Spiele lokal mit Freunden über WLAN, LAN oder Bluetooth.</li>
 <li>Genieße eine aufgeräumte Open-Source-Schach-App mit dunklem Design und sechs Sprachen.</li>
+<li>Auf Wunsch: online spielen über Lichess und elektronische Bretter von Chessnut, Millennium und DGT Pegasus verbinden.</li>
 </ul>
 
 <p>Wähle einen Modus und leg los: Trainiere gegen die KI, löse Aufgaben, studiere Eröffnungslinien oder verbinde dich über dein lokales Netzwerk mit einem Spieler in der Nähe. Matewave ist für Einsteiger gemacht, die das Spiel lernen, und für erfahrene Spieler, die konzentriert üben wollen – ganz ohne Online-Matchmaking.</p>

@@ -6,6 +6,7 @@
 <li>Aprende y practica aperturas, variantes y secuencias de jugadas.</li>
 <li>Juega partidas multijugador locales con amigos por Wi-Fi, red local o Bluetooth.</li>
 <li>Disfruta de una aplicación de ajedrez limpia, de código abierto, con tema oscuro y disponible en siete idiomas.</li>
+<li>Si quieres: juega en línea con Lichess y conecta tableros electrónicos Chessnut, Millennium y DGT Pegasus.</li>
 </ul>
 
 <p>Elige un modo y empieza a jugar: practica contra la IA, resuelve problemas, estudia líneas de apertura o conéctate con un jugador cercano en tu red local. Matewave está pensada tanto para quienes están aprendiendo a jugar como para jugadores con experiencia que quieren practicar de forma concentrada y sin emparejamientos en línea.</p>

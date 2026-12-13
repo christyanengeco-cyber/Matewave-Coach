@@ -550,6 +550,19 @@ class GameViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(pendingPromotion = null)
     }
 
+    /**
+     * A move made on the electronic board: played as two taps would play it, so every mode
+     * (puzzles included) checks it the same way. A promotion takes the piece the board shows.
+     */
+    fun playBoardMove(move: Move) {
+        if (_uiState.value.selectedSquare != null) {
+            _uiState.value = _uiState.value.copy(selectedSquare = null, legalTargetsFromSelected = emptyList())
+        }
+        onSquareClicked(move.from)
+        onSquareClicked(move.to)
+        if (_uiState.value.pendingPromotion != null) choosePromotion(move.promotion ?: PieceType.QUEEN)
+    }
+
     private fun makeMove(move: Move, sendToNetwork: Boolean = true) {
         val state = _uiState.value
         val movedSide = state.board.sideToMove

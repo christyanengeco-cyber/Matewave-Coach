@@ -234,6 +234,14 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
             )
         }
 
+        cc.skysparkle.matewave.ui.components.EBoardBridge(
+            board = state.board,
+            lastMove = state.lastMove,
+            canMove = state.status == GameStatus.ONGOING && state.pendingPromotion == null &&
+                (state.mode == GameMode.LOCAL || state.board.sideToMove == state.myColor),
+            onMove = viewModel::playBoardMove
+        )
+
         // The result dialog was closed to look at the board: one tap brings it back.
         if (state.status != GameStatus.ONGOING && gameOverHidden) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
