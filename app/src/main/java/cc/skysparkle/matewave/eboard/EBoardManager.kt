@@ -176,7 +176,7 @@ object EBoardManager {
     private fun startOps() {
         opsJob?.cancel()
         // Anything still queued from an earlier connection is dropped.
-        while (ops.tryReceive().isSuccess) Unit
+        while (ops.tryReceive().isSuccess) { }
         opsJob = scope.launch {
             for (op in ops) {
                 op()
