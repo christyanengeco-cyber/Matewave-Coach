@@ -292,6 +292,13 @@ private fun LichessPlayerRow(side: LichessSide, color: PieceColor, s: LichessGam
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+            // Pieces this side has taken and the material lead, as in every other game.
+            val material = remember(s.board) { cc.skysparkle.matewave.engine.Material.balance(s.board) }
+            cc.skysparkle.matewave.ui.components.CapturedPiecesRow(
+                captured = if (color == PieceColor.WHITE) material.capturedByWhite else material.capturedByBlack,
+                capturedColor = if (color == PieceColor.WHITE) PieceColor.BLACK else PieceColor.WHITE,
+                advantage = if (color == PieceColor.WHITE) material.advantage else -material.advantage
+            )
         }
         val cs by clock.collectAsState()
         cs?.let { BigClock(if (color == PieceColor.WHITE) it.whiteMillis else it.blackMillis, active && it.running == color) }
