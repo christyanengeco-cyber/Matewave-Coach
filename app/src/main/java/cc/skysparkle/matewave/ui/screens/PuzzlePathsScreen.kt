@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
@@ -89,9 +90,19 @@ fun PuzzlePathsScreen(
 
     val scroll = rememberScrollState()
     var currentY by remember(selectedKey) { mutableIntStateOf(-1) }
+    // On opening the path appears already at the current level; switching paths glides there.
+    var positioned by remember { mutableStateOf(false) }
     LaunchedEffect(currentY) {
-        if (currentY >= 0) scroll.animateScrollTo((currentY - 360).coerceAtLeast(0))
+        if (currentY < 0) return@LaunchedEffect
+        val target = (currentY - 360).coerceAtLeast(0)
+        if (positioned) {
+            scroll.animateScrollTo(target)
+        } else {
+            scroll.scrollTo(target)
+            positioned = true
+        }
     }
+    val levelsAlpha by androidx.compose.animation.core.animateFloatAsState(if (positioned) 1f else 0f, label = "levels")
 
     val lockedText = stringResource(R.string.puzzle_level_locked)
 
@@ -149,6 +160,7 @@ fun PuzzlePathsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .graphicsLayer { alpha = if (done >= total) 1f else levelsAlpha }
                         .then(
                             if (state == LevelState.CURRENT) {
                                 Modifier.onGloballyPositioned { currentY = it.positionInParent().y.toInt() }

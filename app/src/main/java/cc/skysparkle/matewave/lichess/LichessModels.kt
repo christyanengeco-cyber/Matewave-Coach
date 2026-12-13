@@ -1,8 +1,6 @@
 package cc.skysparkle.matewave.lichess
 
 import cc.skysparkle.matewave.engine.Board
-import cc.skysparkle.matewave.engine.ChessEngine
-import cc.skysparkle.matewave.engine.Notation
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -35,6 +33,10 @@ data class LichessUser(
     val online: Boolean
 ) {
     fun rating(key: String): PerfRating? = perfs[key]
+
+    /** The rating that stands for the player: the kind of game played most. */
+    fun mainRating(): PerfRating? =
+        listOf("rapid", "blitz", "classical", "bullet").mapNotNull { perfs[it] }.maxByOrNull { it.games }
 
     companion object {
         /** The ratings shown in the app, in this order. */
@@ -258,60 +260,5 @@ data class ExportedGame(
     }
 }
 
-/** A Lichess puzzle: [fen] is the position the solver plays from, [solution] in UCI. */
-data class LichessPuzzle(
-    val id: String,
-    val rating: Int,
-    val fen: String,
-    val solution: List<String>,
-    val themes: List<String>,
-    val lastMove: String?
-) {
-    companion object {
-        fun parse(o: JSONObject): LichessPuzzle? {
-            val p = o.optJSONObject("puzzle") ?: return null
-            val sol = p.optJSONArray("solution") ?: return null
-            val solution = (0 until sol.length()).map { sol.optString(it) }.filter { it.isNotEmpty() }
-            val themesArr = p.optJSONArray("themes")
-            val themes = if (themesArr == null) emptyList() else (0 until themesArr.length()).map { themesArr.optString(it) }
-            // Newer answers carry the position; otherwise it is the game's moves played out.
-            val fen = p.str("fen") ?: o.optJSONObject("game")?.str("pgn")?.let { fenAfter(it) } ?: return null
-            return LichessPuzzle(p.str("id") ?: return null, p.optInt("rating", 1500), fen, solution, themes, p.str("lastMove"))
-        }
-
-        private fun fenAfter(sanMoves: String): String? {
-            var board = Board.startPosition()
-            for (san in sanMoves.split(" ").filter { it.isNotBlank() }) {
-                val move = Notation.fromSan(board, san) ?: return null
-                board = ChessEngine.applyMove(board, move)
-            }
-            return board.toFen()
-        }
-    }
-}
-
 data class PuzzleResult(val id: String, val win: Boolean)
 
-/** How the player did in each puzzle theme over the last days. */
-data class PuzzleDashboard(val days: Int, val themes: List<ThemeResult>) {
-    data class ThemeResult(val key: String, val name: String, val played: Int, val firstWins: Int, val performance: Int) {
-        val winRate: Double get() = if (played == 0) 0.0 else firstWins.toDouble() / played
-    }
-
-    /** Themes with enough puzzles played, weakest first. */
-    fun weakest(limit: Int = 3): List<ThemeResult> =
-        themes.filter { it.played >= 5 }.sortedBy { it.performance }.take(limit)
-
-    companion object {
-        fun parse(o: JSONObject): PuzzleDashboard {
-            val t = o.optJSONObject("themes")
-            val list = ArrayList<ThemeResult>()
-            if (t != null) for (key in t.keys()) {
-                val e = t.optJSONObject(key) ?: continue
-                val r = e.optJSONObject("results") ?: continue
-                list.add(ThemeResult(key, e.str("theme") ?: key, r.optInt("nb"), r.optInt("firstWins"), r.optInt("performance")))
-            }
-            return PuzzleDashboard(o.optInt("days", 30), list)
-        }
-    }
-}

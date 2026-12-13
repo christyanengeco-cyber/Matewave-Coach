@@ -1,7 +1,6 @@
 package cc.skysparkle.matewave.lichess
 
 import android.content.Context
-import cc.skysparkle.matewave.puzzles.Puzzle
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -49,31 +48,5 @@ object LichessPuzzleSync {
             for (i in arr.length() until now.length()) rest.put(now.get(i))
             prefs(context).edit().putString(KEY_QUEUE, rest.toString()).apply()
         }
-    }
-
-    /** A puzzle from the Lichess API as the app's puzzle; the id stays negative to keep it apart. */
-    fun toPuzzle(p: LichessPuzzle): Puzzle = Puzzle(
-        id = -(p.id.hashCode() and 0x3fffffff) - 1,
-        theme = themeOf(p.themes),
-        fen = p.fen,
-        solutionUci = p.solution,
-        rating = p.rating,
-        lichessId = p.id
-    )
-
-    /** The app's theme name for Lichess theme keys, for the puzzle title. */
-    private fun themeOf(themes: List<String>): String {
-        val map = linkedMapOf(
-            "mateIn1" to "mate_in_1", "mateIn2" to "mate_in_2", "mateIn3" to "mate_in_3",
-            "fork" to "fork", "pin" to "pin", "skewer" to "skewer", "discoveredAttack" to "discovered_attack",
-            "hangingPiece" to "hanging_piece", "sacrifice" to "sacrifice", "deflection" to "deflection",
-            "zugzwang" to "zugzwang", "trappedPiece" to "trapped_piece", "promotion" to "promotion",
-            "attraction" to "attraction", "doubleCheck" to "double_check", "clearance" to "clearance",
-            "enPassant" to "en_passant", "interference" to "interference", "xRayAttack" to "xray",
-            "rookEndgame" to "rook_endgame", "pawnEndgame" to "pawn_endgame", "bishopEndgame" to "bishop_endgame",
-            "knightEndgame" to "knight_endgame", "queenEndgame" to "queen_endgame"
-        )
-        for ((k, v) in map) if (k in themes) return v
-        return "tactic"
     }
 }

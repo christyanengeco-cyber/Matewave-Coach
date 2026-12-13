@@ -66,8 +66,15 @@ fun FriendsScreen(
     onSettingsClick: () -> Unit,
     onAccountClick: () -> Unit,
     onPlay: () -> Unit = {},
-    onWatch: (SpectateTarget) -> Unit = {}
+    onWatch: (SpectateTarget) -> Unit = {},
+    onLichessChallenge: (String) -> Unit = {}
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lichessName by cc.skysparkle.matewave.lichess.LichessAccount.username.collectAsState()
+    val lichessFriends by cc.skysparkle.matewave.lichess.LichessAccount.friends.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(lichessName) {
+        if (lichessName != null) runCatching { cc.skysparkle.matewave.lichess.LichessAccount.refreshFriends(context) }
+    }
     var onlineOnly by remember { mutableStateOf(false) }
     var version by remember { mutableStateOf(0) }
     var opened by remember { mutableStateOf<FriendEntry?>(null) }
@@ -125,7 +132,7 @@ fun FriendsScreen(
         val savedIds = friends.map { it.userId }.toSet()
         val strangers = peers.values.filter { it.playerId !in savedIds }
 
-        if (friends.isEmpty() && strangers.isEmpty()) {
+        if (friends.isEmpty() && strangers.isEmpty() && lichessFriends.isEmpty()) {
             // Empty state with the action that fills the list.
             Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.friends_nobody_title), color = ink, style = MaterialTheme.typography.titleMedium)
@@ -184,7 +191,10 @@ fun FriendsScreen(
             }
         }
 
-        if (visible.isEmpty() && strangers.isEmpty()) {
+        val lichessVisible = lichessFriends.filter { !onlineOnly || it.online }
+        if (lichessVisible.isNotEmpty()) LichessFollowing(lichessVisible, onLichessChallenge)
+
+        if (visible.isEmpty() && strangers.isEmpty() && lichessVisible.isEmpty()) {
             Text(stringResource(R.string.friends_filter_empty), color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.bodyMedium)
         }
 

@@ -240,15 +240,14 @@ private fun AppNavHost() {
             cc.skysparkle.matewave.ui.components.RatePromptHost()
         }
 
+        composable("lichessLogin") {
+            cc.skysparkle.matewave.ui.screens.LichessLoginScreen(onDone = { navController.popBackStack() })
+        }
+
         composable("lichess") {
             cc.skysparkle.matewave.ui.screens.LichessScreen(
                 onBack = { navController.popBackStack() },
-                onOpenGame = { id -> navController.navigate("lichessGame/$id") { launchSingleTop = true } },
-                onStartPuzzle = { puzzle ->
-                    viewModel.startPuzzle(puzzle)
-                    navController.navigate("puzzleSolve")
-                },
-                onOpenHistory = { navController.navigate("history") }
+                onOpenGame = { id -> navController.navigate("lichessGame/$id") { launchSingleTop = true } }
             )
         }
 
@@ -347,6 +346,10 @@ private fun AppNavHost() {
             FriendsScreen(
                 presence = presence,
                 onPlay = { navController.navigate("connectionNearby") },
+                onLichessChallenge = { name ->
+                    cc.skysparkle.matewave.lichess.LichessAccount.requestChallenge(name)
+                    navController.navigate("lichess")
+                },
                 onWatch = { target ->
                     spectateTarget = target
                     navController.navigate("spectate")

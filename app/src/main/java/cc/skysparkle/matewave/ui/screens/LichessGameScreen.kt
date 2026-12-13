@@ -44,10 +44,12 @@ import cc.skysparkle.matewave.ui.components.AppDialog
 import cc.skysparkle.matewave.ui.components.AppIcon
 import cc.skysparkle.matewave.ui.components.BoardScaffold
 import cc.skysparkle.matewave.ui.components.ButtonIcon
+import cc.skysparkle.matewave.ui.components.LichessLogo
+import cc.skysparkle.matewave.ui.components.PlayerAvatar
+import cc.skysparkle.matewave.ui.components.DialogAction
 import cc.skysparkle.matewave.ui.components.ChessBoardView
 import cc.skysparkle.matewave.ui.components.DialogText
 import cc.skysparkle.matewave.ui.components.GlassButton
-import cc.skysparkle.matewave.ui.components.GlassCard
 import cc.skysparkle.matewave.ui.components.GlassOutlinedButton
 import cc.skysparkle.matewave.ui.components.MovesBar
 import cc.skysparkle.matewave.ui.components.PromotionDialog
@@ -78,40 +80,21 @@ fun LichessGameScreen(
     val s by viewModel.state.collectAsState()
     var confirmResign by remember { mutableStateOf(false) }
     var showChat by remember { mutableStateOf(false) }
-
+    var gameOverHidden by remember(gameId) { mutableStateOf(false) }
 
     val flipped = s.myColor == PieceColor.BLACK
     val topColor = if (flipped) PieceColor.WHITE else PieceColor.BLACK
     val bottomColor = if (flipped) PieceColor.BLACK else PieceColor.WHITE
+    val material = remember(s.board) { cc.skysparkle.matewave.engine.Material.balance(s.board) }
 
     BoardScaffold(
-        title = stringResource(R.string.lichess_game_title),
+        title = "",
         // Leaving does not end the game: it can be reopened from the Lichess screen.
         onBack = onBack,
-        actions = {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable { showChat = true; viewModel.chatRead() },
-                contentAlignment = Alignment.Center
-            ) {
-                AppIcon(R.drawable.ic_chat, size = 22.dp, tint = ink)
-                if (s.unreadChat > 0) {
-                    Box(
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(6.dp)
-                            .size(9.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFFF6B6B))
-                    )
-                }
-            }
-        },
+        titleContent = { LichessLogo(size = 22.dp, modifier = Modifier.padding(start = 4.dp)) },
         above = {
-            LichessPlayerRow(if (topColor == PieceColor.WHITE) s.white else s.black, topColor, s, viewModel.clock)
             if (s.reconnecting) StatusLine(stringResource(R.string.lichess_reconnecting))
+            LichessPlayerRow(if (topColor == PieceColor.WHITE) s.white else s.black, topColor, s, material, viewModel.clock)
         },
         board = { modifier ->
             if (s.loading) {
@@ -143,37 +126,30 @@ fun LichessGameScreen(
             }
         }
     ) {
-        LichessPlayerRow(s.me, bottomColor, s, viewModel.clock)
+        LichessPlayerRow(s.me, bottomColor, s, material, viewModel.clock)
+        // No opening name or move marks during the game: that would be outside help.
+        MovesBar(sans = s.sans, startBoard = s.startBoard, opening = null)
         cc.skysparkle.matewave.ui.components.EBoardBridge(
             board = s.board,
             lastMove = s.lastMove,
             canMove = s.myTurn && !s.loading,
             onMove = viewModel::playBoardMove
         )
-        // No opening name or move marks during the game: that would be outside help.
-        MovesBar(sans = s.sans, startBoard = s.startBoard, opening = null)
 
-        if (s.drawOfferFromOpponent) {
-            OfferCard(stringResource(R.string.lichess_draw_offered, s.opponent.name),
-                onAccept = { viewModel.answerDraw(true) }, onDecline = { viewModel.answerDraw(false) })
-        }
-        if (s.takebackFromOpponent) {
-            OfferCard(stringResource(R.string.lichess_takeback_offered, s.opponent.name),
-                onAccept = { viewModel.answerTakeback(true) }, onDecline = { viewModel.answerTakeback(false) })
-        }
         s.opponentGoneSeconds?.let { secs ->
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppIcon(R.drawable.ic_signal_disconnected, size = 18.dp, tint = Color(0xFFFFB86B))
                 Text(
-                    if (secs > 0) stringResource(R.string.lichess_opponent_gone_wait, secs)
-                    else stringResource(R.string.lichess_opponent_gone),
-                    color = ink, style = MaterialTheme.typography.bodyMedium
+                    if (secs > 0) stringResource(R.string.lichess_opponent_gone_wait, secs) else stringResource(R.string.lichess_opponent_gone),
+                    color = ink,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
                 )
-                if (secs == 0) {
-                    Spacer(Modifier.size(8.dp))
-                    GlassButton(onClick = viewModel::claimVictory, modifier = Modifier.fillMaxWidth()) {
-                        ButtonIcon(R.drawable.ic_trophy)
-                        Text(stringResource(R.string.lichess_claim_victory), style = MaterialTheme.typography.labelLarge)
-                    }
+            }
+            if (secs == 0) {
+                GlassButton(onClick = viewModel::claimVictory, modifier = Modifier.fillMaxWidth()) {
+                    ButtonIcon(R.drawable.ic_trophy)
+                    Text(stringResource(R.string.lichess_claim_victory), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -186,25 +162,34 @@ fun LichessGameScreen(
         }
 
         if (s.ongoing && !s.loading) {
+            // As in a game nearby: draw and resign side by side, both neutral, then the chat.
+            val abort = s.moves.size < 2
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val abort = s.moves.size < 2
-                GlassOutlinedButton(onClick = { confirmResign = true }, modifier = Modifier.weight(1f)) {
-                    ButtonIcon(if (abort) R.drawable.ic_close else R.drawable.ic_flag)
-                    Text(stringResource(if (abort) R.string.lichess_abort else R.string.resign), color = ink, maxLines = 1)
-                }
                 if (!abort) {
                     GlassOutlinedButton(onClick = viewModel::offerDraw, enabled = !s.drawOfferSent, modifier = Modifier.weight(1f)) {
                         ButtonIcon(R.drawable.ic_draw)
-                        Text(stringResource(R.string.lichess_draw), color = ink, maxLines = 1)
-                    }
-                    GlassOutlinedButton(onClick = viewModel::proposeTakeback, enabled = !s.takebackSent, modifier = Modifier.weight(1f)) {
-                        ButtonIcon(R.drawable.ic_undo)
-                        Text(stringResource(R.string.lichess_takeback), color = ink, maxLines = 1)
+                        Text(
+                            stringResource(if (s.drawOfferSent) R.string.draw_offer_waiting else R.string.offer_draw),
+                            color = ink,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
+                GlassOutlinedButton(onClick = { confirmResign = true }, modifier = Modifier.weight(1f)) {
+                    ButtonIcon(if (abort) R.drawable.ic_close else R.drawable.ic_flag)
+                    Text(
+                        stringResource(if (abort) R.string.lichess_abort else R.string.resign),
+                        color = ink,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
+                }
             }
-        } else if (!s.loading) {
-            GameResultCard(s)
+            ChatButton(unreadCount = s.unreadChat, onClick = { viewModel.chatRead(); showChat = true })
+        } else if (!s.loading && gameOverHidden) {
+            // The result was closed to look at the board: one tap brings it back.
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.sans.size >= 2) {
                     GlassButton(onClick = onReview, modifier = Modifier.weight(1f)) {
@@ -212,11 +197,9 @@ fun LichessGameScreen(
                         Text(stringResource(R.string.review_button), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
-                GlassOutlinedButton(onClick = {
-                    openLink(context, "https://lichess.org/${s.gameId}")
-                }, modifier = Modifier.weight(1f)) {
-                    ButtonIcon(R.drawable.ic_open_in_new)
-                    Text(stringResource(R.string.lichess_open_site), color = ink, maxLines = 1)
+                GlassOutlinedButton(onClick = { gameOverHidden = false }, modifier = Modifier.weight(1f)) {
+                    ButtonIcon(R.drawable.ic_trophy)
+                    Text(stringResource(R.string.game_over_title), color = ink, maxLines = 1)
                 }
             }
         }
@@ -226,25 +209,51 @@ fun LichessGameScreen(
         PromotionDialog(color = s.myColor, onChoose = viewModel::choosePromotion, onDismiss = viewModel::cancelPromotion)
     }
 
+    if (s.drawOfferFromOpponent) {
+        AppDialog(
+            onDismissRequest = { viewModel.answerDraw(false) },
+            title = stringResource(R.string.draw_offer_received_title),
+            actions = {
+                DialogAction(stringResource(R.string.decline), { viewModel.answerDraw(false) }, color = ink.copy(alpha = 0.75f))
+                DialogAction(stringResource(R.string.accept), { viewModel.answerDraw(true) })
+            }
+        ) { DialogText(stringResource(R.string.lichess_draw_offered, s.opponent.name)) }
+    } else if (s.takebackFromOpponent) {
+        AppDialog(
+            onDismissRequest = { viewModel.answerTakeback(false) },
+            title = stringResource(R.string.lichess_takeback),
+            actions = {
+                DialogAction(stringResource(R.string.decline), { viewModel.answerTakeback(false) }, color = ink.copy(alpha = 0.75f))
+                DialogAction(stringResource(R.string.accept), { viewModel.answerTakeback(true) })
+            }
+        ) { DialogText(stringResource(R.string.lichess_takeback_offered, s.opponent.name)) }
+    }
+
     if (confirmResign) {
         val abort = s.moves.size < 2
         AppDialog(
             onDismissRequest = { confirmResign = false },
-            title = stringResource(if (abort) R.string.lichess_abort_title else R.string.lichess_resign_title),
+            title = stringResource(if (abort) R.string.lichess_abort_title else R.string.game_resign_title),
             actions = {
-                GlassOutlinedButton(onClick = { confirmResign = false }) {
-                    Text(stringResource(R.string.lichess_keep_playing), color = ink)
-                }
-                GlassButton(onClick = {
+                DialogAction(stringResource(R.string.account_cancel), { confirmResign = false }, color = ink.copy(alpha = 0.75f))
+                DialogAction(stringResource(if (abort) R.string.lichess_abort else R.string.resign), {
                     confirmResign = false
                     viewModel.resignOrAbort()
-                }) {
-                    Text(stringResource(if (abort) R.string.lichess_abort else R.string.resign), style = MaterialTheme.typography.labelLarge)
-                }
+                })
             }
         ) {
-            DialogText(stringResource(if (abort) R.string.lichess_abort_text else R.string.lichess_resign_text))
+            DialogText(stringResource(if (abort) R.string.lichess_abort_text else R.string.game_resign_text))
         }
+    }
+
+    if (!s.ongoing && !s.loading && !gameOverHidden && s.gameId.isNotEmpty()) {
+        GameOverDialog(
+            s,
+            onMenu = onBack,
+            onDismiss = { gameOverHidden = true },
+            onReview = if (s.sans.size >= 2) ({ gameOverHidden = true; onReview() }) else null,
+            onOpenSite = { openLink(context, "https://lichess.org/${s.gameId}") }
+        )
     }
 
     if (showChat) {
@@ -257,8 +266,15 @@ private fun StatusLine(text: String, color: Color = ink.copy(alpha = 0.7f)) {
     Text(text, color = color, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
 }
 
+/** The same player card as every other game: avatar ring, name, rating, captured pieces, clock. */
 @Composable
-private fun LichessPlayerRow(side: LichessSide, color: PieceColor, s: LichessGameState, clock: StateFlow<ClockState?>) {
+private fun LichessPlayerRow(
+    side: LichessSide,
+    color: PieceColor,
+    s: LichessGameState,
+    material: cc.skysparkle.matewave.engine.MaterialBalance,
+    clock: StateFlow<ClockState?>
+) {
     val active = s.ongoing && s.board.sideToMove == color
     val shape = RoundedCornerShape(18.dp)
     Row(
@@ -267,33 +283,36 @@ private fun LichessPlayerRow(side: LichessSide, color: PieceColor, s: LichessGam
             .clip(shape)
             .background(Surface1)
             .border(1.dp, if (active) ChessGreen.copy(alpha = 0.7f) else PanelBorder, shape)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier
-                .size(12.dp)
-                .clip(CircleShape)
-                .background(if (color == PieceColor.WHITE) Color.White else Color(0xFF2B2B30))
-                .border(1.dp, ink.copy(alpha = 0.4f), CircleShape)
-        )
+            modifier = Modifier.size(40.dp).clip(CircleShape).background(if (active) ChessGreen else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
+            PlayerAvatar(name = side.name, size = 36.dp, lookUp = true)
+        }
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 side.title?.let {
                     Text(it, color = Color(0xFFFFC35A), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                 }
-                Text(side.name, color = ink, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    side.name,
+                    color = if (active) ink else ink.copy(alpha = 0.75f),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             side.rating?.let {
                 Text(
-                    if (side.provisional) "$it?" else it.toString(),
-                    color = ink.copy(alpha = 0.6f),
-                    style = MaterialTheme.typography.bodySmall
+                    stringResource(R.string.friends_elo_value, it) + if (side.provisional) "?" else "",
+                    color = ink.copy(alpha = 0.55f),
+                    style = MaterialTheme.typography.labelSmall
                 )
             }
-            // Pieces this side has taken and the material lead, as in every other game.
-            val material = remember(s.board) { cc.skysparkle.matewave.engine.Material.balance(s.board) }
             cc.skysparkle.matewave.ui.components.CapturedPiecesRow(
                 captured = if (color == PieceColor.WHITE) material.capturedByWhite else material.capturedByBlack,
                 capturedColor = if (color == PieceColor.WHITE) PieceColor.BLACK else PieceColor.WHITE,
@@ -305,26 +324,15 @@ private fun LichessPlayerRow(side: LichessSide, color: PieceColor, s: LichessGam
     }
 }
 
+/** The result, as at the end of every other game, with the way to the review and to Lichess. */
 @Composable
-private fun OfferCard(text: String, onAccept: () -> Unit, onDecline: () -> Unit) {
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
-        Text(text, color = ink, style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.size(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassButton(onClick = onAccept, modifier = Modifier.weight(1f)) {
-                ButtonIcon(R.drawable.ic_approve)
-                Text(stringResource(R.string.lichess_accept), style = MaterialTheme.typography.labelLarge)
-            }
-            GlassOutlinedButton(onClick = onDecline, modifier = Modifier.weight(1f)) {
-                ButtonIcon(R.drawable.ic_close)
-                Text(stringResource(R.string.lichess_decline), color = ink)
-            }
-        }
-    }
-}
-
-@Composable
-private fun GameResultCard(s: LichessGameState) {
+private fun GameOverDialog(
+    s: LichessGameState,
+    onMenu: () -> Unit,
+    onDismiss: () -> Unit,
+    onReview: (() -> Unit)?,
+    onOpenSite: () -> Unit
+) {
     val result = when (s.winner) {
         null -> stringResource(R.string.lichess_result_draw)
         if (s.myColor == PieceColor.WHITE) "white" else "black" -> stringResource(R.string.lichess_result_win)
@@ -335,13 +343,26 @@ private fun GameResultCard(s: LichessGameState) {
         "resign" -> stringResource(R.string.lichess_end_resign)
         "outoftime", "timeout" -> stringResource(R.string.lichess_end_time)
         "stalemate" -> stringResource(R.string.lichess_end_stalemate)
-        "aborted" -> stringResource(R.string.lichess_end_aborted)
+        "aborted", "noStart" -> stringResource(R.string.lichess_end_aborted)
         "draw" -> stringResource(R.string.lichess_end_draw)
-        else -> s.status
+        else -> null
     }
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
-        Text(if (s.status == "aborted") reason else result, color = ink, style = MaterialTheme.typography.titleLarge)
-        if (s.status != "aborted") Text(reason, color = ink.copy(alpha = 0.65f), style = MaterialTheme.typography.bodyMedium)
+    val aborted = s.status == "aborted" || s.status == "noStart"
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = if (aborted) reason else result,
+        actions = {
+            DialogAction(stringResource(R.string.back_to_menu_short), onMenu, color = ink.copy(alpha = 0.75f))
+            DialogAction(stringResource(R.string.lichess_open_site), onOpenSite)
+        }
+    ) {
+        if (!aborted && reason != null) DialogText(reason)
+        if (onReview != null) {
+            GlassButton(onClick = onReview, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                ButtonIcon(R.drawable.ic_review)
+                Text(stringResource(R.string.review_button), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -352,7 +373,7 @@ private fun LichessChatDialog(s: LichessGameState, onSend: (String) -> Unit, onD
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lichess_chat_title, s.opponent.name),
         actions = {
-            GlassOutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.lichess_close), color = ink) }
+            DialogAction(stringResource(R.string.chat_close), onDismiss)
         }
     ) {
         if (s.chat.isEmpty()) DialogText(stringResource(R.string.lichess_chat_empty))

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -124,10 +123,7 @@ fun EBoardScreen(onBack: () -> Unit) {
 
         if (status == EBoardStatus.CONNECTED) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.eboard_leds), color = ink, style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.eboard_leds_hint), color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
-                }
+                Text(stringResource(R.string.eboard_leds), color = ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Switch(checked = leds, onCheckedChange = { leds = it; EBoardManager.setLedsEnabled(context, it) })
             }
             GlassOutlinedButton(onClick = { EBoardManager.disconnect() }, modifier = Modifier.fillMaxWidth()) {
@@ -179,8 +175,6 @@ fun EBoardScreen(onBack: () -> Unit) {
                 Text(stringResource(line), color = ink.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.eboard_how), color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
     }
 }
 

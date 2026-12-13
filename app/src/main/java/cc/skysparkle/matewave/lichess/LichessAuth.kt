@@ -48,6 +48,12 @@ object LichessAuth {
 
     /** Opens Lichess's sign-in page in the browser; the answer comes back through [handleRedirect]. */
     fun startSignIn(context: Context) {
+        val intent = Intent(Intent.ACTION_VIEW, authorizeUri(context)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+    }
+
+    /** The Lichess page that asks the player to allow the app; a new sign-in each call. */
+    fun authorizeUri(context: Context): Uri {
         val random = SecureRandom()
         val verifier = base64Url(ByteArray(64).also(random::nextBytes))
         val state = base64Url(ByteArray(16).also(random::nextBytes))
@@ -62,8 +68,7 @@ object LichessAuth {
             .appendQueryParameter("scope", SCOPES.joinToString(" "))
             .appendQueryParameter("state", state)
             .build()
-        val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(intent) }
+        return uri
     }
 
     fun isRedirect(uri: Uri?): Boolean =

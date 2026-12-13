@@ -14,12 +14,6 @@
     <string name="mode_online_subtitle">По Bluetooth или Wi-Fi рядом</string>
 
     <string name="puzzles_title">Шахматные задачи</string>
-    <string name="stats_dialog_title">Статистика</string>
-    <string name="stats_dialog_summary">%1$d побед · %2$d%% · серия: %3$d</string>
-    <string name="stats_min">Мин: %1$d</string>
-    <string name="stats_now">Сейчас: %1$d</string>
-    <string name="stats_max">Макс: %1$d</string>
-    <string name="stats_graph_caption">Ваш рейтинг после каждой партии против ИИ и других игроков</string>
 
     <string name="nav_home">Главная</string>
 
@@ -334,7 +328,6 @@
     <string name="permissions_card_ok_short">Всё готово</string>
     <string name="permissions_card_blocked_short">Нужно действие</string>
     <string name="account_progress">Прогресс</string>
-    <string name="account_rating_row">Рейтинг</string>
     <string name="account_device_key">Ключ устройства</string>
     <string name="vsai_play_summary">Играть · %1$s · %2$s</string>
     <string name="ai_desc_easy">Часто ошибается — для начинающих</string>
@@ -681,7 +674,6 @@
     <string name="eboard_ready">Фигуры стоят в начальной позиции.</string>
     <string name="eboard_reading">Занятые поля, как их видит доска:</string>
     <string name="eboard_leds">Подсвечивать ходы</string>
-    <string name="eboard_leds_hint">Огни доски показывают ход соперника и поля, которые отличаются от экрана</string>
     <string name="eboard_disconnect">Отключить</string>
     <string name="eboard_search">Найти доску</string>
     <string name="eboard_reconnect">Снова подключить %1$s</string>
@@ -690,14 +682,12 @@
     <string name="eboard_support_chessnut">Chessnut Air, Air+, Pro и Evo: распознают фигуры, подсветка каждого поля</string>
     <string name="eboard_support_millennium">Millennium eONE и доски с ChessLink: распознают фигуры, подсветка по углам полей</string>
     <string name="eboard_support_pegasus">DGT Pegasus: видит только занятые поля, ход определяется по ним</string>
-    <string name="eboard_how">После подключения делайте ходы на доске в партиях с ИИ, вдвоём на одном телефоне, в задачах и на Lichess. Ход соперника подсвечивается — повторите его на доске.</string>
     <string name="eboard_permission_title">Bluetooth для доски</string>
     <string name="eboard_permission_text">Matewave подключается к электронной доске по Bluetooth. Больше ничего не ищется.</string>
     <string name="eboard_in_sync">Доска подключена: делайте ход на ней</string>
     <string name="eboard_make_move">Сделайте ход на доске: %1$s</string>
     <string name="eboard_differs">Доска отличается от экрана: %1$s</string>
     <string name="history_title">Мои партии</string>
-    <string name="history_subtitle">Все сыгранные партии, здесь и на Lichess</string>
     <string name="history_empty">Сыгранных партий пока нет.</string>
     <string name="history_filter_all">Все</string>
     <string name="history_filter_lichess">Lichess</string>
@@ -712,7 +702,6 @@
     <string name="home_history_count">Партий: %1$d</string>
     <string name="home_lichess_sign_in">Войдите, чтобы играть онлайн</string>
     <string name="home_lichess_waiting">Ждут вас: %1$d</string>
-    <string name="lichess_game_title">Партия на Lichess</string>
     <string name="lichess_reconnecting">Связь пропала, переподключаемся…</string>
     <string name="lichess_draw_offered">%1$s предлагает ничью</string>
     <string name="lichess_takeback_offered">%1$s просит вернуть ход</string>
@@ -724,13 +713,8 @@
     <string name="lichess_abort">Отменить</string>
     <string name="lichess_abort_title">Отменить партию?</string>
     <string name="lichess_abort_text">Пока оба не сделали ход, партию можно отменить без результата.</string>
-    <string name="lichess_resign_title">Сдаться?</string>
-    <string name="lichess_resign_text">Партия будет засчитана как проигрыш на Lichess.</string>
-    <string name="lichess_keep_playing">Продолжить</string>
-    <string name="lichess_draw">Ничья</string>
     <string name="lichess_takeback">Вернуть ход</string>
     <string name="lichess_accept">Принять</string>
-    <string name="lichess_decline">Отклонить</string>
     <string name="lichess_cancel">Отмена</string>
     <string name="lichess_close">Закрыть</string>
     <string name="lichess_open_site">Открыть на Lichess</string>
@@ -749,13 +733,10 @@
     <string name="lichess_ongoing">Текущие партии</string>
     <string name="lichess_your_turn">Ваш ход</string>
     <string name="lichess_their_turn">Ход соперника</string>
-    <string name="lichess_play">Играть</string>
     <string name="lichess_find_opponent">Найти соперника</string>
     <string name="lichess_challenge_friend">Вызвать игрока</string>
     <string name="lichess_seeking">Ищем соперника · %1$s</string>
-    <string name="lichess_seek_hint">Lichess подберёт игрока с похожим рейтингом. Через приложения разрешены рапид и более медленные партии.</string>
     <string name="lichess_seek_posted">Партия по переписке выставлена на Lichess и начнётся, когда кто-то присоединится.</string>
-    <string name="lichess_search">Искать</string>
     <string name="lichess_send_challenge">Отправить</string>
     <string name="lichess_challenge_sent">Вызов отправлен. Партия откроется, когда его примут.</string>
     <string name="lichess_username">Ник на Lichess</string>
@@ -764,32 +745,24 @@
     <string name="lichess_casual">Без рейтинга</string>
     <string name="lichess_days">%1$d дн. на ход</string>
     <string name="lichess_waiting_for">Ждём %1$s</string>
-    <string name="lichess_not_playable">можно сыграть только на сайте Lichess</string>
-    <string name="lichess_friends">Подписки</string>
-    <string name="lichess_no_friends">Вы пока ни на кого не подписаны на Lichess. Добавьте игрока по нику:</string>
-    <string name="lichess_follow_hint">Подписаться на игрока</string>
     <string name="lichess_playing_now">играет сейчас</string>
     <string name="lichess_online">онлайн</string>
-    <string name="lichess_puzzles">Задачи Lichess</string>
-    <string name="lichess_daily_puzzle">Задача дня</string>
-    <string name="lichess_puzzle_rating">Рейтинг %1$d</string>
-    <string name="lichess_weak_themes">Ваши самые слабые темы за месяц — потренируйте их:</string>
-    <string name="lichess_theme_stats">Решено %2$d%% из %1$d</string>
-    <string name="lichess_puzzle_mix">Задачи под ваш рейтинг Lichess</string>
-    <string name="lichess_puzzle_mix_hint">Результаты идут в рейтинг задач на Lichess</string>
-    <string name="lichess_puzzles_pending">Результаты задач ждут отправки на Lichess: %1$d</string>
-    <string name="lichess_rating_history">История рейтинга</string>
     <string name="lichess_perf_correspondence">Переписка</string>
-    <string name="lichess_games_count">Партий: %1$d · победы: %2$d · ничьи: %3$d · поражения: %4$d</string>
     <string name="lichess_sign_in">Войти через Lichess</string>
-    <string name="lichess_sign_in_privacy">Вход проходит на lichess.org в браузере: Matewave не видит ваш пароль. Доступ можно отозвать в настройках Lichess в любой момент.</string>
     <string name="lichess_sign_out">Выйти из Lichess</string>
     <string name="lichess_sign_out_text">Matewave забудет вход в Lichess и удалит с телефона ваши партии с Lichess. Аккаунт на Lichess останется как есть.</string>
-    <string name="lichess_intro_title">Играйте на Lichess</string>
-    <string name="lichess_intro_text">Lichess — бесплатный шахматный сервер с открытым кодом. Войдите со своим аккаунтом Lichess, чтобы играть и синхронизироваться прямо здесь.</string>
-    <string name="lichess_intro_play">Играйте с друзьями и игроками со всего мира</string>
-    <string name="lichess_intro_sync">Ваши партии с Lichess в «Моих партиях», с разбором</string>
-    <string name="lichess_intro_puzzles">Задачи идут в ваш рейтинг задач на Lichess</string>
-    <string name="lichess_intro_friends">Видно, кто из друзей сейчас онлайн</string>
     <string name="lichess_challenge_declined">%1$s отклонил(а) ваш вызов</string>
+    <string name="guide_lichess_title">Играйте на Lichess</string>
+    <string name="guide_lichess_text">Войдите через аккаунт Lichess: имя, рейтинги, партии и игроки, на которых вы подписаны, подтянутся сами. Это можно сделать и позже, в разделе «Аккаунт».</string>
+    <string name="guide_you_lichess_text">Имя и рейтинг берутся из Lichess, их видят и игроки рядом.</string>
+    <string name="home_lichess_play">Игра онлайн</string>
+    <string name="lichess_challenge_short">Вызвать</string>
+    <string name="lichess_follow_name">Подписаться на %1$s</string>
+    <string name="lichess_unfollow_name">Отписаться от %1$s</string>
+    <string name="lichess_unfollow">Отписаться</string>
+    <string name="lichess_profile">Профиль</string>
+    <string name="lichess_watch">Смотреть</string>
+    <string name="lichess_sign_in_button">Войти</string>
+    <string name="lichess_sign_in_short">Имя и рейтинги Lichess прямо в приложении</string>
+    <string name="licenses_note_lichess_logo">Используется только как ссылка на lichess.org и вход туда.</string>
 </resources>

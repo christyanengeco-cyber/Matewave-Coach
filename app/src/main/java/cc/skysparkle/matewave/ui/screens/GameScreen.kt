@@ -354,7 +354,7 @@ private fun RematchOfferDialog(onAccept: () -> Unit, onDecline: () -> Unit) {
 }
 
 @Composable
-private fun ChatButton(unreadCount: Int, onClick: () -> Unit) {
+internal fun ChatButton(unreadCount: Int, onClick: () -> Unit) {
     Box {
         GlassOutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
             ButtonIcon(R.drawable.ic_chat)

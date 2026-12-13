@@ -156,7 +156,7 @@ fun SettingsScreen(
             ListRow(
                 title = "Lichess",
                 subtitle = lichessName ?: stringResource(R.string.home_lichess_sign_in),
-                icon = R.drawable.ic_online,
+                icon = R.drawable.lichess_logo,
                 chevron = true,
                 onClick = onOpenLichess
             )

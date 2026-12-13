@@ -112,6 +112,10 @@ private val DATA = listOf(
 
 private val ASSETS = listOf(
     LicenseEntry(
+        "Lichess logo", "Lichess", null, "Lichess logo terms",
+        "https://github.com/lichess-org/lila/blob/master/COPYING.md", R.string.licenses_note_lichess_logo
+    ),
+    LicenseEntry(
         "Material Symbols", "Google", null, APACHE,
         "https://iconbuddy.com/material-symbols", R.string.licenses_note_icons
     ),

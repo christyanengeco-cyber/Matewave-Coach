@@ -213,7 +213,7 @@ fun PuzzleSolveScreen(viewModel: GameViewModel, onBack: () -> Unit, onNextPuzzle
             )
         } else if (state.puzzleSolved) {
             val next = remember(puzzle?.id) {
-                cc.skysparkle.matewave.lichess.LichessTraining.next(puzzle) ?: PuzzleRepository.pickForRating(
+                PuzzleRepository.pickForRating(
                     context,
                     cc.skysparkle.matewave.lichess.LichessTraining.puzzleRating(),
                     Stats.solvedPuzzles(),

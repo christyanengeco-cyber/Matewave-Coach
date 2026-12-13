@@ -293,16 +293,6 @@ object LichessClient {
     suspend fun cloudEval(context: Context, fen: String): JSONObject? =
         getJsonOrNull(context, "/api/cloud-eval?multiPv=2&fen=" + enc(fen))
 
-    suspend fun dailyPuzzle(context: Context): LichessPuzzle? =
-        getJsonOrNull(context, "/api/puzzle/daily")?.let { LichessPuzzle.parse(it) }
-
-    /** Puzzles of one theme (or "mix") picked by Lichess for the player's puzzle rating. */
-    suspend fun puzzleBatch(context: Context, angle: String, nb: Int): List<LichessPuzzle> {
-        val json = getJson(context, "/api/puzzle/batch/${enc(angle)}?nb=$nb")
-        val arr = json.optJSONArray("puzzles") ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { LichessPuzzle.parse(it) } }
-    }
-
     /** Reports solved puzzles, which updates the puzzle rating on Lichess. */
     suspend fun solvePuzzles(context: Context, solutions: List<PuzzleResult>) {
         if (solutions.isEmpty()) return
@@ -310,9 +300,6 @@ object LichessClient {
         for (s in solutions) arr.put(JSONObject().put("id", s.id).put("win", s.win).put("rated", true))
         postJson(context, "/api/puzzle/batch/mix?nb=0", JSONObject().put("solutions", arr))
     }
-
-    suspend fun puzzleDashboard(context: Context, days: Int = 30): PuzzleDashboard? =
-        getJsonOrNull(context, "/api/puzzle/dashboard/$days")?.let { PuzzleDashboard.parse(it) }
 
     // endregion
 }

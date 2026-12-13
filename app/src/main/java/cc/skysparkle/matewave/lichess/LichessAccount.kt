@@ -49,12 +49,6 @@ object LichessAccount {
     private val _ratingHistory = MutableStateFlow<List<RatingSeries>>(emptyList())
     val ratingHistory: StateFlow<List<RatingSeries>> = _ratingHistory
 
-    private val _daily = MutableStateFlow<LichessPuzzle?>(null)
-    val dailyPuzzle: StateFlow<LichessPuzzle?> = _daily
-
-    private val _dashboard = MutableStateFlow<PuzzleDashboard?>(null)
-    val puzzleDashboard: StateFlow<PuzzleDashboard?> = _dashboard
-
     private val _gameStarts = MutableSharedFlow<GameStart>(extraBufferCapacity = 4)
     /** A game began: a challenge was accepted or a seek found an opponent. */
     val gameStarts: SharedFlow<GameStart> = _gameStarts
@@ -105,9 +99,14 @@ object LichessAccount {
     fun onSignedIn(context: Context, username: String) {
         _username.value = username
         onForeground(context)
+        refresh(context)
     }
 
     fun onSignedOut() {
+        appContext?.let {
+            cc.skysparkle.matewave.data.LichessProfileCache.clear(it)
+            republish(it)
+        }
         eventJob?.cancel()
         eventJob = null
         _username.value = null
@@ -116,7 +115,6 @@ object LichessAccount {
         _challenges.value = emptyList()
         _ongoing.value = emptyList()
         _ratingHistory.value = emptyList()
-        _dashboard.value = null
     }
 
     suspend fun signOut(context: Context) {
@@ -124,6 +122,13 @@ object LichessAccount {
         GameHistory.removeSource(context, GameSource.LICHESS)
         LichessSyncState.reset(context)
         onSignedOut()
+        // The Lichess session of the sign-in page goes too, so another account can sign in.
+        kotlinx.coroutines.withContext(Dispatchers.Main) {
+            runCatching {
+                android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                android.webkit.WebStorage.getInstance().deleteAllData()
+            }
+        }
     }
 
     /** Profile, friends, games going on, puzzles and the game history, all at once. */
@@ -135,11 +140,13 @@ object LichessAccount {
             _syncing.value = true
             try {
                 val name = LichessAuth.username(app) ?: return@launch
-                runCatching { _user.value = LichessClient.account(app) }
+                runCatching {
+                    val u = LichessClient.account(app)
+                    _user.value = u
+                    rememberProfile(app, u)
+                }
                 runCatching { _ongoing.value = LichessClient.playing(app) }
                 runCatching { refreshFriends(app) }
-                runCatching { _daily.value = LichessClient.dailyPuzzle(app) }
-                runCatching { _dashboard.value = LichessClient.puzzleDashboard(app, 30) }
                 runCatching { LichessPuzzleSync.flush(app) }
                 runCatching { syncGames(app, name) }
                 runCatching { _ratingHistory.value = LichessClient.ratingHistory(app, name) }
@@ -147,6 +154,36 @@ object LichessAccount {
                 _syncing.value = false
             }
         }
+    }
+
+    /** Name and rating from Lichess become the player's own, here and for nearby players. */
+    private fun rememberProfile(context: Context, u: LichessUser) {
+        cc.skysparkle.matewave.data.LichessProfileCache.save(context, u.username, u.mainRating()?.rating, u.flair)
+        republish(context)
+    }
+
+    private fun republish(context: Context) {
+        runCatching { cc.skysparkle.matewave.network.Transports.lan(context).republishProfile() }
+        runCatching { cc.skysparkle.matewave.network.Transports.ble(context).republishProfile() }
+    }
+
+    @Volatile private var pendingChallenge: String? = null
+
+    /** Opens the challenge dialog on the Lichess screen for [name], e.g. from the friends list. */
+    fun requestChallenge(name: String) { pendingChallenge = name }
+
+    fun takePendingChallenge(): String? = pendingChallenge.also { pendingChallenge = null }
+
+    fun isFollowing(name: String): Boolean = _friends.value.any { it.user.username.equals(name, ignoreCase = true) }
+
+    suspend fun follow(context: Context, name: String) {
+        LichessClient.follow(context, name)
+        runCatching { refreshFriends(context) }
+    }
+
+    suspend fun unfollow(context: Context, name: String) {
+        LichessClient.unfollow(context, name)
+        _friends.value = _friends.value.filterNot { it.user.username.equals(name, ignoreCase = true) }
     }
 
     suspend fun refreshFriends(context: Context) {
@@ -256,7 +293,11 @@ object LichessAccount {
                 scope.launch {
                     delay(1_500)
                     runCatching { _ongoing.value = LichessClient.playing(context) }
-                    runCatching { _user.value = LichessClient.account(context) }
+                    runCatching {
+                        val u = LichessClient.account(context)
+                        _user.value = u
+                        rememberProfile(context, u)
+                    }
                     LichessAuth.username(context)?.let { runCatching { syncGames(context, it) } }
                 }
             }

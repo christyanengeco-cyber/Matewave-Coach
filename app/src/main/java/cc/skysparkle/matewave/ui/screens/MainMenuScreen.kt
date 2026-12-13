@@ -103,7 +103,6 @@ fun MainMenuScreen(
     val study by studyViewModel.overview.collectAsState()
 
     var showRatingGate by remember { mutableStateOf(false) }
-    var showStats by remember { mutableStateOf(false) }
 
     // A tablet held wide shows two columns side by side.
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
@@ -139,18 +138,26 @@ fun MainMenuScreen(
                     maxLines = 1
                 )
                 Spacer(Modifier.weight(1f))
-                // The rating is always in sight; a tap opens the statistics.
+                // The Lichess rating is always in sight; without Lichess, the way to sign in.
+                val chipUser by cc.skysparkle.matewave.lichess.LichessAccount.user.collectAsState()
+                val chipName by cc.skysparkle.matewave.lichess.LichessAccount.username.collectAsState()
+                val chipRating = chipUser?.mainRating()?.rating
+                    ?: cc.skysparkle.matewave.data.LichessProfileCache.read(context)?.rating
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(Surface2)
-                        .clickable { showStats = true }
+                        .clickable { if (chipName != null) onAccountClick() else onLichessClick() }
                         .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AppIcon(R.drawable.ic_rating, size = 18.dp, tint = Lime)
+                    cc.skysparkle.matewave.ui.components.LichessLogo(size = 18.dp, tint = Lime)
                     Spacer(Modifier.width(6.dp))
-                    Text("${profile.elo}", color = ink, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (chipName != null) chipRating?.toString() ?: "—" else stringResource(R.string.lichess_sign_in_button),
+                        color = ink,
+                        style = MaterialTheme.typography.titleSmall
+                    )
                 }
             }
 
@@ -212,21 +219,18 @@ fun MainMenuScreen(
 
                 // Lichess (sign in, play online, sync) and every finished game.
                 val lichessName by cc.skysparkle.matewave.lichess.LichessAccount.username.collectAsState()
-                val lichessUser by cc.skysparkle.matewave.lichess.LichessAccount.user.collectAsState()
                 val challenges by cc.skysparkle.matewave.lichess.LichessAccount.challenges.collectAsState()
                 val ongoingLichess by cc.skysparkle.matewave.lichess.LichessAccount.ongoing.collectAsState()
                 val history by cc.skysparkle.matewave.data.GameHistory.entries.collectAsState()
                 val waiting = challenges.count { it.incoming } + ongoingLichess.count { it.isMyTurn }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     LearnCard(
-                        iconRes = R.drawable.ic_online,
+                        iconRes = R.drawable.lichess_logo,
                         title = "Lichess",
                         subtitle = when {
                             lichessName == null -> stringResource(R.string.home_lichess_sign_in)
                             waiting > 0 -> stringResource(R.string.home_lichess_waiting, waiting)
-                            else -> lichessName + (lichessUser?.let { u ->
-                                listOf("rapid", "blitz", "classical").firstNotNullOfOrNull { u.rating(it) }?.let { " · ${it.rating}" }
-                            } ?: "")
+                            else -> stringResource(R.string.home_lichess_play)
                         },
                         highlighted = waiting > 0,
                         modifier = Modifier.weight(1f),
@@ -295,7 +299,6 @@ fun MainMenuScreen(
             onDismiss = { showRatingGate = false }
         )
     }
-    if (showStats) StatsDialog(onDismiss = { showStats = false })
 }
 
 @Composable
@@ -484,11 +487,18 @@ private fun LearnCard(
 
 /** Games, wins and streak, as three equal tiles. */
 @Composable
-internal fun StatTiles() {
+internal fun StatTiles(lichess: cc.skysparkle.matewave.lichess.LichessUser? = null) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile(R.drawable.ic_play, stringResource(R.string.stat_games), "${Stats.gamesPlayed()}", Modifier.weight(1f))
-        StatTile(R.drawable.ic_trophy, stringResource(R.string.stat_wins), "${Stats.wins()}", Modifier.weight(1f))
-        StatTile(R.drawable.ic_speed, stringResource(R.string.stat_streak), "${Stats.streak()}", Modifier.weight(1f))
+        if (lichess != null) {
+            // Signed in: the counts of all games on Lichess.
+            StatTile(R.drawable.ic_play, stringResource(R.string.stat_games), "${lichess.gamesAll}", Modifier.weight(1f))
+            StatTile(R.drawable.ic_trophy, stringResource(R.string.stat_wins), "${lichess.wins}", Modifier.weight(1f))
+            StatTile(R.drawable.ic_draw, stringResource(R.string.lichess_result_draw), "${lichess.draws}", Modifier.weight(1f))
+        } else {
+            StatTile(R.drawable.ic_play, stringResource(R.string.stat_games), "${Stats.gamesPlayed()}", Modifier.weight(1f))
+            StatTile(R.drawable.ic_trophy, stringResource(R.string.stat_wins), "${Stats.wins()}", Modifier.weight(1f))
+            StatTile(R.drawable.ic_speed, stringResource(R.string.stat_streak), "${Stats.streak()}", Modifier.weight(1f))
+        }
     }
 }
 
@@ -522,82 +532,3 @@ private fun RatingGateDialog(onOpenAccount: () -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-@Composable
-internal fun StatsDialog(onDismiss: () -> Unit) {
-    val curve = remember { Stats.ratingCurve(cc.skysparkle.matewave.data.ProfileStore.get().elo) }
-    AppDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.stats_dialog_title),
-        actions = { DialogAction(stringResource(R.string.chat_close), onDismiss) }
-    ) {
-        DialogText(stringResource(R.string.stats_dialog_summary, Stats.wins(), Stats.winPercent(), Stats.streak()))
-        MiniRatingGraph(points = curve, modifier = Modifier.fillMaxWidth().height(140.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.stats_min, curve.min()), color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
-            Text(stringResource(R.string.stats_now, curve.last()), color = ink, style = MaterialTheme.typography.labelMedium)
-            Text(stringResource(R.string.stats_max, curve.max()), color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
-        }
-        Text(
-            stringResource(R.string.stats_graph_caption),
-            color = ink.copy(alpha = 0.6f),
-            style = MaterialTheme.typography.bodySmall
-        )
-    }
-}
-
-@Composable
-internal fun MiniRatingGraph(points: List<Int>, modifier: Modifier = Modifier, showDots: Boolean = true, showGrid: Boolean = true) {
-    val lineInk = ink
-    // Paths, gradient and stroke are built once per size and reused by every redraw.
-    Spacer(
-        modifier = modifier.drawWithCache {
-            if (points.size < 2) return@drawWithCache onDrawBehind {}
-            val minV = points.min().toFloat()
-            val maxV = points.max().toFloat()
-            val range = (maxV - minV).coerceAtLeast(1f)
-            val stepX = size.width / (points.size - 1)
-
-            fun yOf(v: Int) = size.height - ((v - minV) / range) * size.height
-
-            // Reference line: the rating at the start of the shown history.
-            val zeroY = yOf(points.first())
-            val line = Path().apply {
-                moveTo(0f, yOf(points[0]))
-                points.forEachIndexed { i, v -> if (i > 0) lineTo(i * stepX, yOf(v)) }
-            }
-            val fill = Path().apply {
-                addPath(line)
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-                close()
-            }
-            val fillBrush = Brush.verticalGradient(listOf(ChessGreen.copy(alpha = 0.35f), ChessGreen.copy(alpha = 0f)))
-            val lineBrush = Brush.horizontalGradient(listOf(ChessGreen, Lime))
-            val lineStroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-
-            onDrawBehind {
-                if (showGrid) {
-                    val gridLines = 4
-                    for (i in 0..gridLines) {
-                        val y = size.height / gridLines * i
-                        drawLine(lineInk.copy(alpha = 0.06f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
-                    }
-                    drawLine(lineInk.copy(alpha = 0.25f), Offset(0f, zeroY), Offset(size.width, zeroY), strokeWidth = 1.5f)
-                }
-
-                drawPath(fill, brush = fillBrush)
-                drawPath(line, brush = lineBrush, style = lineStroke)
-
-                if (showDots) {
-                    points.forEachIndexed { i, v ->
-                        val center = Offset(i * stepX, yOf(v))
-                        drawCircle(color = Surface1, radius = 5f, center = center)
-                        drawCircle(color = ChessGreen, radius = 3f, center = center)
-                    }
-                } else {
-                    drawCircle(color = Lime, radius = 4.dp.toPx(), center = Offset(size.width, yOf(points.last())))
-                }
-            }
-        }
-    )
-}

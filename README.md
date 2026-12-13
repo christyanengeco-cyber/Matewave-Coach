@@ -32,7 +32,7 @@
 
 - **AI opponent** with adjustable difficulty, and premoves.
 - **Two players on one phone**, face to face, with the game saved to continue later.
-- **6,000+ puzzles** picked for your rating, plus three paths of 100 levels each.
+- **About 5,000 Lichess puzzles** picked for your rating, plus three paths of 100 levels each; solved puzzles count on Lichess.
 - **Opening trainer** — learn lines and their variations step by step.
 - **Play nearby** over Bluetooth or Wi-Fi/LAN, with up to 20 spectators.
 - **Lichess** (optional): sign in to play friends or players worldwide, see who is online, bring your Lichess games into My games and count puzzles for your Lichess rating.

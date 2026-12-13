@@ -1,5 +1,8 @@
 package cc.skysparkle.matewave.ui.screens
 
+import cc.skysparkle.matewave.ui.components.AppIcon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -139,6 +142,32 @@ fun HistoryScreen(onBack: () -> Unit, onReview: (ReviewSource) -> Unit) {
                 ButtonIcon(R.drawable.ic_share)
                 Text(stringResource(R.string.history_share_pgn), color = ink)
             }
+            // Following the opponent on Lichess puts them in the friends list.
+            val opponent = when (e.myColor) {
+                "white" -> e.blackName
+                "black" -> e.whiteName
+                else -> null
+            }
+            if (e.source == GameSource.LICHESS && opponent != null && LichessAuth.signedIn(context)) {
+                val friends by LichessAccount.friends.collectAsState()
+                val following = friends.any { it.user.username.equals(opponent, ignoreCase = true) }
+                GlassOutlinedButton(onClick = {
+                    working = true
+                    scope.launch {
+                        runCatching {
+                            if (following) LichessAccount.unfollow(context, opponent) else LichessAccount.follow(context, opponent)
+                        }
+                        working = false
+                    }
+                }, enabled = !working, modifier = Modifier.fillMaxWidth()) {
+                    ButtonIcon(if (following) R.drawable.ic_person_remove else R.drawable.ic_person_add)
+                    Text(
+                        stringResource(if (following) R.string.lichess_unfollow_name else R.string.lichess_follow_name, opponent),
+                        color = ink,
+                        maxLines = 1
+                    )
+                }
+            }
             val url = e.lichessUrl
             if (url != null) {
                 GlassOutlinedButton(onClick = { openLink(context, url) }, modifier = Modifier.fillMaxWidth()) {
@@ -226,6 +255,11 @@ private fun HistoryRow(e: HistoryEntry, onClick: () -> Unit, onLongClick: () -> 
                 )
             }
         }
+        // The menu (share, follow the opponent, open on Lichess) without a long press.
+        Box(
+            modifier = Modifier.padding(start = 4.dp).size(36.dp).clip(CircleShape).clickable(onClick = onLongClick),
+            contentAlignment = Alignment.Center
+        ) { AppIcon(R.drawable.ic_more_vert, size = 20.dp, tint = ink.copy(alpha = 0.7f)) }
     }
 }
 
