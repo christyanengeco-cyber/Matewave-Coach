@@ -701,7 +701,7 @@
     <string name="history_sync">Mit Lichess abgleichen</string>
     <string name="history_syncing">Wird abgeglichen…</string>
     <string name="history_upload">Auf Lichess hochladen</string>
-    <string name="home_history_count">%1$d Partien</string>
+    <string name="home_history_count">Partien: %1$d</string>
     <string name="home_lichess_sign_in">Anmelden und online spielen</string>
     <string name="home_lichess_waiting">%1$d warten auf dich</string>
     <string name="lichess_game_title">Lichess-Partie</string>
@@ -769,7 +769,7 @@
     <string name="lichess_theme_stats">%1$d gespielt · %2$d%% gelöst</string>
     <string name="lichess_puzzle_mix">Aufgaben für deine Lichess-Wertung</string>
     <string name="lichess_puzzle_mix_hint">Ergebnisse zählen für deine Aufgabenwertung auf Lichess</string>
-    <string name="lichess_puzzles_pending">%1$d Aufgabenergebnisse warten auf das Senden an Lichess</string>
+    <string name="lichess_puzzles_pending">Aufgabenergebnisse, die auf das Senden an Lichess warten: %1$d</string>
     <string name="lichess_rating_history">Wertungsverlauf</string>
     <string name="lichess_perf_correspondence">Fernschach</string>
     <string name="lichess_games_count">%1$d Partien · %2$d gewonnen · %3$d remis · %4$d verloren</string>

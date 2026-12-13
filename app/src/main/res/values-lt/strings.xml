@@ -771,10 +771,10 @@
     <string name="lichess_theme_stats">Spręsta %1$d · teisingai %2$d%%</string>
     <string name="lichess_puzzle_mix">Galvosūkiai pagal jūsų Lichess reitingą</string>
     <string name="lichess_puzzle_mix_hint">Rezultatai įskaičiuojami į Lichess galvosūkių reitingą</string>
-    <string name="lichess_puzzles_pending">%1$d galvosūkių rezultatų laukia siuntimo į Lichess</string>
+    <string name="lichess_puzzles_pending">Galvosūkių rezultatai, laukiantys siuntimo į Lichess: %1$d</string>
     <string name="lichess_rating_history">Reitingo istorija</string>
     <string name="lichess_perf_correspondence">Korespondencinis</string>
-    <string name="lichess_games_count">%1$d partijų · %2$d laimėta · %3$d lygiosios · %4$d pralaimėta</string>
+    <string name="lichess_games_count">Partijos: %1$d · pergalės: %2$d · lygiosios: %3$d · pralaimėjimai: %4$d</string>
     <string name="lichess_sign_in">Prisijungti per Lichess</string>
     <string name="lichess_sign_in_privacy">Prisijungiama lichess.org naršyklėje: Matewave niekada nemato jūsų slaptažodžio. Prieigą bet kada galite atšaukti Lichess nustatymuose.</string>
     <string name="lichess_sign_out">Atsijungti nuo Lichess</string>

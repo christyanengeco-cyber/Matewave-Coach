@@ -777,10 +777,10 @@
     <string name="lichess_theme_stats">Решено %2$d%% из %1$d</string>
     <string name="lichess_puzzle_mix">Задачи под ваш рейтинг Lichess</string>
     <string name="lichess_puzzle_mix_hint">Результаты идут в рейтинг задач на Lichess</string>
-    <string name="lichess_puzzles_pending">%1$d результатов задач ждут отправки на Lichess</string>
+    <string name="lichess_puzzles_pending">Результаты задач ждут отправки на Lichess: %1$d</string>
     <string name="lichess_rating_history">История рейтинга</string>
     <string name="lichess_perf_correspondence">Переписка</string>
-    <string name="lichess_games_count">%1$d партий · %2$d побед · %3$d ничьих · %4$d поражений</string>
+    <string name="lichess_games_count">Партий: %1$d · победы: %2$d · ничьи: %3$d · поражения: %4$d</string>
     <string name="lichess_sign_in">Войти через Lichess</string>
     <string name="lichess_sign_in_privacy">Вход проходит на lichess.org в браузере: Matewave не видит ваш пароль. Доступ можно отозвать в настройках Lichess в любой момент.</string>
     <string name="lichess_sign_out">Выйти из Lichess</string>

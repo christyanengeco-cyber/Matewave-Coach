@@ -720,7 +720,7 @@
     <string name="history_sync">Sync with Lichess</string>
     <string name="history_syncing">Syncing…</string>
     <string name="history_upload">Upload to Lichess</string>
-    <string name="home_history_count">%1$d games</string>
+    <string name="home_history_count">Games: %1$d</string>
     <string name="home_lichess_sign_in">Sign in to play online</string>
     <string name="home_lichess_waiting">%1$d waiting for you</string>
     <string name="lichess_game_title">Lichess game</string>
@@ -788,7 +788,7 @@
     <string name="lichess_theme_stats">%1$d played · %2$d%% solved</string>
     <string name="lichess_puzzle_mix">Puzzles for your Lichess rating</string>
     <string name="lichess_puzzle_mix_hint">Results count for your puzzle rating on Lichess</string>
-    <string name="lichess_puzzles_pending">%1$d puzzle results wait to be sent to Lichess</string>
+    <string name="lichess_puzzles_pending">Puzzle results waiting to be sent to Lichess: %1$d</string>
     <string name="lichess_rating_history">Rating history</string>
     <string name="lichess_perf_correspondence">Correspondence</string>
     <string name="lichess_games_count">%1$d games · %2$d won · %3$d drawn · %4$d lost</string>
