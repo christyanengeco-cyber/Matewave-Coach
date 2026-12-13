@@ -90,25 +90,4 @@ Matewave is free and ad-free. If you'd like to, you can [support the project](ht
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). Stockfish 15.1 in `app/src/main/cpp/stockfish` is GPL-3.0 by the Stockfish developers; Matewave changes only its default for the "Use NNUE" option.
-
-### Piece sets
-
-The piece sets come from [Lichess](https://github.com/lichess-org/lila/tree/master/public/piece) and were converted to WebP:
-
-| Set | Author | License |
-|---|---|---|
-| cburnett | Colin M.L. Burnett | GPLv2+ |
-| Merida | Armando Hernandez Marroquin | GPLv2+ |
-| Chessnut | Alexis Luengas | Apache 2.0 |
-| MPChess | Maxime Chupin | GPLv3+ |
-| Pixel | therealqtpi | AGPLv3+ |
-| Fantasy, Spatial, Celtic | Maurizio Monge | MIT |
-| RhosGFX | RhosGFX | CC0 1.0 |
-| Papercut | Nikolay Anzarov | CC BY 4.0 |
-| Firi | James Faure | CC BY 4.0 |
-| Kiwen-suwi | neverRare | CC BY 4.0 |
-| Totoy | Kosal Sen | CC BY 4.0 |
-| Pirouetti | pirouetti | AGPLv3+ |
-| Letter | usolando | AGPLv3+ |
-| Shapes | flugsio | CC BY-SA 4.0 |
+[GPL-3.0-or-later](LICENSE). 
