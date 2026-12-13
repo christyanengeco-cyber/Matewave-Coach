@@ -59,6 +59,8 @@ fun AppearanceScreen(onBack: () -> Unit) {
     var lastMove by remember { mutableStateOf(appearance.showLastMove) }
     var checkGlow by remember { mutableStateOf(appearance.showCheckHighlight) }
     var openingBar by remember { mutableStateOf(appearance.showOpening) }
+    var premovesOn by remember { mutableStateOf(appearance.premoves) }
+    var faceToFaceOn by remember { mutableStateOf(appearance.faceToFace) }
     var analysisOn by remember { mutableStateOf(cc.skysparkle.matewave.analysis.AnalysisSettings.enabled(context)) }
     var lichessOn by remember { mutableStateOf(cc.skysparkle.matewave.lichess.LichessSettings.enabled(context)) }
 
@@ -182,6 +184,20 @@ fun AppearanceScreen(onBack: () -> Unit) {
             subtitle = stringResource(R.string.appearance_opening_in_game_hint),
             checked = openingBar
         ) { openingBar = it; appearance.showOpening = it }
+
+        AppearanceToggle(
+            icon = R.drawable.ic_speed,
+            title = stringResource(R.string.appearance_premoves),
+            subtitle = stringResource(R.string.appearance_premoves_hint),
+            checked = premovesOn
+        ) { premovesOn = it; appearance.premoves = it }
+
+        AppearanceToggle(
+            icon = R.drawable.ic_flip,
+            title = stringResource(R.string.appearance_face_to_face),
+            subtitle = stringResource(R.string.appearance_face_to_face_hint),
+            checked = faceToFaceOn
+        ) { faceToFaceOn = it; appearance.faceToFace = it }
 
         AppearanceToggle(
             icon = R.drawable.ic_review,

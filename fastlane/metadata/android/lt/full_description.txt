@@ -6,6 +6,7 @@
 <li>Mokykitės ir treniruokite debiutus, variantus ir ėjimų sekas.</li>
 <li>Žaiskite su draugais per Wi-Fi, vietinį tinklą (LAN) arba Bluetooth.</li>
 <li>Mėgaukitės tvarkinga atvirojo kodo šachmatų programėle su tamsia tema ir šešiomis kalbomis.</li>
+<li>Jei norite: žaiskite internete per Lichess ir junkite Chessnut, Millennium bei DGT Pegasus elektronines lentas.</li>
 </ul>
 
 <p>Pasirinkite režimą ir pradėkite: treniruokitės prieš DI, spręskite uždavinius, studijuokite debiutų linijas arba prisijunkite prie netoliese esančio žaidėjo vietiniame tinkle. Matewave sukurta tiek pradedantiesiems, kurie mokosi žaidimo, tiek patyrusiems žaidėjams, norintiems susikaupusios praktikos be internetinio varžovų parinkimo.</p>

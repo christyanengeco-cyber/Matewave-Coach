@@ -75,6 +75,12 @@ class MainActivity : ComponentActivity() {
             runCatching { cc.skysparkle.matewave.puzzles.PuzzleRepository.load(appContext) }
         }
 
+        cc.skysparkle.matewave.lichess.LichessAccount.init(this)
+        kotlin.concurrent.thread(name = "history", isDaemon = true) {
+            runCatching { cc.skysparkle.matewave.data.GameHistory.load(appContext) }
+        }
+        handleLichessRedirect(intent)
+
         cc.skysparkle.matewave.ui.theme.AppThemeState.load(this)
         setContent {
             MatewaveTheme {
@@ -88,8 +94,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLichessRedirect(intent)
+    }
+
+    /** Lichess sent the browser back after "Log in with Lichess": finish signing in. */
+    private fun handleLichessRedirect(intent: android.content.Intent?) {
+        val uri = intent?.data ?: return
+        if (!cc.skysparkle.matewave.lichess.LichessAuth.isRedirect(uri)) return
+        // Handled once: a recreated activity gets the same intent again.
+        intent?.data = null
+        val app = applicationContext
+        cc.skysparkle.matewave.lichess.LichessAccount.launch {
+            val name = cc.skysparkle.matewave.lichess.LichessAuth.handleRedirect(app, uri)
+            if (name != null) cc.skysparkle.matewave.lichess.LichessAccount.onSignedIn(app, name)
+            NavRequests.go("lichess")
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        cc.skysparkle.matewave.lichess.LichessAccount.onForeground(this)
         SoundManager.onAppResumed()
         cc.skysparkle.matewave.lichess.LichessLive.visible.value =
             cc.skysparkle.matewave.lichess.LichessSettings.enabled(this)
@@ -97,6 +124,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        cc.skysparkle.matewave.lichess.LichessAccount.onBackground()
         SoundManager.onAppPaused()
         // Live streams from Lichess stop while the app is not on screen.
         cc.skysparkle.matewave.lichess.LichessLive.visible.value = false
@@ -108,6 +136,27 @@ private fun AppNavHost() {
     val navController = rememberNavController()
     val viewModel: GameViewModel = viewModel()
     val studyViewModel: cc.skysparkle.matewave.viewmodel.OpeningStudyViewModel = viewModel()
+    val reviewViewModel: cc.skysparkle.matewave.viewmodel.ReviewViewModel = viewModel()
+    val lichessGameViewModel: cc.skysparkle.matewave.viewmodel.LichessGameViewModel = viewModel()
+
+    // Screens opened from outside the navigation: the Lichess sign-in coming back, a game starting.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        NavRequests.pending.collect { route ->
+            if (route != null) {
+                NavRequests.pending.value = null
+                navController.navigate(route) { launchSingleTop = true }
+            }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        cc.skysparkle.matewave.lichess.LichessAccount.gameStarts.collect { start ->
+            if (lichessGameViewModel.state.value.gameId != start.gameId ||
+                navController.currentDestination?.route?.startsWith("lichessGame") != true
+            ) {
+                navController.navigate("lichessGame/${start.gameId}") { launchSingleTop = true }
+            }
+        }
+    }
 
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -171,32 +220,68 @@ private fun AppNavHost() {
                 viewModel = viewModel,
                 studyViewModel = studyViewModel,
                 onContinueGame = {
-                    if (viewModel.resumeVsAi()) navController.navigate("game")
+                    if (viewModel.resumeLatest()) navController.navigate("game")
                 },
                 onVsAiClick = { navController.navigate("vsAiSetup") },
-                onPuzzlesClick = {
-                    val puzzle = cc.skysparkle.matewave.puzzles.PuzzleRepository.pickForRating(
-                        context,
-                        cc.skysparkle.matewave.data.ProfileStore.get().elo,
-                        cc.skysparkle.matewave.stats.Stats.solvedPuzzles()
-                    )
-                    if (puzzle != null) {
-                        viewModel.startPuzzle(puzzle)
-                        navController.navigate("puzzleSolve")
-                    }
-                },
+                onPuzzlesClick = { navController.navigate("puzzles") },
                 onStudyClick = { navController.navigate("learn") },
                 onVsPlayerClick = { navController.navigate("connectionNearby") },
                 onSettingsClick = { navController.navigate("settings") },
                 onAccountClick = { navController.navigate("account") },
                 onFriendsClick = { navController.navigate("friends") },
                 onWatchLive = { navController.navigate("watch") },
+                onLichessClick = { navController.navigate("lichess") },
+                onHistoryClick = { navController.navigate("history") },
                 onOpenBroadcast = { summary ->
                     cc.skysparkle.matewave.lichess.LiveSelection.broadcast = summary
                     navController.navigate("broadcast")
                 }
             )
             cc.skysparkle.matewave.ui.components.RatePromptHost()
+        }
+
+        composable("lichessLogin") {
+            cc.skysparkle.matewave.ui.screens.LichessLoginScreen(onDone = { navController.popBackStack() })
+        }
+
+        composable("lichess") {
+            cc.skysparkle.matewave.ui.screens.LichessScreen(
+                onBack = { navController.popBackStack() },
+                onOpenGame = { id -> navController.navigate("lichessGame/$id") { launchSingleTop = true } }
+            )
+        }
+
+        composable("lichessGame/{id}") { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            PlayScreenMusic()
+            cc.skysparkle.matewave.ui.screens.LichessGameScreen(
+                viewModel = lichessGameViewModel,
+                gameId = id,
+                onBack = { navController.popBackStack() },
+                onMenu = {
+                    if (!navController.popBackStack("menu", inclusive = false)) navController.popBackStack()
+                },
+                onReview = {
+                    lichessGameViewModel.reviewSource()?.let { source ->
+                        reviewViewModel.open(source)
+                        navController.navigate("review")
+                    }
+                }
+            )
+        }
+
+        composable("eboard") {
+            cc.skysparkle.matewave.ui.screens.EBoardScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable("history") {
+            cc.skysparkle.matewave.ui.screens.HistoryScreen(
+                onBack = { navController.popBackStack() },
+                onReview = { source ->
+                    reviewViewModel.open(source)
+                    navController.navigate("review")
+                }
+            )
         }
 
         composable("watch") {
@@ -221,6 +306,8 @@ private fun AppNavHost() {
                 onOpenPermissions = { navController.navigate("permissions") },
                 onOpenAppearance = { navController.navigate("appearance") },
                 onOpenLicenses = { navController.navigate("licenses") },
+                onOpenLichess = { navController.navigate("lichess") },
+                onOpenEBoard = { navController.navigate("eboard") },
                 onOpenShare = { navController.navigate("shareApk") },
                 onOpenGuide = { navController.navigate("guide") }
             )
@@ -262,6 +349,10 @@ private fun AppNavHost() {
             FriendsScreen(
                 presence = presence,
                 onPlay = { navController.navigate("connectionNearby") },
+                onLichessChallenge = { name ->
+                    cc.skysparkle.matewave.lichess.LichessAccount.requestChallenge(name)
+                    navController.navigate("lichess")
+                },
                 onWatch = { target ->
                     spectateTarget = target
                     navController.navigate("spectate")
@@ -315,7 +406,20 @@ private fun AppNavHost() {
             PlayScreenMusic()
             GameScreen(
                 viewModel = viewModel,
-                onExit = { navController.popBackStack("menu", inclusive = false) }
+                onExit = { navController.popBackStack("menu", inclusive = false) },
+                onReview = {
+                    viewModel.reviewSource()?.let { source ->
+                        reviewViewModel.open(source)
+                        navController.navigate("review")
+                    }
+                }
+            )
+        }
+
+        composable("review") {
+            cc.skysparkle.matewave.ui.screens.ReviewScreen(
+                viewModel = reviewViewModel,
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -357,11 +461,33 @@ private fun AppNavHost() {
             )
         }
 
+        composable("puzzles") {
+            cc.skysparkle.matewave.ui.screens.PuzzlePathsScreen(
+                onBack = { navController.popBackStack() },
+                onRatedPuzzle = {
+                    val puzzle = cc.skysparkle.matewave.puzzles.PuzzleRepository.pickForRating(
+                        context,
+                        cc.skysparkle.matewave.lichess.LichessTraining.puzzleRating(),
+                        cc.skysparkle.matewave.stats.Stats.solvedPuzzles()
+                    )
+                    if (puzzle != null) {
+                        viewModel.startPuzzle(puzzle)
+                        navController.navigate("puzzleSolve")
+                    }
+                },
+                onOpenLevel = { path, level ->
+                    val opened = viewModel.startPathLevel(path, level)
+                    if (opened) navController.navigate("puzzleSolve")
+                    opened
+                }
+            )
+        }
+
         composable("puzzleSolve") {
             PlayScreenMusic()
             PuzzleSolveScreen(
                 viewModel = viewModel,
-                onBack = { navController.popBackStack("menu", inclusive = false) },
+                onBack = { navController.popBackStack() },
                 onNextPuzzle = { next -> viewModel.startPuzzle(next) }
             )
         }
@@ -454,5 +580,15 @@ private fun PlayScreenMusic() {
     androidx.compose.runtime.DisposableEffect(Unit) {
         SoundManager.enterPlayScreen()
         onDispose { SoundManager.leavePlayScreen() }
+    }
+}
+
+/** Navigation asked for from outside the screens, e.g. when the Lichess sign-in comes back. */
+object NavRequests {
+    /** The route waiting to be opened; taken (set back to null) by the navigation host. */
+    val pending = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    fun go(route: String) {
+        pending.value = route
     }
 }

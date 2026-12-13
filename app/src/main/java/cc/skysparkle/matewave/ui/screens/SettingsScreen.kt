@@ -58,7 +58,9 @@ fun SettingsScreen(
     onOpenAppearance: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenShare: () -> Unit,
-    onOpenGuide: () -> Unit
+    onOpenGuide: () -> Unit,
+    onOpenLichess: () -> Unit = {},
+    onOpenEBoard: () -> Unit = {}
 ) {
     var musicOn by remember { mutableStateOf(SoundManager.musicEnabled) }
     var sfxOn by remember { mutableStateOf(SoundManager.sfxEnabled) }
@@ -149,6 +151,22 @@ fun SettingsScreen(
                 icon = R.drawable.ic_palette,
                 chevron = true,
                 onClick = onOpenAppearance
+            )
+            val lichessName by cc.skysparkle.matewave.lichess.LichessAccount.username.collectAsState()
+            ListRow(
+                title = "Lichess",
+                subtitle = lichessName ?: stringResource(R.string.home_lichess_sign_in),
+                icon = R.drawable.lichess_logo,
+                chevron = true,
+                onClick = onOpenLichess
+            )
+            val boardName by cc.skysparkle.matewave.eboard.EBoardManager.connectedName.collectAsState()
+            ListRow(
+                title = stringResource(R.string.eboard_title),
+                subtitle = boardName?.let { stringResource(R.string.eboard_connected_to, it) } ?: stringResource(R.string.eboard_subtitle),
+                icon = R.drawable.ic_eboard,
+                chevron = true,
+                onClick = onOpenEBoard
             )
         }
 

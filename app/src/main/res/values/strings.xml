@@ -11,12 +11,6 @@
     <string name="mode_online_title">Vs a friend</string>
     <string name="mode_online_subtitle">Over Bluetooth or Wi-Fi nearby</string>
     <string name="puzzles_title">Chess puzzles</string>
-    <string name="stats_dialog_title">Statistics</string>
-    <string name="stats_dialog_summary">%1$d wins · %2$d%% · streak: %3$d</string>
-    <string name="stats_min">Min: %1$d</string>
-    <string name="stats_now">Now: %1$d</string>
-    <string name="stats_max">Max: %1$d</string>
-    <string name="stats_graph_caption">Your rating after each game against the AI and other players</string>
     <string name="nav_home">Home</string>
     <string name="settings_description">Play against the AI, solve tactical puzzles, or play an opponent nearby — over Bluetooth or on the same Wi-Fi network.</string>
     <string name="settings_version">Version %1$s</string>
@@ -107,7 +101,7 @@
     <string name="perm_nearby_title">Nearby device connection</string>
     <string name="perm_nearby_text">Needed to find players nearby and play without the internet.</string>
     <string name="rating_gate_title">First, set your level</string>
-    <string name="rating_gate_text">Your rating is needed to pick a suitable opponent and to show you to other players. It takes a couple of seconds.</string>
+    <string name="rating_gate_text">Your level is needed to pick a suitable opponent and puzzles. It takes a couple of seconds.</string>
     <string name="rating_gate_open">Set level</string>
     <string name="about_section">About</string>
     <string name="appearance_title">Appearance</string>
@@ -122,8 +116,6 @@
     <string name="app_style_device_hint">Colors are taken from your wallpaper (Material You) and change with it.</string>
     <string name="appearance_board_theme">Board colors</string>
     <string name="appearance_pieces">Pieces</string>
-    <string name="piece_set_classic">Classic</string>
-    <string name="piece_set_pastel">Pastel</string>
     <string name="appearance_coordinates">Letters and numbers on the board</string>
     <string name="appearance_coordinates_hint">Square labels along the edges: a–h and 1–8</string>
     <string name="appearance_restart_hint">Changes apply the next time the board is opened.</string>
@@ -143,7 +135,7 @@
     <string name="account_fingerprint_copied">Fingerprint copied</string>
     <string name="account_save_name">Save</string>
     <string name="perm_announce_title">Show me to others</string>
-    <string name="perm_announce_text">Players on the same Wi-Fi network see your name and rating while the app is open, and over Bluetooth while the “Play nearby” screen is open. Turn it off if you don\'t want that: you\'ll still see others, and you stay visible only while waiting for an opponent in a game you created.</string>
+    <string name="perm_announce_text">Players on the same Wi-Fi network see your profile while the app is open, and over Bluetooth while the “Play nearby” screen is open. Turn it off if you don\'t want that: you\'ll still see others, and you stay visible only while waiting for an opponent in a game you created.</string>
     <string name="friends_filter_all">All</string>
     <string name="friends_filter_online">Online</string>
     <string name="friends_filter_empty">Nobody in this selection.</string>
@@ -328,7 +320,6 @@
     <string name="permissions_card_ok_short">All set</string>
     <string name="permissions_card_blocked_short">Action needed</string>
     <string name="account_progress">Progress</string>
-    <string name="account_rating_row">Rating</string>
     <string name="account_device_key">Device key</string>
     <string name="vsai_play_summary">Play · %1$s · %2$s</string>
     <string name="ai_desc_easy">Makes frequent mistakes — good for beginners</string>
@@ -385,11 +376,11 @@
     <string name="guide_welcome_title">Welcome to Matewave</string>
     <string name="guide_welcome_text">Chess with no account, no ads and no internet needed. Everything stays on your phone.</string>
     <string name="guide_play_title">Play and learn</string>
-    <string name="guide_play_text">Play the computer at four levels, solve puzzles that match your rating and learn openings, with reminders when it\'s time to review them.</string>
+    <string name="guide_play_text">Play the computer at four levels, solve puzzles that match your level and learn openings, with reminders when it\'s time to review them.</string>
     <string name="guide_nearby_title">Play friends nearby</string>
     <string name="guide_nearby_text">Play face to face over Bluetooth or the same Wi-Fi, no internet needed. Your friend needs Matewave too: send it from Settings → Share the app. Friends can also watch your games.</string>
     <string name="guide_you_title">A bit about you</string>
-    <string name="guide_you_text">Players nearby see your name. Your level sets the starting rating and the puzzles you get.</string>
+    <string name="guide_you_text">Players nearby see your name. Your level sets the opponents and puzzles you get.</string>
     <string name="guide_level_hint">You can change your name later in your profile.</string>
     <string name="guide_show">Show the guide</string>
     <string name="guide_show_subtitle">A quick tour of the app</string>
@@ -489,14 +480,6 @@
     <string name="lesson_hint_check_run">Moving the king away also escapes the check, but capturing the rook is better: you win a piece. Take it!</string>
     <string name="lesson_hint_mate_escape">That is check, but the king slips away to g8. Find a check that also covers g8.</string>
     <string name="lesson_hint_draw_stalemate">The king has no moves, but it is not in check: that is stalemate, a draw. You want checkmate!</string>
-    <string name="piece_set_clean">Clean</string>
-    <string name="piece_set_minimal">Minimal</string>
-    <string name="piece_set_amber">Amber</string>
-    <string name="piece_set_pixel">Pixel</string>
-    <string name="piece_set_ink">Ink</string>
-    <string name="piece_set_gilded">Gilded</string>
-    <string name="piece_set_wave">Wave</string>
-    <string name="piece_set_deco">Art Deco</string>
     <string name="piece_set_locked">Opens after %1$d steps on the learning path (%2$d done)</string>
     <string name="reward_title">New piece set!</string>
     <string name="reward_text">You unlocked the %1$s set for your progress on the learning path.</string>
@@ -525,7 +508,7 @@
     <string name="live_starts_in_hours">In %1$d h</string>
     <string name="settings_lichess_live">Live games from Lichess</string>
     <string name="settings_lichess_live_subtitle">Top games and tournaments on the home screen, loaded from lichess.org while they are shown</string>
-    <string name="licenses_note_lichess_api">Live games and tournament broadcasts are loaded from the public Lichess API while you watch them. Lichess is free, open-source software.</string>
+    <string name="licenses_note_lichess_api">Live games, broadcasts and cloud analysis come from the Lichess API; after you sign in, also your games, challenges, followed players and puzzles. Lichess is free, open-source software.</string>
     <string name="lesson_capture_title">Capturing</string>
     <string name="lesson_capture_summary">Take the opponent\'s pieces</string>
     <string name="lesson_capture_1">A piece captures the way it moves: it lands on an enemy piece, and that piece leaves the board. Tap your rook to see what it can take.</string>
@@ -624,7 +607,7 @@
     <string name="appearance_stockfish_hint">Marks every move (!!, !, ?!, ?, ??) while you play: against the AI, on one phone and over Bluetooth or Wi-Fi</string>
     <string name="backup_section">Your data</string>
     <string name="backup_create">Back up to this device</string>
-    <string name="backup_create_hint">Profile, rating, progress, friends and settings in one file</string>
+    <string name="backup_create_hint">Profile, progress, friends and settings in one file</string>
     <string name="backup_restore">Restore from a backup</string>
     <string name="backup_restore_hint">Bring back data from a backup file</string>
     <string name="backup_restore_title">Restore this backup?</string>
@@ -632,4 +615,167 @@
     <string name="backup_saved">Backup saved</string>
     <string name="backup_failed">The backup could not be saved</string>
     <string name="backup_invalid">This file is not a Matewave backup, or it could not be read.</string>
+
+    <!-- Puzzle paths, premoves, two players on one phone, game review -->
+    <string name="puzzle_path_easy">Beginner path</string>
+    <string name="puzzle_path_medium">Club path</string>
+    <string name="puzzle_path_hard">Master path</string>
+    <string name="puzzle_path_easy_range">Up to 1000</string>
+    <string name="puzzle_path_medium_range">1000–1400</string>
+    <string name="puzzle_path_hard_range">1400+</string>
+    <string name="puzzle_path_progress">%1$d/%2$d</string>
+    <string name="puzzle_rated_button">Puzzle for your rating · %1$d</string>
+    <string name="puzzle_level_title">Level %1$d · %2$s</string>
+    <string name="puzzle_next_level">Next level</string>
+    <string name="puzzle_path_complete">Path complete!</string>
+    <string name="puzzle_level_locked">Solve the level before to open this one</string>
+    <string name="appearance_premoves">Premoves</string>
+    <string name="appearance_premoves_hint">Set up your next move while the opponent thinks; it is played at once if it is still legal</string>
+    <string name="appearance_face_to_face">Face to face on one phone</string>
+    <string name="appearance_face_to_face_hint">Two players on one phone: Black\'s pieces and clock are turned to the player across the table</string>
+    <string name="continue_local_title">Continue two-player game</string>
+    <string name="home_white_move">White to move</string>
+    <string name="home_black_move">Black to move</string>
+    <string name="review_title">Game review</string>
+    <string name="review_button">Review game</string>
+    <string name="review_accuracy">accuracy</string>
+    <string name="review_analysing">Stockfish is checking the moves · %1$d%%</string>
+    <string name="review_start">Start position</string>
+    <string name="review_not_scored">Not checked yet</string>
+    <string name="review_best_was">Best was %1$s</string>
+    <string name="review_mark_brilliant">Brilliant</string>
+    <string name="review_mark_great">Great move</string>
+    <string name="review_mark_best">Best</string>
+    <string name="review_mark_excellent">Excellent</string>
+    <string name="review_mark_good">Good</string>
+    <string name="review_mark_book">Book</string>
+    <string name="review_mark_inaccuracy">Inaccuracy</string>
+    <string name="review_mark_mistake">Mistake</string>
+    <string name="review_mark_miss">Miss</string>
+    <string name="review_mark_blunder">Blunder</string>
+
+    <!-- Lichess piece set names, the same in every language -->
+    <string name="piece_set_cburnett" translatable="false">cburnett</string>
+    <string name="piece_set_merida" translatable="false">Merida</string>
+    <string name="piece_set_chessnut" translatable="false">Chessnut</string>
+    <string name="piece_set_mpchess" translatable="false">MPChess</string>
+    <string name="piece_set_pixel" translatable="false">Pixel</string>
+    <string name="piece_set_fantasy" translatable="false">Fantasy</string>
+    <string name="piece_set_spatial" translatable="false">Spatial</string>
+    <string name="piece_set_celtic" translatable="false">Celtic</string>
+    <string name="piece_set_rhosgfx" translatable="false">RhosGFX</string>
+    <string name="piece_set_papercut" translatable="false">Papercut</string>
+    <string name="piece_set_firi" translatable="false">Firi</string>
+    <string name="piece_set_kiwen_suwi" translatable="false">Kiwen-suwi</string>
+    <string name="piece_set_totoy" translatable="false">Totoy</string>
+    <string name="piece_set_pirouetti" translatable="false">Pirouetti</string>
+    <string name="piece_set_letter" translatable="false">Letter</string>
+    <string name="piece_set_shapes" translatable="false">Shapes</string>
+
+    <!-- Lichess, game history, electronic boards -->
+    <string name="licenses_group_pieces">Piece sets</string>
+    <string name="licenses_note_pieces">Piece set from Lichess, converted to WebP pictures.</string>
+    <string name="eboard_title">Electronic board</string>
+    <string name="eboard_subtitle">Chessnut, Millennium, DGT Pegasus</string>
+    <string name="eboard_connected_to">Connected: %1$s</string>
+    <string name="eboard_connecting">Connecting…</string>
+    <string name="eboard_scanning">Looking for boards…</string>
+    <string name="eboard_failed">Could not connect. Switch the board on and try again.</string>
+    <string name="eboard_not_connected">No board connected</string>
+    <string name="eboard_ready">The pieces are in the starting position.</string>
+    <string name="eboard_reading">Taken squares as the board sees them:</string>
+    <string name="eboard_leds">Light the moves</string>
+    <string name="eboard_disconnect">Disconnect</string>
+    <string name="eboard_search">Find a board</string>
+    <string name="eboard_reconnect">Connect %1$s again</string>
+    <string name="eboard_found">Boards nearby</string>
+    <string name="eboard_supported">Supported boards</string>
+    <string name="eboard_support_chessnut">Chessnut Air, Air+, Pro and Evo: pieces recognised, lights on every square</string>
+    <string name="eboard_support_millennium">Millennium eONE and boards with ChessLink: pieces recognised, lights on the corners</string>
+    <string name="eboard_support_pegasus">DGT Pegasus: sees which squares are taken; moves are worked out from that</string>
+    <string name="eboard_permission_title">Bluetooth for the board</string>
+    <string name="eboard_permission_text">Matewave connects to the electronic board over Bluetooth. Nothing else is searched for.</string>
+    <string name="eboard_in_sync">Board connected: play your move on it</string>
+    <string name="eboard_make_move">Make the move on the board: %1$s</string>
+    <string name="eboard_differs">The board differs from the screen: %1$s</string>
+    <string name="history_title">My games</string>
+    <string name="history_empty">No finished games yet.</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_lichess">Lichess</string>
+    <string name="history_filter_ai">AI</string>
+    <string name="history_filter_nearby">Nearby</string>
+    <string name="history_filter_local">One phone</string>
+    <string name="history_more">Show more</string>
+    <string name="history_share_pgn">Share as PGN</string>
+    <string name="history_sync">Sync</string>
+    <string name="history_syncing">Syncing…</string>
+    <string name="history_upload">Upload to Lichess</string>
+    <string name="home_history_count">Games: %1$d</string>
+    <string name="home_lichess_sign_in">Sign in to play online</string>
+    <string name="home_lichess_waiting">%1$d waiting for you</string>
+    <string name="lichess_reconnecting">Connection lost, reconnecting…</string>
+    <string name="lichess_draw_offered">%1$s offers a draw</string>
+    <string name="lichess_takeback_offered">%1$s asks to take back a move</string>
+    <string name="lichess_opponent_gone_wait">Your opponent left. You can claim the win in %1$d s.</string>
+    <string name="lichess_opponent_gone">Your opponent left the game.</string>
+    <string name="lichess_claim_victory">Claim the win</string>
+    <string name="lichess_move_refused">The move was not accepted.</string>
+    <string name="lichess_action_failed">No connection. Try again.</string>
+    <string name="lichess_abort">Abort</string>
+    <string name="lichess_abort_title">Abort the game?</string>
+    <string name="lichess_abort_text">Before both players have moved, the game can be cancelled without a result.</string>
+    <string name="lichess_takeback">Take back</string>
+    <string name="lichess_accept">Accept</string>
+    <string name="lichess_cancel">Cancel</string>
+    <string name="lichess_close">Close</string>
+    <string name="lichess_open_site">Open on Lichess</string>
+    <string name="lichess_result_win">You won</string>
+    <string name="lichess_result_loss">You lost</string>
+    <string name="lichess_result_draw">Draw</string>
+    <string name="lichess_end_mate">Checkmate</string>
+    <string name="lichess_end_resign">Resignation</string>
+    <string name="lichess_end_time">Time ran out</string>
+    <string name="lichess_end_stalemate">Stalemate</string>
+    <string name="lichess_end_aborted">Game aborted</string>
+    <string name="lichess_end_draw">Agreed draw</string>
+    <string name="lichess_chat_title">Chat with %1$s</string>
+    <string name="lichess_chat_empty">No messages yet.</string>
+    <string name="lichess_challenges">Challenges</string>
+    <string name="lichess_ongoing">Games in progress</string>
+    <string name="lichess_your_turn">Your move</string>
+    <string name="lichess_their_turn">Opponent to move</string>
+    <string name="lichess_find_opponent">Find an opponent</string>
+    <string name="lichess_challenge_friend">Challenge a player</string>
+    <string name="lichess_seeking">Looking for an opponent · %1$s</string>
+    <string name="lichess_seek_posted">Your correspondence game is posted; it starts when someone joins.</string>
+    <string name="lichess_send_challenge">Send</string>
+    <string name="lichess_challenge_sent">Challenge sent. The game opens when it is accepted.</string>
+    <string name="lichess_username">Username</string>
+    <string name="lichess_color_random">Random</string>
+    <string name="lichess_rated">Rated</string>
+    <string name="lichess_casual">Casual</string>
+    <string name="lichess_days">%1$d d per move</string>
+    <string name="lichess_waiting_for">Waiting for %1$s</string>
+    <string name="lichess_playing_now">playing now</string>
+    <string name="lichess_online">online</string>
+    <string name="lichess_perf_correspondence">Correspondence</string>
+    <string name="lichess_sign_in">Sign in with Lichess</string>
+    <string name="lichess_sign_out">Sign out of Lichess</string>
+    <string name="lichess_sign_out_text">Matewave forgets your Lichess sign-in and removes your Lichess games from this phone. Your account on Lichess stays as it is.</string>
+    <string name="lichess_challenge_declined">%1$s declined your challenge</string>
+    <string name="guide_lichess_title">Play on Lichess</string>
+    <string name="guide_lichess_text">Your name, ratings, games and the players you follow come along. You can also sign in later in Account.</string>
+    <string name="guide_you_lichess_text">Your name and rating come from Lichess, and players nearby see them too.</string>
+    <string name="home_lichess_play">Play online</string>
+    <string name="lichess_challenge_short">Challenge</string>
+    <string name="lichess_follow_name">Follow %1$s</string>
+    <string name="lichess_unfollow_name">Unfollow %1$s</string>
+    <string name="lichess_unfollow">Unfollow</string>
+    <string name="lichess_profile">Profile</string>
+    <string name="lichess_watch">Watch</string>
+    <string name="lichess_sign_in_short">Your name, ratings and games, right in the app</string>
+    <string name="licenses_note_lichess_logo">Used only to point to lichess.org and signing in there.</string>
+    <string name="lichess_perf_puzzle">Puzzles</string>
+    <string name="puzzle_level_button">Puzzle for your level</string>
+    <string name="lichess_too_often">Too many requests to Lichess. Wait a minute and try again.</string>
 </resources>

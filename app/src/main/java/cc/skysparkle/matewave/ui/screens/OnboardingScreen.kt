@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,6 +106,8 @@ private val PAGES = listOf(
     GuidePage(R.drawable.ic_launcher_card, R.string.guide_welcome_title, R.string.guide_welcome_text),
     GuidePage(R.drawable.ic_puzzle, R.string.guide_play_title, R.string.guide_play_text),
     GuidePage(R.drawable.ic_bluetooth, R.string.guide_nearby_title, R.string.guide_nearby_text),
+    // connecting Lichess: the name and ratings then come from there
+    GuidePage(R.drawable.lichess_logo, R.string.guide_lichess_title, R.string.guide_lichess_text),
     // the last page asks for a name and a level
     GuidePage(R.drawable.ic_default_avatar, R.string.guide_you_title, R.string.guide_you_text)
 )
@@ -136,12 +139,14 @@ fun OnboardingScreen(replay: Boolean, onDone: () -> Unit) {
     val defaultName = stringResource(R.string.player_default_name)
     var name by rememberSaveable { mutableStateOf(if (profile.name == defaultName) "" else profile.name) }
     var level by rememberSaveable { mutableStateOf<Int?>(null) }
-    val askLevel = !profile.levelChosen
+    val lichessName by cc.skysparkle.matewave.lichess.LichessAccount.username.collectAsState()
+    // With Lichess the name and rating are the Lichess ones: nothing to ask.
+    val askLevel = !profile.levelChosen && lichessName == null
 
     val finish = {
         val trimmed = name.trim()
         var changed = false
-        if (trimmed.isNotEmpty() && trimmed != profile.name) {
+        if (lichessName == null && trimmed.isNotEmpty() && trimmed != profile.name) {
             ProfileStore.setName(trimmed)
             changed = true
         }
@@ -218,12 +223,18 @@ fun OnboardingScreen(replay: Boolean, onDone: () -> Unit) {
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        text = stringResource(page.textRes),
+                        text = stringResource(
+                            if (index == PAGES.lastIndex && lichessName != null) R.string.guide_you_lichess_text else page.textRes
+                        ),
                         color = ink.copy(alpha = 0.7f),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
                         textAlign = TextAlign.Center
                     )
-                    if (index == PAGES.lastIndex) {
+                    if (page.iconRes == R.drawable.lichess_logo) {
+                        Spacer(Modifier.height(24.dp))
+                        LichessConnect(lichessName) { cc.skysparkle.matewave.NavRequests.go("lichessLogin") }
+                    }
+                    if (index == PAGES.lastIndex && lichessName == null) {
                         Spacer(Modifier.height(24.dp))
                         AboutYou(
                             name = name,
@@ -250,6 +261,30 @@ fun OnboardingScreen(replay: Boolean, onDone: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
+        }
+    }
+}
+
+/** The way to sign in on the Lichess page; once signed in, who the player is there. */
+@Composable
+private fun LichessConnect(name: String?, onConnect: () -> Unit) {
+    if (name == null) {
+        GlassButton(onClick = onConnect, modifier = Modifier.fillMaxWidth().testTag("onboarding_lichess")) {
+            cc.skysparkle.matewave.ui.components.ButtonIcon(R.drawable.ic_login, size = 20.dp)
+            Text(stringResource(R.string.lichess_sign_in), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(Surface2)
+                .border(1.dp, ChessGreen, RoundedCornerShape(50))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppIcon(R.drawable.ic_approve, size = 20.dp, tint = ChessGreen)
+            Spacer(Modifier.size(8.dp))
+            Text(name, color = ink, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

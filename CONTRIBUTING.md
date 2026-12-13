@@ -30,10 +30,8 @@ Issues and pull requests go to the repository on [GitHub](https://github.com/kal
 
 These will not be accepted:
 
-- Bundled or external chess engines such as Stockfish.
-- An analysis board, PGN/FEN import or a board editor.
-- Two players on one device.
-- Online play through servers, invite links or Wi-Fi Direct — multiplayer stays Bluetooth and local network only.
+- A free analysis board, PGN/FEN import or a board editor — the review after a game covers your own games.
+- Online play through servers other than Lichess, invite links or Wi-Fi Direct.
 - More radio stations — the built-in jazz radio stays a single ad-free station.
 - A light theme or automatic light/dark switching — Matewave is dark only.
 - New UI languages (see [Translations](#translations)).

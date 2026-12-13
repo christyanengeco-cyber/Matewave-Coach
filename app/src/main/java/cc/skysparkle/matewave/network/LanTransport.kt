@@ -26,6 +26,8 @@ data class LanPeer(
     val playerId: String = "",
     val displayName: String = "",
     val elo: Int = 0,
+    /** The announced rating is a Lichess one and may be shown. */
+    val rated: Boolean = false,
     val fingerprint: String = "",
 
     val signature: String = "",
@@ -235,6 +237,7 @@ class LanTransport(
                 setAttribute("id", profile.userId)
                 setAttribute("name", shownName)
                 setAttribute("elo", profile.elo.toString())
+                if (profile.rated) setAttribute("lr", "1")
                 setAttribute("fp", cc.skysparkle.matewave.security.DeviceKeys.publicKeyFingerprint(context) ?: "")
                 setAttribute("ts", signedAt.toString())
 
@@ -387,6 +390,7 @@ class LanTransport(
             playerId = attr("id"),
             displayName = attr("name"),
             elo = attr("elo").toIntOrNull() ?: 0,
+            rated = attr("lr") == "1",
 
             fingerprint = attr("fp").ifEmpty { fingerprintFromServiceName(info.serviceName ?: "") ?: "" },
             signature = attr("sig"),

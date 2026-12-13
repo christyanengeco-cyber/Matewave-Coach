@@ -13,13 +13,36 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
-class ApkShareServer(private val apk: File, private val appName: String) {
+class ApkShareServer(
+    private val apk: File,
+    private val appName: String,
+    /** The version shown on the page, e.g. "2.1.0". */
+    private val version: String? = null,
+    /** The app icon as PNG, served as /icon.png. */
+    private val iconPng: ByteArray? = null
+) {
     private val fileName = "$appName.apk"
 
     @Volatile
     private var server: ServerSocket? = null
 
     private val activeClients = AtomicInteger()
+
+    /** Worked out once, on the first page view, so a careful reader can check the file. */
+    @Volatile private var sha256: String? = null
+
+    private fun checksum(): String? = sha256 ?: runCatching {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        apk.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+    }.getOrNull().also { sha256 = it }
 
     /** Listens on the Wi-Fi address only (all interfaces if none is found), so the APK is not served elsewhere. */
     fun start(): Int {
@@ -64,9 +87,11 @@ class ApkShareServer(private val apk: File, private val appName: String) {
                 val input = s.getInputStream().bufferedReader(Charsets.ISO_8859_1)
                 val requestLine = input.readLine() ?: return
 
+                var acceptLanguage: String? = null
                 while (true) {
                     val line = input.readLine() ?: break
                     if (line.isEmpty()) break
+                    if (line.startsWith("accept-language:", ignoreCase = true)) acceptLanguage = line.substringAfter(':').trim()
                 }
                 val parts = requestLine.split(' ')
                 val method = parts.getOrNull(0).orEmpty()
@@ -78,9 +103,13 @@ class ApkShareServer(private val apk: File, private val appName: String) {
                     method != "GET" && method != "HEAD" ->
                         sendText(out, 405, "Method Not Allowed", "Method Not Allowed", withBody)
                     path == "/" || path == "/index.html" -> {
-                        val page = landingPage()
+                        val page = landingPage(acceptLanguage)
                         writeHeader(out, 200, "OK", "text/html; charset=utf-8", page.size.toLong())
                         if (withBody) out.write(page)
+                    }
+                    path == "/icon.png" && iconPng != null -> {
+                        writeHeader(out, 200, "OK", "image/png", iconPng.size.toLong())
+                        if (withBody) out.write(iconPng)
                     }
                     path == "/$fileName" -> {
                         writeHeader(
@@ -120,20 +149,17 @@ class ApkShareServer(private val apk: File, private val appName: String) {
         out.write(header.toByteArray(Charsets.ISO_8859_1))
     }
 
-    private fun landingPage(): ByteArray {
+    private fun landingPage(acceptLanguage: String?): ByteArray {
         val size = String.format(Locale.US, "%.1f MB", apk.length() / 1_048_576.0)
-        val html = "<!doctype html><html><head><meta charset=\"utf-8\">" +
-            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
-            "<title>$appName</title><style>" +
-            "body{font-family:sans-serif;background:#12181A;color:#fff;text-align:center;padding:48px 20px}" +
-            "a.b{display:inline-block;margin-top:28px;padding:16px 28px;border-radius:12px;" +
-            "background:#3E7C4A;color:#fff;font-size:18px;text-decoration:none}" +
-            "p{color:#b8c2c0}</style></head><body><h1>$appName</h1>" +
-            "<p>Android app \u00B7 APK $size</p>" +
-            "<a class=\"b\" href=\"/$fileName\">Download APK</a>" +
-            "<p>After downloading, open the file and allow installation from this source if asked.</p>" +
-            "</body></html>"
-        return html.toByteArray(Charsets.UTF_8)
+        return DownloadPage.html(
+            lang = DownloadPage.languageFor(acceptLanguage),
+            appName = appName,
+            version = version,
+            sizeText = size,
+            fileName = fileName,
+            hasIcon = iconPng != null,
+            sha256 = checksum()
+        ).toByteArray(Charsets.UTF_8)
     }
 }
 

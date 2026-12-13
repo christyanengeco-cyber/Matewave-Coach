@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -114,10 +115,19 @@ fun ChessBoardView(
     popupProgress: Float = 0f,
     /** A small round badge in the corner of a square, e.g. Stockfish's mark for the last move. */
     badgeSquare: Int? = null,
-    badgeRes: Int? = null
+    badgeRes: Int? = null,
+    /** A move set up in advance; its squares are tinted until it is played. */
+    premove: Move? = null,
+    /** Whose pieces can be picked up; null means the side to move (premoves pass the player's side). */
+    dragSide: PieceColor? = null,
+    /** Pieces of this colour are drawn upside down, for the player across the table on one phone. */
+    upsideDownSide: PieceColor? = null,
+    /** Badges on the kings: check, and at the end of the game mate, crown, flag, clock or a half. */
+    kingBadges: List<SquareBadge> = emptyList()
 ) {
     val context = LocalContext.current
     val badgeImage = remember(badgeRes) { badgeRes?.let { BadgeImages.get(context, it) } }
+    val kingBadgeImages = remember(kingBadges) { kingBadges.mapNotNull { b -> BadgeImages.get(context, b.res)?.let { b.square to it } } }
     // Read once: the appearance changes only in settings, while no board is on screen.
     val appearance = remember { BoardAppearance(context) }
     val theme = remember { appearance.theme }
@@ -153,6 +163,7 @@ fun ChessBoardView(
     val currentBoard by rememberUpdatedState(board)
     val currentSelected by rememberUpdatedState(selectedSquare)
     val currentTargetMask by rememberUpdatedState(targetMask)
+    val currentDragSide by rememberUpdatedState(dragSide)
 
     // Piece animation, as in Lichess (chessground): pieces slide to their new square with an
     // ease-in-out-cubic curve and captured pieces fade out, both over 150 ms.
@@ -201,7 +212,7 @@ fun ChessBoardView(
                             val src = squareAt(start.x, start.y, size.width.toFloat(), flipped)
                             val piece = if (src >= 0) currentBoard.pieceAt(src) else null
 
-                            if (piece != null && piece.color == currentBoard.sideToMove) {
+                            if (piece != null && piece.color == (currentDragSide ?: currentBoard.sideToMove)) {
                                 dragSquare = src
                                 dragPos = start
 
@@ -250,6 +261,8 @@ fun ChessBoardView(
                     val checkSquare = if (showCheck) (kingInCheckSquare ?: -1) else -1
                     val hint = hintSquare ?: -1
                     val flash = flashSquare ?: -1
+                    val preFrom = premove?.from ?: -1
+                    val preTo = premove?.to ?: -1
 
                     val dSq = dragSquare
                     val dPos = dragPos
@@ -268,6 +281,7 @@ fun ChessBoardView(
                             var color = base
                             if (sqIndex == lastFrom || sqIndex == lastTo) color = HighlightLastMove.compositeOver(base)
                             if (sqIndex == hint) color = HighlightHint.compositeOver(base)
+                            if (sqIndex == preFrom || sqIndex == preTo) color = HighlightPremove.compositeOver(base)
                             if (sqIndex == selected) color = HighlightMove.compositeOver(base)
                             if (sqIndex == checkSquare) color = HighlightCheck.compositeOver(base)
                             drawRect(
@@ -325,16 +339,18 @@ fun ChessBoardView(
                         for ((sq, piece) in motion.fading) {
                             val col = if (flipped) 7 - sq % 8 else sq % 8
                             val row = if (flipped) sq / 8 else 7 - sq / 8
-                            drawImage(
-                                image = pieceImages[PieceImages.indexOf(piece.type, piece.color)],
-                                dstOffset = IntOffset(
-                                    (col * cell + inset).roundToInt(),
-                                    (row * cell + inset).roundToInt()
-                                ),
-                                dstSize = pieceDst,
-                                alpha = alpha,
-                                filterQuality = FilterQuality.Medium
-                            )
+                            uprightFor(piece.color, upsideDownSide, Offset(col * cell + cell / 2f, row * cell + cell / 2f)) {
+                                drawImage(
+                                    image = pieceImages[PieceImages.indexOf(piece.type, piece.color)],
+                                    dstOffset = IntOffset(
+                                        (col * cell + inset).roundToInt(),
+                                        (row * cell + inset).roundToInt()
+                                    ),
+                                    dstSize = pieceDst,
+                                    alpha = alpha,
+                                    filterQuality = FilterQuality.Medium
+                                )
+                            }
                         }
                     }
 
@@ -356,12 +372,14 @@ fun ChessBoardView(
                                     y += (fromRow - row) * cell * slide
                                 }
                             }
-                            drawImage(
-                                image = pieceImages[PieceImages.indexOf(piece.type, piece.color)],
-                                dstOffset = IntOffset(x.roundToInt(), y.roundToInt()),
-                                dstSize = pieceDst,
-                                filterQuality = FilterQuality.Medium
-                            )
+                            uprightFor(piece.color, upsideDownSide, Offset(x + pieceSize / 2f, y + pieceSize / 2f)) {
+                                drawImage(
+                                    image = pieceImages[PieceImages.indexOf(piece.type, piece.color)],
+                                    dstOffset = IntOffset(x.roundToInt(), y.roundToInt()),
+                                    dstSize = pieceDst,
+                                    filterQuality = FilterQuality.Medium
+                                )
+                            }
                         }
                     }
 
@@ -388,15 +406,17 @@ fun ChessBoardView(
                                 topLeft = Offset(liftedAt.x - liftedSize * 0.36f, liftedAt.y + cell * 0.05f),
                                 size = Size(liftedSize * 0.72f, liftedSize * 0.28f)
                             )
-                            drawImage(
-                                image = pieceImages[PieceImages.indexOf(liftedPiece.type, liftedPiece.color)],
-                                dstOffset = IntOffset(
-                                    (cx - liftedSize / 2f).roundToInt(),
-                                    (cy - liftedSize / 2f).roundToInt()
-                                ),
-                                dstSize = liftedDst,
-                                filterQuality = FilterQuality.Medium
-                            )
+                            uprightFor(liftedPiece.color, upsideDownSide, Offset(cx, cy)) {
+                                drawImage(
+                                    image = pieceImages[PieceImages.indexOf(liftedPiece.type, liftedPiece.color)],
+                                    dstOffset = IntOffset(
+                                        (cx - liftedSize / 2f).roundToInt(),
+                                        (cy - liftedSize / 2f).roundToInt()
+                                    ),
+                                    dstSize = liftedDst,
+                                    filterQuality = FilterQuality.Medium
+                                )
+                            }
                         }
                     }
 
@@ -419,9 +439,9 @@ fun ChessBoardView(
                             popupText, c.x, c.y - cell * (0.3f + 0.6f * popupProgress), popupPaint
                         )
                     }
-                    if (badgeSquare != null && badgeImage != null) {
-                        val r = badgeSquare / 8
-                        val f = badgeSquare % 8
+                    fun drawBadge(square: Int, image: ImageBitmap) {
+                        val r = square / 8
+                        val f = square % 8
                         val row = if (flipped) r else 7 - r
                         val col = if (flipped) 7 - f else f
                         val badgeSize = (cell * 0.44f).roundToInt()
@@ -429,12 +449,17 @@ fun ChessBoardView(
                         val x = (col * cell + cell - badgeSize * 0.75f).coerceAtMost(cell * 8 - badgeSize)
                         val y = (row * cell - badgeSize * 0.25f).coerceAtLeast(0f)
                         drawImage(
-                            image = badgeImage,
+                            image = image,
                             dstOffset = IntOffset(x.roundToInt(), y.roundToInt()),
                             dstSize = IntSize(badgeSize, badgeSize),
                             filterQuality = FilterQuality.High
                         )
                     }
+                    // The king's badge wins over the move mark when both sit on one square.
+                    if (badgeSquare != null && badgeImage != null && kingBadgeImages.none { it.first == badgeSquare }) {
+                        drawBadge(badgeSquare, badgeImage)
+                    }
+                    for ((square, image) in kingBadgeImages) drawBadge(square, image)
                 }
             }
     )
@@ -442,7 +467,23 @@ fun ChessBoardView(
 
 private const val LIFT_SCALE = 1.6f
 
+/** Premove squares: a violet tint, apart from the blue of the last move. */
+private val HighlightPremove = Color(0x889575CD)
+
+/** Draws [block] turned half a circle around [pivot] when the piece belongs to [upsideDownSide]. */
+private inline fun DrawScope.uprightFor(
+    color: PieceColor,
+    upsideDownSide: PieceColor?,
+    pivot: Offset,
+    crossinline block: DrawScope.() -> Unit
+) {
+    if (color == upsideDownSide) rotate(180f, pivot) { block() } else block()
+}
+
 /** Badge pictures, decoded once each. */
+/** A badge image ([res]) drawn in the corner of [square]. */
+data class SquareBadge(val square: Int, val res: Int)
+
 internal object BadgeImages {
     private val cache = HashMap<Int, ImageBitmap>()
 

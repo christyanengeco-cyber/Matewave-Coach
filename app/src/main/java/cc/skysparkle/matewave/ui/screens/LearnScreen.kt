@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
@@ -98,7 +99,10 @@ fun LearnScreen(
         val profile = ProfileStore.get()
         LearnPath.startSection(profile.elo, profile.levelChosen)
     }
-    val nodes = remember(overview, completed) { LearnPath.build(completed, overview.courses, start) }
+    // Built once the courses are read: a path built without them first would reflow and jump.
+    val nodes = remember(overview, completed) {
+        if (overview.loaded) LearnPath.build(completed, overview.courses, start) else emptyList()
+    }
     val nextLesson = remember(nodes) { LearnPath.nextLesson(nodes) }
     val due = overview.dueCards
 
@@ -121,6 +125,12 @@ fun LearnScreen(
             scroll.scrollTo((currentY - 220).coerceAtLeast(0))
         }
     }
+    // The path shows up already scrolled to the current step, instead of jumping there.
+    val hasCurrent = nodes.any { it.state == NodeState.CURRENT }
+    val pathAlpha by androidx.compose.animation.core.animateFloatAsState(
+        if (nodes.isNotEmpty() && (scrolled == 1 || !hasCurrent)) 1f else 0f,
+        label = "path"
+    )
 
     val lockedToast = stringResource(R.string.study_locked_toast, overview.learning?.course?.name.orEmpty())
 
@@ -182,45 +192,50 @@ fun LearnScreen(
                 }
             }
         ) {
-            NextRewardLine()
-            var lastSection: LearnSection? = null
-            var column = 0
-            nodes.forEach { node ->
-                if (node.section != lastSection) {
-                    lastSection = node.section
-                    column = 0
-                    SectionBanner(node.section)
-                }
-                val isCurrent = node.state == NodeState.CURRENT
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (isCurrent) Modifier.onGloballyPositioned { currentY = it.positionInParent().y.toInt() } else Modifier
-                        ),
-                    contentAlignment = when (column % 4) {
-                        1 -> Alignment.CenterEnd
-                        3 -> Alignment.CenterStart
-                        else -> Alignment.Center
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = pathAlpha },
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                NextRewardLine()
+                var lastSection: LearnSection? = null
+                var column = 0
+                nodes.forEach { node ->
+                    if (node.section != lastSection) {
+                        lastSection = node.section
+                        column = 0
+                        SectionBanner(node.section)
                     }
-                ) {
-                    PathTile(
-                        node = node,
-                        onClick = {
-                            when (node) {
-                                is LessonNode -> onOpenLesson(node.lesson.id)
-                                is OpeningNode -> {
-                                    if (studyViewModel.open(node.info.course)) {
-                                        onOpenTrainer()
-                                    } else {
-                                        Toast.makeText(context, lockedToast, Toast.LENGTH_SHORT).show()
+                    val isCurrent = node.state == NodeState.CURRENT
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (isCurrent) Modifier.onGloballyPositioned { currentY = it.positionInParent().y.toInt() } else Modifier
+                            ),
+                        contentAlignment = when (column % 4) {
+                            1 -> Alignment.CenterEnd
+                            3 -> Alignment.CenterStart
+                            else -> Alignment.Center
+                        }
+                    ) {
+                        PathTile(
+                            node = node,
+                            onClick = {
+                                when (node) {
+                                    is LessonNode -> onOpenLesson(node.lesson.id)
+                                    is OpeningNode -> {
+                                        if (studyViewModel.open(node.info.course)) {
+                                            onOpenTrainer()
+                                        } else {
+                                            Toast.makeText(context, lockedToast, Toast.LENGTH_SHORT).show()
+                                        }
                                     }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
+                    column++
                 }
-                column++
             }
         }
     }

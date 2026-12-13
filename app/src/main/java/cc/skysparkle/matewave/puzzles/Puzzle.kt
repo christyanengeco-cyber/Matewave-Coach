@@ -9,7 +9,9 @@ data class Puzzle(
     val theme: String,
     val fen: String,
     val solutionUci: List<String>,
-    val rating: Int
+    val rating: Int,
+    /** The puzzle's id on Lichess, for puzzles from the Lichess database; solving it there counts. */
+    val lichessId: String? = null
 )
 
 /** Localized name of the puzzle theme, shown as the screen title. */
@@ -47,6 +49,17 @@ object PuzzleRepository {
     @Volatile
     private var cached: List<Puzzle>? = null
 
+    @Volatile
+    private var byIdCache: Map<Int, Puzzle>? = null
+
+    /** A puzzle by its id, e.g. a level of a puzzle path. */
+    fun byId(context: Context, id: Int): Puzzle? {
+        byIdCache?.let { return it[id] }
+        val map = load(context).associateBy { it.id }
+        byIdCache = map
+        return map[id]
+    }
+
     fun load(context: Context): List<Puzzle> {
         cached?.let { return it }
         synchronized(this) {
@@ -64,7 +77,8 @@ object PuzzleRepository {
                         theme = o.optString("theme", "tactic"),
                         fen = o.getString("fen"),
                         solutionUci = solution,
-                        rating = o.getInt("rating")
+                        rating = o.getInt("rating"),
+                        lichessId = o.optString("lichess").takeIf { it.isNotEmpty() }
                     )
                 )
             }

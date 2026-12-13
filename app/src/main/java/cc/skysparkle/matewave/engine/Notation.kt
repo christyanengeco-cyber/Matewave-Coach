@@ -98,9 +98,15 @@ object Notation {
         return matches.firstOrNull { it.promotion == candidate.promotion } ?: matches.firstOrNull()
     }
 
-    /** Position part of a FEN without move counters, used to compare positions. */
-    fun positionKey(board: Board): String =
-        board.toFen().substringBeforeLast(' ').substringBeforeLast(' ')
+    /**
+     * Position part of a FEN without move counters, used to compare positions. The en passant
+     * square counts only when a capture there is possible, as the repetition rule says.
+     */
+    fun positionKey(board: Board): String {
+        val key = board.toFen().substringBeforeLast(' ').substringBeforeLast(' ')
+        if (board.enPassantTarget == null || Position(board).enPassantCapturable()) return key
+        return key.substringBeforeLast(' ') + " -"
+    }
 
     fun isStandardStart(board: Board): Boolean = positionKey(board) == positionKey(Board.startPosition())
 }

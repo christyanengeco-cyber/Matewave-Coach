@@ -34,8 +34,20 @@ class BoardAppearance(context: Context) {
         get() = prefs.getBoolean(KEY_OPENING, true)
         set(value) { prefs.edit().putBoolean(KEY_OPENING, value).apply() }
 
+    /** Moves set up while the opponent thinks, against the AI and over the network. */
+    var premoves: Boolean
+        get() = prefs.getBoolean(KEY_PREMOVES, true)
+        set(value) { prefs.edit().putBoolean(KEY_PREMOVES, value).apply() }
+
+    /** Two players on one phone sit across the table: the far side's pieces are upside down. */
+    var faceToFace: Boolean
+        get() = prefs.getBoolean(KEY_FACE_TO_FACE, true)
+        set(value) { prefs.edit().putBoolean(KEY_FACE_TO_FACE, value).apply() }
+
     private companion object {
         const val KEY_OPENING = "opening_in_game"
+        const val KEY_PREMOVES = "premoves"
+        const val KEY_FACE_TO_FACE = "local_face_to_face"
         const val KEY_LAST_MOVE = "last_move"
         const val KEY_CHECK = "check_highlight"
         const val PREFS = "board_appearance"

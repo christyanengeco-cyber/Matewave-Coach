@@ -145,8 +145,17 @@ fun AccountScreen(
 
     LaunchedEffect(Unit) { studyViewModel.init(context) }
     val study by studyViewModel.overview.collectAsState()
-    var showStats by remember { mutableStateOf(false) }
     var showSecurity by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
+
+    // Signed in to Lichess, the name, ratings and their history are the Lichess ones.
+    val lichessName by cc.skysparkle.matewave.lichess.LichessAccount.username.collectAsState()
+    val lichessUser by cc.skysparkle.matewave.lichess.LichessAccount.user.collectAsState()
+    val lichessHistory by cc.skysparkle.matewave.lichess.LichessAccount.ratingHistory.collectAsState()
+    LaunchedEffect(lichessName) {
+        if (lichessName != null && lichessUser == null) cc.skysparkle.matewave.lichess.LichessAccount.refresh(context)
+    }
+    LaunchedEffect(lichessUser, lichessName) { profile = ProfileStore.get() }
 
     GlassScaffold(
         title = stringResource(R.string.account_title),
@@ -166,28 +175,14 @@ fun AccountScreen(
             profile = profile,
             onPickBackground = { backgroundPicker.launch("image/*") },
             onPickAvatar = { avatarPicker.launch("image/*") },
-            onEditName = { editingName = true }
+            // The Lichess name is changed on Lichess.
+            onEditName = if (lichessName == null) ({ editingName = true }) else null
         )
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(R.drawable.ic_rating, size = 20.dp, tint = Lime)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(R.string.friends_rating, profile.elo),
-                color = ink,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                stringResource(R.string.stats_dialog_title),
-                color = ChessGreen,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .border(1.dp, ChessGreen.copy(alpha = 0.6f), RoundedCornerShape(50))
-                    .clickable { showStats = true }
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-            )
+        if (lichessName != null) {
+            lichessUser?.let { cc.skysparkle.matewave.ui.components.LichessRatingChips(it) }
+        } else {
+            LichessSignInCard { cc.skysparkle.matewave.NavRequests.go("lichessLogin") }
         }
 
         if (!profile.levelChosen) {
@@ -197,7 +192,8 @@ fun AccountScreen(
             }
         }
 
-        StatTiles()
+        // Signed in, the counts wait for Lichess instead of showing the app's own for a moment.
+        if (lichessName == null) StatTiles() else lichessUser?.let { StatTiles(it) }
 
         // Progress: the reason to open a profile.
         SectionCaption(stringResource(R.string.account_progress))
@@ -218,7 +214,9 @@ fun AccountScreen(
             )
         }
 
-        RatingHistoryCard(elo = profile.elo, onClick = { showStats = true })
+        if (lichessName != null && lichessHistory.any { it.points.size >= 2 }) {
+            cc.skysparkle.matewave.ui.components.LichessRatingHistory(lichessHistory)
+        }
 
         if (profile.avatarBase64 != null || profile.backgroundBase64 != null) {
             Text(
@@ -231,6 +229,17 @@ fun AccountScreen(
                     profile = ProfileStore.get()
                 }
             )
+        }
+
+        if (lichessName != null) {
+            ListGroup {
+                ListRow(
+                    title = stringResource(R.string.lichess_sign_out),
+                    subtitle = lichessName,
+                    icon = R.drawable.ic_logout,
+                    onClick = { confirmSignOut = true }
+                )
+            }
         }
 
         SectionCaption(stringResource(R.string.backup_section))
@@ -265,7 +274,23 @@ fun AccountScreen(
         }
     }
 
-    if (showStats) StatsDialog(onDismiss = { showStats = false })
+
+    if (confirmSignOut) {
+        AppDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = stringResource(R.string.lichess_sign_out),
+            actions = {
+                DialogAction(stringResource(R.string.account_cancel), { confirmSignOut = false }, color = ink.copy(alpha = 0.75f))
+                DialogAction(stringResource(R.string.lichess_sign_out), {
+                    confirmSignOut = false
+                    scope.launch {
+                        cc.skysparkle.matewave.lichess.LichessAccount.signOut(context)
+                        profile = ProfileStore.get()
+                    }
+                })
+            }
+        ) { DialogText(stringResource(R.string.lichess_sign_out_text)) }
+    }
 
     if (showSecurity && myFingerprint != null) {
         AppDialog(
@@ -401,7 +426,8 @@ private fun ProfileHero(
     profile: cc.skysparkle.matewave.data.Profile,
     onPickBackground: () -> Unit,
     onPickAvatar: () -> Unit,
-    onEditName: () -> Unit
+    /** Null when the name comes from Lichess and is changed there. */
+    onEditName: (() -> Unit)?
 ) {
     val heroHeight = 236.dp
     Box(
@@ -485,7 +511,7 @@ private fun ProfileHero(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .clickable(onClick = onEditName)
+                .then(if (onEditName != null) Modifier.clickable(onClick = onEditName) else Modifier)
                 .padding(start = 18.dp, end = 18.dp, bottom = 16.dp),
             verticalAlignment = Alignment.Bottom
         ) {
@@ -497,13 +523,15 @@ private fun ProfileHero(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            Spacer(Modifier.width(8.dp))
-            AppIcon(
-                R.drawable.ic_edit,
-                size = 18.dp,
-                tint = ink.copy(alpha = 0.7f),
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            if (onEditName != null) {
+                Spacer(Modifier.width(8.dp))
+                AppIcon(
+                    R.drawable.ic_edit,
+                    size = 18.dp,
+                    tint = ink.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
         }
     }
 }
@@ -536,32 +564,6 @@ private fun HighlightCard(
             Text(title, color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(value, color = ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-@Composable
-private fun RatingHistoryCard(elo: Int, onClick: () -> Unit) {
-    val curve = remember(elo) { cc.skysparkle.matewave.stats.Stats.ratingCurve(elo) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(GlassShape)
-            .background(Surface1)
-            .border(1.dp, PanelBorder, GlassShape)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.account_rating_row),
-                color = ink,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f)
-            )
-            AppIcon(R.drawable.ic_arrow_forward, size = 20.dp, tint = ink.copy(alpha = 0.6f))
-        }
-        MiniRatingGraph(points = curve, modifier = Modifier.fillMaxWidth().height(96.dp), showDots = false)
     }
 }
 
@@ -678,5 +680,28 @@ fun AvatarCircle(base64: String?, size: Dp, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(size * 0.8f)
             )
         }
+    }
+}
+
+/** In place of a rating of its own: the ratings come from Lichess once signed in. */
+@Composable
+private fun LichessSignInCard(onSignIn: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(GlassShape)
+            .background(Surface1)
+            .border(1.dp, PanelBorder, GlassShape)
+            .clickable(onClick = onSignIn)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        cc.skysparkle.matewave.ui.components.LichessLogo(size = 34.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.lichess_sign_in), color = ink, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.lichess_sign_in_short), color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
+        }
+        AppIcon(R.drawable.ic_chevron_right, size = 20.dp, tint = ink.copy(alpha = 0.6f))
     }
 }

@@ -7,6 +7,7 @@ import cc.skysparkle.matewave.engine.Move
 import cc.skysparkle.matewave.engine.Notation
 import cc.skysparkle.matewave.engine.PieceColor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,6 +69,24 @@ class ChessEngineTest {
             status = ChessEngine.gameStatus(board, history)
         }
         assertEquals(GameStatus.DRAW_REPETITION, status)
+    }
+
+    @Test
+    fun enPassantSquareCountsOnlyWhenTheCaptureIsPossible() {
+        // After 1. e4 no black pawn can take on e3: the position equals the one without that square.
+        val afterE4 = ChessEngine.applyMove(Board.startPosition(), Notation.fromSan(Board.startPosition(), "e4")!!)
+        val plain = Board.fromFen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
+        assertEquals(Notation.positionKey(plain), Notation.positionKey(afterE4))
+
+        // A black pawn on d4 can take e3 en passant: then the square matters.
+        val capturable = Board.fromFen("4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1")
+        val without = Board.fromFen("4k3/8/8/8/3pP3/8/8/4K3 b - - 0 1")
+        assertNotEquals(Notation.positionKey(without), Notation.positionKey(capturable))
+
+        // The same pawn pinned against its king cannot take, so the square does not count.
+        val pinned = Board.fromFen("8/8/8/8/R2pP2k/8/8/4K3 b - e3 0 1")
+        val pinnedWithout = Board.fromFen("8/8/8/8/R2pP2k/8/8/4K3 b - - 0 1")
+        assertEquals(Notation.positionKey(pinnedWithout), Notation.positionKey(pinned))
     }
 
     @Test

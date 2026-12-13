@@ -18,7 +18,9 @@ data class Profile(
     val avatarBase64: String?,
     val backgroundBase64: String?,
     val elo: Int,
-    val levelChosen: Boolean
+    val levelChosen: Boolean,
+    /** The rating is a Lichess one, shown to others; without Lichess it stays private. */
+    val rated: Boolean = false
 )
 
 object ProfileStore {
@@ -47,20 +49,32 @@ object ProfileStore {
         return fresh
     }
 
+    /**
+     * The player as the app shows them and as nearby players see them. Signed in to Lichess,
+     * the name and rating are the Lichess ones; the app keeps no rating of its own then.
+     */
     fun get(): Profile {
         val p = prefs()
+        val lichess = appContext?.let { LichessProfileCache.read(it) }
         return Profile(
             userId = userId(),
 
-            name = p?.getString(KEY_NAME, null)
+            name = lichess?.name
+                ?: p?.getString(KEY_NAME, null)
                 ?: appContext?.getString(cc.skysparkle.matewave.R.string.player_default_name)
                 ?: "Player",
             avatarBase64 = p?.getString(KEY_AVATAR, null),
             backgroundBase64 = p?.getString(KEY_BACKGROUND, null),
-            elo = p?.getInt(KEY_ELO, 1200) ?: 1200,
-            levelChosen = p?.getBoolean(KEY_LEVEL_CHOSEN, false) ?: false
+            // Kept within what nearby players accept: a profile out of range would be refused.
+            elo = (lichess?.rating ?: p?.getInt(KEY_ELO, 1200) ?: 1200)
+                .coerceIn(cc.skysparkle.matewave.network.PeerLimits.MIN_ELO, cc.skysparkle.matewave.network.PeerLimits.MAX_ELO),
+            levelChosen = lichess != null || (p?.getBoolean(KEY_LEVEL_CHOSEN, false) ?: false),
+            rated = lichess?.rating != null
         )
     }
+
+    /** Whether the name and rating come from Lichess (so they cannot be edited here). */
+    fun fromLichess(): Boolean = appContext?.let { LichessProfileCache.read(it) } != null
 
     fun setName(name: String) {
         prefs()?.edit()?.putString(KEY_NAME, name)?.apply()
@@ -82,6 +96,8 @@ object ProfileStore {
     }
 
     fun applyEloDelta(opponentElo: Int, result: Double) {
+        // Signed in to Lichess, the rating is Lichess's own; games here do not change it.
+        if (fromLichess()) return
         val current = get().elo
         val expected = 1.0 / (1.0 + 10.0.pow((opponentElo - current) / 400.0))
         val newElo = (current + K_FACTOR * (result - expected)).roundToInt().coerceIn(100, 3000)
@@ -108,7 +124,9 @@ data class FriendEntry(
 
     val favorite: Boolean = false,
     /** Last time the friend was seen nearby; together with the last game it gives "last seen". */
-    val lastSeenMs: Long = 0
+    val lastSeenMs: Long = 0,
+    /** The friend's rating is a Lichess one and may be shown. */
+    val rated: Boolean = false
 )
 
 object FriendsStore {
@@ -189,7 +207,8 @@ object FriendsStore {
                         elo = o.optInt("elo", 1200),
                         lastPlayedMs = o.optLong("t", 0),
                         favorite = o.optBoolean("fav", false),
-                        lastSeenMs = o.optLong("s", 0)
+                        lastSeenMs = o.optLong("s", 0),
+                        rated = o.optBoolean("lr", false)
                     )
                 )
             } catch (e: Exception) {
@@ -219,6 +238,7 @@ object FriendsStore {
             o.put("t", f.lastPlayedMs)
             if (f.favorite) o.put("fav", true)
             if (f.lastSeenMs > 0) o.put("s", f.lastSeenMs)
+            if (f.rated) o.put("lr", true)
             arr.put(o)
         }
         val kept = entries.mapTo(HashSet()) { it.userId }
@@ -244,13 +264,15 @@ object FriendsStore {
         name: String,
         elo: Int,
         avatarBase64: String? = null,
-        backgroundBase64: String? = null
+        backgroundBase64: String? = null,
+        rated: Boolean? = null
     ) {
         synchronized(lock) {
             val existing = readAll().firstOrNull { it.userId == userId } ?: return
             val updated = existing.copy(
                 name = cleanName(name).ifBlank { existing.name },
                 elo = if (elo > 0) cleanElo(elo) else existing.elo,
+                rated = rated ?: existing.rated,
                 avatarBase64 = avatarBase64 ?: existing.avatarBase64,
                 backgroundBase64 = backgroundBase64 ?: existing.backgroundBase64
             )
@@ -271,7 +293,8 @@ object FriendsStore {
         name: String,
         elo: Int,
         avatarBase64: String? = null,
-        backgroundBase64: String? = null
+        backgroundBase64: String? = null,
+        rated: Boolean? = null
     ): FriendEntry = synchronized(lock) {
         val existing = readAll().firstOrNull { it.userId == userId }
         val clean = cleanName(name)
@@ -283,7 +306,8 @@ object FriendsStore {
             elo = if (elo > 0) cleanElo(elo) else (existing?.elo ?: 1200),
             lastPlayedMs = System.currentTimeMillis(),
             favorite = existing?.favorite ?: false,
-            lastSeenMs = existing?.lastSeenMs ?: 0
+            lastSeenMs = existing?.lastSeenMs ?: 0,
+            rated = rated ?: existing?.rated ?: false
         )
         recordOpponent(merged)
         merged
@@ -305,5 +329,41 @@ object FriendsStore {
             val current = readAll().filter { it.userId != entry.userId }
             writeAll((listOf(entry) + current).take(MAX_FRIENDS))
         }
+    }
+}
+
+/**
+ * The signed-in Lichess player's name and main rating, kept on the phone so every screen and
+ * nearby players see them at once, even before Lichess answers. Cleared on signing out.
+ */
+object LichessProfileCache {
+    private const val PREFS = "lichess_profile"
+
+    data class Entry(val name: String, val rating: Int?, val flair: String?)
+
+    @Volatile private var cached: Entry? = null
+    @Volatile private var loaded = false
+
+    fun read(context: Context): Entry? {
+        if (loaded) return cached
+        val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        cached = p.getString("name", null)?.let { name ->
+            Entry(name, p.getInt("rating", -1).takeIf { it > 0 }, p.getString("flair", null))
+        }
+        loaded = true
+        return cached
+    }
+
+    fun save(context: Context, name: String, rating: Int?, flair: String?) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("name", name).putInt("rating", rating ?: -1).putString("flair", flair).apply()
+        cached = Entry(name, rating, flair)
+        loaded = true
+    }
+
+    fun clear(context: Context) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        cached = null
+        loaded = true
     }
 }

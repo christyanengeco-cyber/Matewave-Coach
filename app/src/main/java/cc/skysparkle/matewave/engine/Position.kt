@@ -347,8 +347,31 @@ internal class Position(board: Board) {
     }
 
     /**
+     * Whether the side to move can really take en passant now. The rules count a position as
+     * repeated regardless of the en passant square when no such capture is possible (FIDE 9.2.2).
+     */
+    fun enPassantCapturable(): Boolean {
+        if (enPassant !in 0..63) return false
+        val us = side
+        val pawn = code(PAWN, us)
+        // Our pawns that could take on the square stand beside the pawn that just moved two.
+        val fromRank = (enPassant shr 3) + (if (us == WHITE) -1 else 1)
+        if (fromRank !in 0..7) return false
+        val file = enPassant and 7
+        for (df in intArrayOf(-1, 1)) {
+            val f = file + df
+            if (f !in 0..7) continue
+            val from = fromRank * 8 + f
+            if (squares[from] != pawn) continue
+            if (isLegal(moveCode(from, enPassant) or FLAG_EN_PASSANT)) return true
+        }
+        return false
+    }
+
+    /**
      * Hash of what [Notation.positionKey] covers: pieces, side to move, castling rights and the
-     * en passant square. Equal keys give equal hashes; different keys can still collide.
+     * en passant square when a capture there is possible. Equal keys give equal hashes; different
+     * keys can still collide.
      */
     fun keyHash(): Long {
         var h = if (side == BLACK) ZOBRIST_BLACK else 0L
@@ -357,7 +380,7 @@ internal class Position(board: Board) {
             if (code != 0) h = h xor ZOBRIST[code * 64 + sq]
         }
         h = h xor ZOBRIST[CASTLING_KEYS + castling]
-        if (enPassant in 0..63) h = h xor ZOBRIST[EN_PASSANT_KEYS + enPassant]
+        if (enPassantCapturable()) h = h xor ZOBRIST[EN_PASSANT_KEYS + enPassant]
         return h
     }
 

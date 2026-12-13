@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,7 @@ import cc.skysparkle.matewave.engine.PieceColor
 import cc.skysparkle.matewave.network.ConnectionState
 import cc.skysparkle.matewave.ui.components.ChatDialog
 import cc.skysparkle.matewave.ui.components.ChessBoardView
+import cc.skysparkle.matewave.ui.components.GlassButton
 import cc.skysparkle.matewave.ui.components.GlassOutlinedButton
 import cc.skysparkle.matewave.ui.components.GlassScaffold
 import cc.skysparkle.matewave.ui.components.PromotionDialog
@@ -57,7 +59,7 @@ import cc.skysparkle.matewave.viewmodel.GameViewModel
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
-fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit) {
+fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Unit = {}) {
     val exitGame = {
         viewModel.leaveNetworkGame()
         onExit()
@@ -66,6 +68,8 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit) {
     var showChat by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val showOpeningBar = remember { cc.skysparkle.matewave.settings.BoardAppearance(context).showOpening }
+    // On one phone the player across the table sees their pieces and clock the right way up.
+    val faceToFace = remember { cc.skysparkle.matewave.settings.BoardAppearance(context).faceToFace }
     val showAnalysis = remember { cc.skysparkle.matewave.analysis.AnalysisSettings.enabled(context) }
     val marks = if (showAnalysis && state.mode != GameMode.PUZZLE) state.moveMarks else emptyList()
     val lastMark = marks.getOrNull(state.moveSans.size - 1)
@@ -83,7 +87,10 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit) {
     }
     androidx.activity.compose.BackHandler(onBack = requestExit)
 
-    var gameOverHidden by remember(state.status, state.opponentLeft) { mutableStateOf(false) }
+    // Kept across a visit to the review screen, so coming back shows the board, not the dialog again.
+    var gameOverHidden by androidx.compose.runtime.saveable.rememberSaveable(state.status, state.opponentLeft) { mutableStateOf(false) }
+    // A finished game with a few moves can be gone through with Stockfish.
+    val canReview = state.mode != GameMode.PUZZLE && state.moveSans.size >= 2
 
     // Opening shown in the top bar: "A40 · Englund Gambit" with a THEORY / out-of-book badge.
     val start = state.startBoard
@@ -126,7 +133,10 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit) {
         above = {
             if (state.mode == GameMode.VS_PLAYER_NETWORK) ConnectionBanner(state)
             TrustBanners(state)
-            PlayerRow(state, topColor, isMe = false, material = material, clock = viewModel.clockState)
+            val acrossTable = faceToFace && state.mode == GameMode.LOCAL
+            Box(Modifier.fillMaxWidth().rotate(if (acrossTable) 180f else 0f)) {
+                PlayerRow(state, topColor, isMe = false, material = material, clock = viewModel.clockState)
+            }
         },
         board = { boardModifier ->
             ChessBoardView(
@@ -140,6 +150,12 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit) {
                 lastMove = state.lastMove,
                 badgeSquare = if (lastMark != null) state.lastMove?.to else null,
                 badgeRes = lastMark?.badgeRes,
+                premove = state.premove,
+                dragSide = if (state.mode == GameMode.VS_AI || state.mode == GameMode.VS_PLAYER_NETWORK) state.myColor else null,
+                upsideDownSide = if (faceToFace && state.mode == GameMode.LOCAL) topColor else null,
+                kingBadges = remember(state.board, state.status, state.timedOutSide, state.resignedSide) {
+                    cc.skysparkle.matewave.ui.components.resultBadges(state.board, state.status, state.timedOutSide, state.resignedSide)
+                },
                 interactionEnabled = state.status == GameStatus.ONGOING && state.pendingPromotion == null &&
                     (state.mode != GameMode.VS_PLAYER_NETWORK ||
                         (state.connectionState == ConnectionState.CONNECTED &&
@@ -218,11 +234,27 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit) {
             )
         }
 
+        cc.skysparkle.matewave.ui.components.EBoardBridge(
+            board = state.board,
+            lastMove = state.lastMove,
+            canMove = state.status == GameStatus.ONGOING && state.pendingPromotion == null &&
+                (state.mode == GameMode.LOCAL || state.board.sideToMove == state.myColor),
+            onMove = viewModel::playBoardMove
+        )
+
         // The result dialog was closed to look at the board: one tap brings it back.
         if (state.status != GameStatus.ONGOING && gameOverHidden) {
-            GlassOutlinedButton(onClick = { gameOverHidden = false }, modifier = Modifier.fillMaxWidth()) {
-                ButtonIcon(R.drawable.ic_trophy)
-                Text(stringResource(R.string.game_over_title), color = ink, maxLines = 1)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (canReview) {
+                    GlassButton(onClick = onReview, modifier = Modifier.weight(1f)) {
+                        ButtonIcon(R.drawable.ic_review)
+                        Text(stringResource(R.string.review_button), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                }
+                GlassOutlinedButton(onClick = { gameOverHidden = false }, modifier = Modifier.weight(1f)) {
+                    ButtonIcon(R.drawable.ic_trophy)
+                    Text(stringResource(R.string.game_over_title), color = ink, maxLines = 1)
+                }
             }
         }
     }
@@ -294,7 +326,8 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit) {
             },
             onExit = exitGame,
             onDismiss = { gameOverHidden = true },
-            onOfferRematch = { viewModel.offerRematch() }
+            onOfferRematch = { viewModel.offerRematch() },
+            onReview = if (canReview) ({ gameOverHidden = true; onReview() }) else null
         )
     }
 
@@ -321,7 +354,7 @@ private fun RematchOfferDialog(onAccept: () -> Unit, onDecline: () -> Unit) {
 }
 
 @Composable
-private fun ChatButton(unreadCount: Int, onClick: () -> Unit) {
+internal fun ChatButton(unreadCount: Int, onClick: () -> Unit) {
     Box {
         GlassOutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
             ButtonIcon(R.drawable.ic_chat)
@@ -363,7 +396,8 @@ private fun GameOverDialog(
     onRematch: () -> Unit,
     onExit: () -> Unit,
     onDismiss: () -> Unit,
-    onOfferRematch: () -> Unit = {}
+    onOfferRematch: () -> Unit = {},
+    onReview: (() -> Unit)? = null
 ) {
     val colorWhite = stringResource(R.string.color_white)
     val colorBlack = stringResource(R.string.color_black)
@@ -405,6 +439,12 @@ private fun GameOverDialog(
         }
     ) {
         DialogText(shownMessage)
+        if (onReview != null) {
+            GlassButton(onClick = onReview, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                ButtonIcon(R.drawable.ic_review)
+                Text(stringResource(R.string.review_button), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        }
         if (waitingForRematch) {
             DialogText(stringResource(R.string.rematch_waiting))
         }
@@ -490,7 +530,8 @@ private fun PlayerRow(
             null,
             null
         )
-        isMe -> Triple(profile.name, profile.elo, profile.avatarBase64)
+        // Ratings shown are Lichess ones; without Lichess only the name.
+        isMe -> Triple(profile.name, profile.elo.takeIf { profile.rated }, profile.avatarBase64)
         state.mode == GameMode.VS_AI -> Triple(
             stringResource(R.string.game_ai_name, stringResource(difficultyName(state.aiDifficulty))),
             cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(state.aiDifficulty),
@@ -498,7 +539,7 @@ private fun PlayerRow(
         )
         else -> Triple(
             state.opponentProfile?.name ?: stringResource(R.string.game_opponent),
-            state.opponentProfile?.elo,
+            state.opponentProfile?.takeIf { it.rated }?.elo,
             state.opponentProfile?.avatarBase64
         )
     }

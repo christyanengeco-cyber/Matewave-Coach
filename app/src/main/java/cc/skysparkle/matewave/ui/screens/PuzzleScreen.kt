@@ -58,6 +58,7 @@ fun PuzzleSolveScreen(viewModel: GameViewModel, onBack: () -> Unit, onNextPuzzle
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
     val puzzle = state.puzzle
+    val path = state.puzzlePath
 
     // Confirmation on the board: the destination of a correct move flashes green; a wrong
     // move stays red until it is taken back.
@@ -73,7 +74,11 @@ fun PuzzleSolveScreen(viewModel: GameViewModel, onBack: () -> Unit, onNextPuzzle
 
     // Landscape: the board on the left, the task and buttons on the right
     cc.skysparkle.matewave.ui.components.BoardScaffold(
-        title = puzzle?.let { stringResource(R.string.puzzle_title_rating, it.rating) } ?: stringResource(R.string.puzzle_title_fallback),
+        title = when {
+            path != null -> stringResource(R.string.puzzle_level_title, state.puzzleLevel, stringResource(path.titleRes))
+            puzzle != null -> stringResource(R.string.puzzle_title_rating, puzzle.rating)
+            else -> stringResource(R.string.puzzle_title_fallback)
+        },
         onBack = onBack,
         actions = {
             if (puzzle != null) {
@@ -138,6 +143,14 @@ fun PuzzleSolveScreen(viewModel: GameViewModel, onBack: () -> Unit, onNextPuzzle
             Text(text, color = color, style = MaterialTheme.typography.titleMedium)
         }
 
+        cc.skysparkle.matewave.ui.components.EBoardBridge(
+            board = state.board,
+            lastMove = state.lastMove,
+            canMove = state.puzzleStarted && !state.puzzleAutoMoving && !state.puzzleSolved &&
+                state.pendingPromotion == null && state.board.sideToMove == state.myColor,
+            onMove = viewModel::playBoardMove
+        )
+
         // Progress through multi-move puzzles: one dot per move of the solver.
         if (puzzle != null) {
             val total = (puzzle.solutionUci.size + 1) / 2
@@ -174,11 +187,35 @@ fun PuzzleSolveScreen(viewModel: GameViewModel, onBack: () -> Unit, onNextPuzzle
             )
         }
 
-        if (state.puzzleSolved) {
+        if (state.puzzleSolved && path != null) {
+            // On a path the next level opens with the solve; the last one ends the path.
+            val total = remember(path) { cc.skysparkle.matewave.puzzles.PuzzlePaths.levelCount(context, path) }
+            if (state.puzzleLevel < total) {
+                GlassButton(
+                    onClick = { viewModel.startPathLevel(path, state.puzzleLevel + 1) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ButtonIcon(R.drawable.ic_next)
+                    Text(stringResource(R.string.puzzle_next_level), style = MaterialTheme.typography.titleMedium)
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppIcon(R.drawable.ic_trophy, size = 20.dp, tint = ChessGreen)
+                    Text(stringResource(R.string.puzzle_path_complete), color = ChessGreen, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Text(
+                stringResource(R.string.puzzle_path_progress, state.puzzleLevel, total),
+                color = ink.copy(alpha = 0.55f),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else if (state.puzzleSolved) {
             val next = remember(puzzle?.id) {
                 PuzzleRepository.pickForRating(
                     context,
-                    cc.skysparkle.matewave.data.ProfileStore.get().elo,
+                    cc.skysparkle.matewave.lichess.LichessTraining.puzzleRating(),
                     Stats.solvedPuzzles(),
                     exclude = puzzle?.id
                 )

@@ -57,7 +57,9 @@ data class StudyOverview(
     val dueCards: Int = 0,
     val dueCourses: Int = 0,
     val nextDueAt: Long? = null,
-    val learning: CourseInfo? = null
+    val learning: CourseInfo? = null,
+    /** The courses have been read; until then the path is not drawn, so it does not jump. */
+    val loaded: Boolean = false
 ) {
     val learnedCount: Int get() = courses.count { it.total > 0 && it.learned == it.total }
     val masteredCount: Int get() = courses.count { it.mastered }
@@ -98,7 +100,8 @@ class OpeningStudyViewModel : ViewModel() {
             dueCards = infos.sumOf { it.dueCards },
             dueCourses = infos.count { it.status == CourseStatus.DUE },
             nextDueAt = infos.filter { it.status == CourseStatus.WAITING }.mapNotNull { it.nextDueAt }.minOrNull(),
-            learning = infos.firstOrNull { it.status == CourseStatus.LEARNING }
+            learning = infos.firstOrNull { it.status == CourseStatus.LEARNING },
+            loaded = true
         )
     }
 
