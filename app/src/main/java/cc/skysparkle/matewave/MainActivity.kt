@@ -104,6 +104,8 @@ class MainActivity : ComponentActivity() {
     private fun handleLichessRedirect(intent: android.content.Intent?) {
         val uri = intent?.data ?: return
         if (!cc.skysparkle.matewave.lichess.LichessAuth.isRedirect(uri)) return
+        // Handled once: a recreated activity gets the same intent again.
+        intent?.data = null
         val app = applicationContext
         cc.skysparkle.matewave.lichess.LichessAccount.launch {
             val name = cc.skysparkle.matewave.lichess.LichessAuth.handleRedirect(app, uri)

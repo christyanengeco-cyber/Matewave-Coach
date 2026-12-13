@@ -30,8 +30,15 @@ class ReviewViewModel(app: Application) : AndroidViewModel(app) {
         val context = getApplication<Application>()
         job = viewModelScope.launch {
             // Positions Lichess has already analysed deeply come from its cloud, when online.
+            // The cloud mostly knows openings: after two misses in a row the rest is left to
+            // Stockfish, so a long game does not send dozens of requests to Lichess.
+            var misses = 0
             val cloud: suspend (cc.skysparkle.matewave.engine.Board) -> cc.skysparkle.matewave.analysis.PositionScore? = { board ->
-                cc.skysparkle.matewave.lichess.LichessCloud.score(context, board)
+                if (misses >= 2) {
+                    null
+                } else {
+                    cc.skysparkle.matewave.lichess.LichessCloud.score(context, board).also { if (it == null) misses++ else misses = 0 }
+                }
             }
             analyzer.run(cloud) { _review.value = it }
         }

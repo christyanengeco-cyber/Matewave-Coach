@@ -131,6 +131,10 @@ object EBoardManager {
     fun connect(context: Context, board: FoundBoard) {
         stopScan(context)
         disconnect()
+        if (!bluetoothOn(context)) {
+            _status.value = EBoardStatus.FAILED
+            return
+        }
         val device: BluetoothDevice = adapter(context)?.getRemoteDevice(board.address) ?: run {
             _status.value = EBoardStatus.FAILED
             return
@@ -140,13 +144,20 @@ object EBoardManager {
         _status.value = EBoardStatus.CONNECTING
         prefs(context).edit().putString(KEY_ADDRESS, board.address).putString(KEY_NAME, board.name).apply()
         startOps()
-        gatt = device.connectGatt(context.applicationContext, false, callback, BluetoothDevice.TRANSPORT_LE)
+        // Without the Bluetooth permission (taken back in the settings) this throws.
+        gatt = runCatching {
+            device.connectGatt(context.applicationContext, false, callback, BluetoothDevice.TRANSPORT_LE)
+        }.getOrNull()
+        if (gatt == null) _status.value = EBoardStatus.FAILED
     }
 
     /** Reconnects the remembered board if it is not connected yet. */
     fun reconnect(context: Context) {
         if (_status.value == EBoardStatus.CONNECTED || _status.value == EBoardStatus.CONNECTING) return
         if (!bluetoothOn(context)) return
+        if (!cc.skysparkle.matewave.network.AppPermissions.allGranted(context, cc.skysparkle.matewave.network.AppPermissions.nearby)) return
+        // A board that failed once is not retried on every screen; the board screen does that.
+        if (_status.value == EBoardStatus.FAILED) return
         remembered(context)?.let { connect(context, it) }
     }
 

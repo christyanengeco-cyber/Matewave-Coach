@@ -124,6 +124,7 @@ fun LichessScreen(
         var showSeek by remember { mutableStateOf(false) }
         var seekJob by remember { mutableStateOf<Job?>(null) }
         var seekLabel by remember { mutableStateOf("") }
+        var waitingForPlayer by remember { mutableStateOf(false) }
         var confirmSignOut by remember { mutableStateOf(false) }
         var notice by remember { mutableStateOf<String?>(null) }
         DisposableEffect(Unit) { onDispose { seekJob?.cancel() } }
@@ -145,6 +146,7 @@ fun LichessScreen(
             SetupSectionLabel(stringResource(R.string.lichess_challenges))
             for (c in incoming) ChallengeRow(c,
                 onAccept = {
+                    LichessAccount.expectGame()
                     scope.launch {
                         val ok = runCatching { LichessClient.acceptChallenge(context, c.id) }.isSuccess
                         // The challenge's id becomes the game's id.
@@ -179,8 +181,12 @@ fun LichessScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(color = ink, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.lichess_seeking, seekLabel), color = ink, modifier = Modifier.weight(1f))
-                    GlassOutlinedButton(onClick = { seekJob?.cancel(); seekJob = null }) {
+                    Text(
+                        stringResource(if (waitingForPlayer) R.string.lichess_waiting_for else R.string.lichess_seeking, seekLabel),
+                        color = ink, modifier = Modifier.weight(1f)
+                    )
+                    // Closing the stream withdraws the seek or the challenge.
+                    GlassOutlinedButton(onClick = { seekJob?.cancel(); seekJob = null; waitingForPlayer = false }) {
                         Text(stringResource(R.string.lichess_cancel), color = ink)
                     }
                 }
@@ -263,9 +269,22 @@ fun LichessScreen(
                 onDismiss = { challengeTarget = null },
                 onSend = { name, setup ->
                     challengeTarget = null
-                    scope.launch {
-                        val ok = runCatching { LichessClient.challenge(context, name, setup) }.isSuccess
-                        notice = context.getString(if (ok) R.string.lichess_challenge_sent else R.string.lichess_action_failed)
+                    LichessAccount.expectGame()
+                    if (setup.days != null) {
+                        scope.launch {
+                            val ok = runCatching { LichessClient.challenge(context, name, setup) }.isSuccess
+                            notice = context.getString(if (ok) R.string.lichess_challenge_sent else R.string.lichess_action_failed)
+                        }
+                    } else {
+                        // A real-time challenge lives as long as this stream is open.
+                        seekLabel = name
+                        waitingForPlayer = true
+                        seekJob = scope.launch {
+                            val ok = runCatching { LichessClient.challengeStream(context, name, setup).collect { } }.isSuccess
+                            if (!ok) notice = context.getString(R.string.lichess_action_failed)
+                            seekJob = null
+                            waitingForPlayer = false
+                        }
                     }
                 }
             )
@@ -274,6 +293,8 @@ fun LichessScreen(
             SeekDialog(onDismiss = { showSeek = false }) { option, rated ->
                 showSeek = false
                 seekLabel = option.label
+                waitingForPlayer = false
+                LichessAccount.expectGame()
                 seekJob = scope.launch {
                     runCatching {
                         LichessClient.seek(context, option.minutes, option.increment, rated, option.days).collect { }

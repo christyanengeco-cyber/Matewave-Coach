@@ -184,8 +184,15 @@ object LichessClient {
 
     // region Challenges and play
 
-    /** Challenges [username] to a game; the game starts when they accept (an event on the stream). */
-    suspend fun challenge(context: Context, username: String, setup: ChallengeSetup): String {
+    /**
+     * Challenges [username] to a real-time game. Lichess drops such a challenge after 20 seconds
+     * unless this stream stays open, so it is collected for as long as the player waits; it ends
+     * when the challenge is accepted or declined. Cancelling the collection withdraws it.
+     */
+    fun challengeStream(context: Context, username: String, setup: ChallengeSetup): Flow<JSONObject> =
+        stream(context, "/api/challenge/${enc(username)}", challengeForm(setup) + ("keepAliveStream" to "true"))
+
+    private fun challengeForm(setup: ChallengeSetup): Map<String, String> {
         val form = HashMap<String, String>()
         form["rated"] = setup.rated.toString()
         form["color"] = setup.color
@@ -195,7 +202,12 @@ object LichessClient {
             form["clock.limit"] = setup.limitSeconds.toString()
             form["clock.increment"] = setup.incrementSeconds.toString()
         }
-        val json = JSONObject(postForm(context, "/api/challenge/${enc(username)}", form))
+        return form
+    }
+
+    /** Challenges [username] to a correspondence game; it waits on Lichess until answered. */
+    suspend fun challenge(context: Context, username: String, setup: ChallengeSetup): String {
+        val json = JSONObject(postForm(context, "/api/challenge/${enc(username)}", challengeForm(setup)))
         return (json.optJSONObject("challenge") ?: json).optString("id")
     }
 
@@ -263,7 +275,9 @@ object LichessClient {
 
     /** The player's finished games since [sinceMillis], newest first, at most [max]. */
     suspend fun userGames(context: Context, username: String, sinceMillis: Long, max: Int): List<ExportedGame> {
-        val path = "/api/games/user/${enc(username)}?since=$sinceMillis&max=$max&moves=true&opening=true" +
+        // Lichess refuses a "since" before 2013; leaving it out means from the start.
+        val sinceParam = if (sinceMillis > 0) "since=$sinceMillis&" else ""
+        val path = "/api/games/user/${enc(username)}?${sinceParam}max=$max&moves=true&opening=true" +
             "&clocks=false&evals=false&finished=true&pgnInJson=false"
         val text = getText(context, path, "application/x-ndjson")
         return text.lineSequence().filter { it.isNotBlank() }

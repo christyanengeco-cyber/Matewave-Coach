@@ -68,6 +68,18 @@ object LichessAccount {
 
     private var eventJob: Job? = null
     private var refreshJob: Job? = null
+    @Volatile private var lastRefresh = 0L
+
+    /**
+     * Lichess repeats every game in progress each time the event stream opens; only a game the
+     * player is waiting for (a challenge sent or accepted, a seek) is opened by itself.
+     */
+    @Volatile private var expectUntil = 0L
+
+    /** The player started something that leads to a new game: open it when it begins. */
+    fun expectGame() {
+        expectUntil = System.currentTimeMillis() + 15 * 60_000L
+    }
     private var appContext: Context? = null
 
     fun init(context: Context) {
@@ -80,7 +92,8 @@ object LichessAccount {
         init(context)
         if (!LichessAuth.signedIn(context)) return
         if (eventJob?.isActive != true) eventJob = scope.launch { eventLoop(context.applicationContext) }
-        refresh(context)
+        // Coming back to the app often: a full refresh at most every two minutes.
+        if (System.currentTimeMillis() - lastRefresh > 120_000L) refresh(context)
     }
 
     fun onBackground() {
@@ -116,6 +129,7 @@ object LichessAccount {
     /** Profile, friends, games going on, puzzles and the game history, all at once. */
     fun refresh(context: Context) {
         if (refreshJob?.isActive == true) return
+        lastRefresh = System.currentTimeMillis()
         val app = context.applicationContext
         refreshJob = scope.launch {
             _syncing.value = true
@@ -146,11 +160,18 @@ object LichessAccount {
 
     /** Brings in the games finished since the last sync, the first time the latest 100. */
     suspend fun syncGames(context: Context, username: String) {
+        // "Since" counts from when a game was created; a few days back catch long games that
+        // finished later. Games already there are simply replaced.
         val since = LichessSyncState.lastGameAt(context)
-        val games = LichessClient.userGames(context, username, if (since > 0) since + 1 else 0, if (since > 0) 300 else 100)
+        val from = if (since > 0) (since - 3 * 86_400_000L).coerceAtLeast(1_356_998_400_070L) else 0L
+        val games = LichessClient.userGames(context, username, from, if (since > 0) 300 else 100)
         if (games.isEmpty()) return
         val me = username.lowercase()
-        val entries = games.filter { it.variant == "standard" || it.variant == "fromPosition" }.map { g ->
+        // Aborted games and games nobody moved in are not games worth keeping.
+        val entries = games.filter {
+            (it.variant == "standard" || it.variant == "fromPosition") &&
+                it.status != "aborted" && it.status != "noStart" && it.sans.size >= 2
+        }.map { g ->
             val myColor = when {
                 g.whiteName.lowercase() == me -> "white"
                 g.blackName.lowercase() == me -> "black"
@@ -180,7 +201,7 @@ object LichessAccount {
             )
         }
         GameHistory.addAll(context, entries)
-        LichessSyncState.setLastGameAt(context, games.maxOf { it.lastMoveAt })
+        LichessSyncState.setLastGameAt(context, games.maxOf { it.createdAt })
     }
 
     private suspend fun eventLoop(context: Context) {
@@ -221,10 +242,14 @@ object LichessAccount {
                 val g = event.optJSONObject("game") ?: return
                 val id = g.optString("gameId").ifEmpty { g.optString("id") }
                 if (id.isEmpty()) return
+                val ours = _challenges.value.any { it.id == id }
                 _challenges.value = _challenges.value.filter { it.id != id }
-                _gameStarts.tryEmit(
-                    GameStart(id, g.optString("color", "white"), g.optJSONObject("opponent")?.optString("username"))
-                )
+                if (ours || System.currentTimeMillis() < expectUntil) {
+                    expectUntil = 0L
+                    _gameStarts.tryEmit(
+                        GameStart(id, g.optString("color", "white"), g.optJSONObject("opponent")?.optString("username"))
+                    )
+                }
                 scope.launch { runCatching { _ongoing.value = LichessClient.playing(context) } }
             }
             "gameFinish" -> {

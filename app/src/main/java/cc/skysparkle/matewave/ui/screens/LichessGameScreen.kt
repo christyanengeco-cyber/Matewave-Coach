@@ -1,6 +1,5 @@
 package cc.skysparkle.matewave.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,7 +79,6 @@ fun LichessGameScreen(
     var confirmResign by remember { mutableStateOf(false) }
     var showChat by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = s.ongoing && !s.loading) { confirmResign = true }
 
     val flipped = s.myColor == PieceColor.BLACK
     val topColor = if (flipped) PieceColor.WHITE else PieceColor.BLACK
@@ -88,7 +86,8 @@ fun LichessGameScreen(
 
     BoardScaffold(
         title = stringResource(R.string.lichess_game_title),
-        onBack = { if (s.ongoing && !s.loading) confirmResign = true else onBack() },
+        // Leaving does not end the game: it can be reopened from the Lichess screen.
+        onBack = onBack,
         actions = {
             Box(
                 modifier = Modifier
