@@ -59,7 +59,7 @@ import javax.net.ssl.HttpsURLConnection
 
 /** Lichess has no profile pictures; a player's flair (a small emoji picture) stands in for one. */
 internal object LichessFlairs {
-    private val memory = HashMap<String, ImageBitmap?>()
+    private val memory = HashMap<String, ImageBitmap>()
     private val SAFE = Regex("[a-z0-9.-]{1,60}")
 
     // Where lichess.org itself loads flairs from (the flair collection, and the site's assets).
@@ -98,7 +98,7 @@ internal object LichessFlairs {
 
     suspend fun load(context: Context, flair: String): ImageBitmap? {
         if (!SAFE.matches(flair)) return null
-        synchronized(memory) { if (memory.containsKey(flair)) return memory[flair] }
+        synchronized(memory) { memory[flair]?.let { return it } }
         val bitmap = withContext(Dispatchers.IO) {
             runCatching {
                 val dir = File(context.cacheDir, "lichess_flair").apply { mkdirs() }
@@ -110,7 +110,8 @@ internal object LichessFlairs {
                 BitmapFactory.decodeFile(file.path)?.asImageBitmap()
             }.getOrNull()
         }
-        synchronized(memory) { memory[flair] = bitmap }
+        // A failed download is tried again next time; only pictures are remembered.
+        if (bitmap != null) synchronized(memory) { memory[flair] = bitmap }
         return bitmap
     }
 }
@@ -209,7 +210,7 @@ fun LichessRatingHistory(history: List<RatingSeries>) {
             for (s in usable) {
                 val on = s.name == series.name
                 Text(
-                    s.name,
+                    historyName(s.name),
                     color = if (on) OnAccent else ink,
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Lime else Surface2)
@@ -240,6 +241,18 @@ fun LichessRatingHistory(history: List<RatingSeries>) {
             drawCircle(line, radius = 4.dp.toPx(), center = Offset(x(pts.last().first), y(pts.last().second)))
         }
     }
+}
+
+/** Lichess names its rating histories in English; the usual ones are shown in the app's words. */
+@Composable
+private fun historyName(name: String): String = when (name.lowercase()) {
+    "bullet" -> perfName("bullet")
+    "blitz" -> perfName("blitz")
+    "rapid" -> perfName("rapid")
+    "classical" -> perfName("classical")
+    "correspondence" -> perfName("correspondence")
+    "puzzles" -> perfName("puzzle")
+    else -> name
 }
 
 /** The Lichess knight, tinted like the app's other icons. */

@@ -59,16 +59,26 @@ fun LichessLoginScreen(onDone: (signedIn: Boolean) -> Unit) {
     var finishing by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    // Closed once: the sign-in may finish after the player already left this screen.
+    val closed = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    fun close(signedIn: Boolean) {
+        if (closed.compareAndSet(false, true)) onDone(signedIn)
+    }
 
     fun finish(uri: Uri) {
         if (finishing) return
+        // "Cancel" on Lichess's page comes back as an error: simply close.
+        if (uri.getQueryParameter("error") != null) {
+            close(false)
+            return
+        }
         finishing = true
         LichessAccount.launch {
             val name = LichessAuth.handleRedirect(app, uri)
             if (name != null) LichessAccount.onSignedIn(app, name)
             withContext(Dispatchers.Main) {
                 if (name != null) {
-                    onDone(true)
+                    close(true)
                 } else {
                     finishing = false
                     failed = true
@@ -79,14 +89,14 @@ fun LichessLoginScreen(onDone: (signedIn: Boolean) -> Unit) {
 
     BackHandler {
         val w = webView
-        if (w != null && w.canGoBack() && !finishing) w.goBack() else onDone(false)
+        if (w != null && w.canGoBack() && !finishing && !failed) w.goBack() else close(false)
     }
 
     Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Box(modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier.align(Alignment.CenterStart).clip(CircleShape)
-                    .clickable { onDone(false) }.padding(10.dp)
+                    .clickable { close(false) }.padding(10.dp)
             ) { AppIcon(R.drawable.ic_close, size = 22.dp, tint = ink) }
             LichessLogo(size = 26.dp)
         }

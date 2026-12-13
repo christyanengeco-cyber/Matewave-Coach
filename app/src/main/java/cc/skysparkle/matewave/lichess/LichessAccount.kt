@@ -174,8 +174,6 @@ object LichessAccount {
 
     fun takePendingChallenge(): String? = pendingChallenge.also { pendingChallenge = null }
 
-    fun isFollowing(name: String): Boolean = _friends.value.any { it.user.username.equals(name, ignoreCase = true) }
-
     suspend fun follow(context: Context, name: String) {
         LichessClient.follow(context, name)
         runCatching { refreshFriends(context) }

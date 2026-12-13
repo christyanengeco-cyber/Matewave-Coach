@@ -1,7 +1,6 @@
 package cc.skysparkle.matewave.lichess
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -22,8 +21,8 @@ import javax.net.ssl.HttpsURLConnection
 
 /**
  * "Log in with Lichess": the OAuth authorization code flow with PKCE, as Lichess documents it for
- * public apps (no registration, no client secret). The browser shows Lichess's own page, so the
- * password never passes through the app. The access token is kept encrypted with a key from the
+ * public apps (no registration, no client secret). Lichess's own pages are shown in a web view;
+ * the app reads nothing from them but the answer sent back to it. The access token is kept encrypted with a key from the
  * Android keystore and never leaves the device (it is not part of backups).
  */
 object LichessAuth {
@@ -46,13 +45,10 @@ object LichessAuth {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Opens Lichess's sign-in page in the browser; the answer comes back through [handleRedirect]. */
-    fun startSignIn(context: Context) {
-        val intent = Intent(Intent.ACTION_VIEW, authorizeUri(context)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(intent) }
-    }
-
-    /** The Lichess page that asks the player to allow the app; a new sign-in each call. */
+    /**
+     * The Lichess page that asks the player to allow the app; a new sign-in each call. The
+     * answer comes back through [handleRedirect], in the app's sign-in page or from a browser.
+     */
     fun authorizeUri(context: Context): Uri {
         val random = SecureRandom()
         val verifier = base64Url(ByteArray(64).also(random::nextBytes))
