@@ -192,7 +192,8 @@ fun AccountScreen(
             }
         }
 
-        StatTiles(lichessUser.takeIf { lichessName != null })
+        // Signed in, the counts wait for Lichess instead of showing the app's own for a moment.
+        if (lichessName == null) StatTiles() else lichessUser?.let { StatTiles(it) }
 
         // Progress: the reason to open a profile.
         SectionCaption(stringResource(R.string.account_progress))

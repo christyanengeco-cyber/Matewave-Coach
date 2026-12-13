@@ -267,13 +267,16 @@ fun LichessScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
             }
         }
 
-        ListGroup {
-            ListRow(
-                title = stringResource(R.string.lichess_challenge_friend),
-                icon = R.drawable.ic_versus,
-                chevron = true,
-                onClick = { if (!searching) challengeTarget = "" }
-            )
+        // One search or challenge at a time: the row comes back once it is over.
+        if (!searching) {
+            ListGroup {
+                ListRow(
+                    title = stringResource(R.string.lichess_challenge_friend),
+                    icon = R.drawable.ic_versus,
+                    chevron = true,
+                    onClick = { challengeTarget = "" }
+                )
+            }
         }
     }
 
@@ -309,6 +312,29 @@ private fun clockLabel(o: ClockOption): String = if (o.days != null) stringResou
 /** The Lichess knight in pulsing rings while a game is searched for, as on the nearby screen. */
 @Composable
 private fun LichessHero(searching: Boolean, caption: String) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(modifier = Modifier.size(120.dp), contentAlignment = Alignment.Center) {
+            // The rings move only while searching, so an idle screen does not keep redrawing.
+            if (searching) {
+                PulseRings()
+            } else {
+                Spacer(
+                    modifier = Modifier.size(120.dp).drawWithCache {
+                        val ring = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                        onDrawBehind {
+                            drawCircle(color = ChessGreen.copy(alpha = 0.25f), radius = size.minDimension / 2.6f, style = ring)
+                        }
+                    }
+                )
+            }
+            LichessLogo(size = 46.dp)
+        }
+        Text(caption, color = ink, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun PulseRings() {
     val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "pulse")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -318,31 +344,21 @@ private fun LichessHero(searching: Boolean, caption: String) {
         ),
         label = "phase"
     )
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier = Modifier.size(120.dp), contentAlignment = Alignment.Center) {
-            Spacer(
-                modifier = Modifier.size(120.dp).drawWithCache {
-                    val ring = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
-                    onDrawBehind {
-                        if (searching) {
-                            for (k in 0 until 3) {
-                                val p = (phase + k / 3f) % 1f
-                                drawCircle(
-                                    color = ChessGreen.copy(alpha = (1f - p) * 0.45f),
-                                    radius = size.minDimension / 2f * (0.3f + 0.7f * p),
-                                    style = ring
-                                )
-                            }
-                        } else {
-                            drawCircle(color = ChessGreen.copy(alpha = 0.25f), radius = size.minDimension / 2.6f, style = ring)
-                        }
-                    }
+    Spacer(
+        modifier = Modifier.size(120.dp).drawWithCache {
+            val ring = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+            onDrawBehind {
+                for (k in 0 until 3) {
+                    val p = (phase + k / 3f) % 1f
+                    drawCircle(
+                        color = ChessGreen.copy(alpha = (1f - p) * 0.45f),
+                        radius = size.minDimension / 2f * (0.3f + 0.7f * p),
+                        style = ring
+                    )
                 }
-            )
-            LichessLogo(size = 46.dp)
+            }
         }
-        Text(caption, color = ink, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-    }
+    )
 }
 
 @Composable

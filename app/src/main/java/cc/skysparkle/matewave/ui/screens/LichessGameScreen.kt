@@ -228,7 +228,8 @@ fun LichessGameScreen(
         ) { DialogText(stringResource(R.string.lichess_takeback_offered, s.opponent.name)) }
     }
 
-    if (confirmResign) {
+    // A game that ended meanwhile has nothing left to resign.
+    if (confirmResign && s.ongoing) {
         val abort = s.moves.size < 2
         AppDialog(
             onDismissRequest = { confirmResign = false },

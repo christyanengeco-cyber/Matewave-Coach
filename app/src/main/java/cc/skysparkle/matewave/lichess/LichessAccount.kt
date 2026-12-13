@@ -158,8 +158,12 @@ object LichessAccount {
 
     /** Name and rating from Lichess become the player's own, here and for nearby players. */
     private fun rememberProfile(context: Context, u: LichessUser) {
-        cc.skysparkle.matewave.data.LichessProfileCache.save(context, u.username, u.mainRating()?.rating, u.flair)
-        republish(context)
+        val before = cc.skysparkle.matewave.data.LichessProfileCache.read(context)
+        val after = cc.skysparkle.matewave.data.LichessProfileCache.Entry(u.username, u.mainRating()?.rating, u.flair)
+        if (before == after) return
+        cc.skysparkle.matewave.data.LichessProfileCache.save(context, after.name, after.rating, after.flair)
+        // Announced again only when it changed: each new announcement makes the player blink nearby.
+        if (before?.name != after.name || before?.rating != after.rating) republish(context)
     }
 
     private fun republish(context: Context) {
