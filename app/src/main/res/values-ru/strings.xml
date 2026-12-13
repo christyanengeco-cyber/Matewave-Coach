@@ -127,8 +127,6 @@
     <string name="app_style_device_hint">Цвета берутся из обоев (Material You) и меняются вместе с ними.</string>
     <string name="appearance_board_theme">Цвета доски</string>
     <string name="appearance_pieces">Фигуры</string>
-    <string name="piece_set_classic">Классические</string>
-    <string name="piece_set_pastel">Пастельные</string>
     <string name="appearance_coordinates">Буквы и цифры на доске</string>
     <string name="appearance_coordinates_hint">Подписи полей по краям: a–h и 1–8</string>
     <string name="appearance_restart_hint">Изменения применяются при следующем открытии доски.</string>
@@ -496,14 +494,6 @@
     <string name="lesson_hint_check_run">Отойти королём — тоже способ уйти от шаха, но взять ладью лучше: вы выигрываете фигуру. Берите!</string>
     <string name="lesson_hint_mate_escape">Это шах, но король уходит на g8. Найдите шах, который заодно закрывает g8.</string>
     <string name="lesson_hint_draw_stalemate">У короля нет ходов, но и шаха нет: это пат, то есть ничья. Нужен мат!</string>
-    <string name="piece_set_clean">Чистые</string>
-    <string name="piece_set_minimal">Минимализм</string>
-    <string name="piece_set_amber">Янтарные</string>
-    <string name="piece_set_pixel">Пиксельные</string>
-    <string name="piece_set_ink">Чернильные</string>
-    <string name="piece_set_gilded">Золочёные</string>
-    <string name="piece_set_wave">Волна</string>
-    <string name="piece_set_deco">Ар-деко</string>
     <string name="piece_set_locked">Откроется после %1$d шагов пути обучения (пройдено %2$d)</string>
     <string name="reward_title">Новый набор фигур!</string>
     <string name="reward_text">За успехи на пути обучения вы открыли набор «%1$s».</string>

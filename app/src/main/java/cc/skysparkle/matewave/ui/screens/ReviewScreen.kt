@@ -114,7 +114,12 @@ fun ReviewScreen(viewModel: GameViewModel, onBack: () -> Unit) {
                     highlightLastMove = true,
                     arrows = listOfNotNull(better),
                     badgeSquare = if (mark != null) played?.to else null,
-                    badgeRes = mark?.badgeRes
+                    badgeRes = mark?.badgeRes,
+                    // The final position shows the result on the kings, like the game did.
+                    kingBadges = remember(board, shown) {
+                        if (shown == count) cc.skysparkle.matewave.ui.components.resultBadges(board, r.finalStatus, r.timedOutSide, r.resignedSide)
+                        else cc.skysparkle.matewave.ui.components.resultBadges(board, cc.skysparkle.matewave.engine.GameStatus.ONGOING)
+                    }
                 )
             }
         }

@@ -153,6 +153,9 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
                 premove = state.premove,
                 dragSide = if (state.mode == GameMode.VS_AI || state.mode == GameMode.VS_PLAYER_NETWORK) state.myColor else null,
                 upsideDownSide = if (faceToFace && state.mode == GameMode.LOCAL) topColor else null,
+                kingBadges = remember(state.board, state.status, state.timedOutSide, state.resignedSide) {
+                    cc.skysparkle.matewave.ui.components.resultBadges(state.board, state.status, state.timedOutSide, state.resignedSide)
+                },
                 interactionEnabled = state.status == GameStatus.ONGOING && state.pendingPromotion == null &&
                     (state.mode != GameMode.VS_PLAYER_NETWORK ||
                         (state.connectionState == ConnectionState.CONNECTED &&

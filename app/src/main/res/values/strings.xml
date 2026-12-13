@@ -122,8 +122,6 @@
     <string name="app_style_device_hint">Colors are taken from your wallpaper (Material You) and change with it.</string>
     <string name="appearance_board_theme">Board colors</string>
     <string name="appearance_pieces">Pieces</string>
-    <string name="piece_set_classic">Classic</string>
-    <string name="piece_set_pastel">Pastel</string>
     <string name="appearance_coordinates">Letters and numbers on the board</string>
     <string name="appearance_coordinates_hint">Square labels along the edges: a–h and 1–8</string>
     <string name="appearance_restart_hint">Changes apply the next time the board is opened.</string>
@@ -489,14 +487,6 @@
     <string name="lesson_hint_check_run">Moving the king away also escapes the check, but capturing the rook is better: you win a piece. Take it!</string>
     <string name="lesson_hint_mate_escape">That is check, but the king slips away to g8. Find a check that also covers g8.</string>
     <string name="lesson_hint_draw_stalemate">The king has no moves, but it is not in check: that is stalemate, a draw. You want checkmate!</string>
-    <string name="piece_set_clean">Clean</string>
-    <string name="piece_set_minimal">Minimal</string>
-    <string name="piece_set_amber">Amber</string>
-    <string name="piece_set_pixel">Pixel</string>
-    <string name="piece_set_ink">Ink</string>
-    <string name="piece_set_gilded">Gilded</string>
-    <string name="piece_set_wave">Wave</string>
-    <string name="piece_set_deco">Art Deco</string>
     <string name="piece_set_locked">Opens after %1$d steps on the learning path (%2$d done)</string>
     <string name="reward_title">New piece set!</string>
     <string name="reward_text">You unlocked the %1$s set for your progress on the learning path.</string>
@@ -670,4 +660,22 @@
     <string name="review_mark_mistake">Mistake</string>
     <string name="review_mark_miss">Miss</string>
     <string name="review_mark_blunder">Blunder</string>
+
+    <!-- Lichess piece set names, the same in every language -->
+    <string name="piece_set_cburnett" translatable="false">cburnett</string>
+    <string name="piece_set_merida" translatable="false">Merida</string>
+    <string name="piece_set_chessnut" translatable="false">Chessnut</string>
+    <string name="piece_set_mpchess" translatable="false">MPChess</string>
+    <string name="piece_set_pixel" translatable="false">Pixel</string>
+    <string name="piece_set_fantasy" translatable="false">Fantasy</string>
+    <string name="piece_set_spatial" translatable="false">Spatial</string>
+    <string name="piece_set_celtic" translatable="false">Celtic</string>
+    <string name="piece_set_rhosgfx" translatable="false">RhosGFX</string>
+    <string name="piece_set_papercut" translatable="false">Papercut</string>
+    <string name="piece_set_firi" translatable="false">Firi</string>
+    <string name="piece_set_kiwen_suwi" translatable="false">Kiwen-suwi</string>
+    <string name="piece_set_totoy" translatable="false">Totoy</string>
+    <string name="piece_set_pirouetti" translatable="false">Pirouetti</string>
+    <string name="piece_set_letter" translatable="false">Letter</string>
+    <string name="piece_set_shapes" translatable="false">Shapes</string>
 </resources>

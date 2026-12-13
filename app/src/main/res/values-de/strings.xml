@@ -122,8 +122,6 @@
     <string name="app_style_device_hint">Die Farben kommen aus deinem Hintergrundbild (Material You) und ändern sich mit ihm.</string>
     <string name="appearance_board_theme">Brettfarben</string>
     <string name="appearance_pieces">Figuren</string>
-    <string name="piece_set_classic">Klassisch</string>
-    <string name="piece_set_pastel">Pastell</string>
     <string name="appearance_coordinates">Buchstaben und Zahlen auf dem Brett</string>
     <string name="appearance_coordinates_hint">Feldbeschriftung an den Rändern: a–h und 1–8</string>
     <string name="appearance_restart_hint">Änderungen gelten beim nächsten Öffnen des Bretts.</string>
@@ -488,14 +486,6 @@
     <string name="lesson_hint_check_run">Mit dem König auszuweichen hebt das Schach auch auf, aber den Turm zu schlagen ist besser: Du gewinnst eine Figur. Schlag zu!</string>
     <string name="lesson_hint_mate_escape">Das ist Schach, aber der König entkommt nach g8. Finde ein Schach, das auch g8 deckt.</string>
     <string name="lesson_hint_draw_stalemate">Der König hat keine Züge, steht aber nicht im Schach: Das ist Patt, also remis. Du willst Matt!</string>
-    <string name="piece_set_clean">Schlicht</string>
-    <string name="piece_set_minimal">Minimal</string>
-    <string name="piece_set_amber">Bernstein</string>
-    <string name="piece_set_pixel">Pixel</string>
-    <string name="piece_set_ink">Tinte</string>
-    <string name="piece_set_gilded">Vergoldet</string>
-    <string name="piece_set_wave">Welle</string>
-    <string name="piece_set_deco">Art déco</string>
     <string name="piece_set_locked">Wird nach %1$d Schritten im Lernpfad freigeschaltet (%2$d geschafft)</string>
     <string name="reward_title">Neues Figurenset!</string>
     <string name="reward_text">Für deinen Fortschritt im Lernpfad hast du das Set „%1$s“ freigeschaltet.</string>

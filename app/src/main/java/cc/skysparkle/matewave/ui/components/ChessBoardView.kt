@@ -121,10 +121,13 @@ fun ChessBoardView(
     /** Whose pieces can be picked up; null means the side to move (premoves pass the player's side). */
     dragSide: PieceColor? = null,
     /** Pieces of this colour are drawn upside down, for the player across the table on one phone. */
-    upsideDownSide: PieceColor? = null
+    upsideDownSide: PieceColor? = null,
+    /** Badges on the kings: check, and at the end of the game mate, crown, flag, clock or a half. */
+    kingBadges: List<SquareBadge> = emptyList()
 ) {
     val context = LocalContext.current
     val badgeImage = remember(badgeRes) { badgeRes?.let { BadgeImages.get(context, it) } }
+    val kingBadgeImages = remember(kingBadges) { kingBadges.mapNotNull { b -> BadgeImages.get(context, b.res)?.let { b.square to it } } }
     // Read once: the appearance changes only in settings, while no board is on screen.
     val appearance = remember { BoardAppearance(context) }
     val theme = remember { appearance.theme }
@@ -436,9 +439,9 @@ fun ChessBoardView(
                             popupText, c.x, c.y - cell * (0.3f + 0.6f * popupProgress), popupPaint
                         )
                     }
-                    if (badgeSquare != null && badgeImage != null) {
-                        val r = badgeSquare / 8
-                        val f = badgeSquare % 8
+                    fun drawBadge(square: Int, image: ImageBitmap) {
+                        val r = square / 8
+                        val f = square % 8
                         val row = if (flipped) r else 7 - r
                         val col = if (flipped) 7 - f else f
                         val badgeSize = (cell * 0.44f).roundToInt()
@@ -446,12 +449,17 @@ fun ChessBoardView(
                         val x = (col * cell + cell - badgeSize * 0.75f).coerceAtMost(cell * 8 - badgeSize)
                         val y = (row * cell - badgeSize * 0.25f).coerceAtLeast(0f)
                         drawImage(
-                            image = badgeImage,
+                            image = image,
                             dstOffset = IntOffset(x.roundToInt(), y.roundToInt()),
                             dstSize = IntSize(badgeSize, badgeSize),
                             filterQuality = FilterQuality.High
                         )
                     }
+                    // The king's badge wins over the move mark when both sit on one square.
+                    if (badgeSquare != null && badgeImage != null && kingBadgeImages.none { it.first == badgeSquare }) {
+                        drawBadge(badgeSquare, badgeImage)
+                    }
+                    for ((square, image) in kingBadgeImages) drawBadge(square, image)
                 }
             }
     )
@@ -473,6 +481,9 @@ private inline fun DrawScope.uprightFor(
 }
 
 /** Badge pictures, decoded once each. */
+/** A badge image ([res]) drawn in the corner of [square]. */
+data class SquareBadge(val square: Int, val res: Int)
+
 internal object BadgeImages {
     private val cache = HashMap<Int, ImageBitmap>()
 

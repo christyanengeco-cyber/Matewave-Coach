@@ -122,8 +122,6 @@
     <string name="app_style_device_hint">Spalvos paimamos iš ekrano fono („Material You“) ir keičiasi kartu su juo.</string>
     <string name="appearance_board_theme">Lentos spalvos</string>
     <string name="appearance_pieces">Figūros</string>
-    <string name="piece_set_classic">Klasikinės</string>
-    <string name="piece_set_pastel">Pastelinės</string>
     <string name="appearance_coordinates">Raidės ir skaičiai ant lentos</string>
     <string name="appearance_coordinates_hint">Langelių žymos pakraščiuose: a–h ir 1–8</string>
     <string name="appearance_restart_hint">Pakeitimai pritaikomi kitą kartą atidarius lentą.</string>
@@ -490,14 +488,6 @@
     <string name="lesson_hint_check_run">Pasitraukus karaliumi šachas irgi baigiasi, bet nukirsti bokštą geriau: laimite figūrą. Kirskite!</string>
     <string name="lesson_hint_mate_escape">Tai šachas, bet karalius pabėga į g8. Raskite šachą, kuris uždengia ir g8.</string>
     <string name="lesson_hint_draw_stalemate">Karalius neturi ėjimų, bet šacho nėra: tai patas, lygiosios. Jums reikia mato!</string>
-    <string name="piece_set_clean">Švarios</string>
-    <string name="piece_set_minimal">Minimalistinės</string>
-    <string name="piece_set_amber">Gintarinės</string>
-    <string name="piece_set_pixel">Pikselinės</string>
-    <string name="piece_set_ink">Rašalinės</string>
-    <string name="piece_set_gilded">Paauksuotos</string>
-    <string name="piece_set_wave">Banga</string>
-    <string name="piece_set_deco">Ar deko</string>
     <string name="piece_set_locked">Atsirakins po %1$d mokymosi kelio žingsnių (įveikta %2$d)</string>
     <string name="reward_title">Naujas figūrų rinkinys!</string>
     <string name="reward_text">Už pažangą mokymosi kelyje atrakinote rinkinį „%1$s“.</string>

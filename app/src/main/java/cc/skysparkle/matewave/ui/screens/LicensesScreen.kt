@@ -125,6 +125,74 @@ private val ASSETS = listOf(
     )
 )
 
+/** The piece sets, taken from Lichess and turned into WebP pictures. */
+private val PIECES = listOf(
+    LicenseEntry(
+        "cburnett pieces", "Colin M.L. Burnett", null, "GNU GPL v2+",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/cburnett", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Merida pieces", "Armando Hernandez Marroquin", null, "GNU GPL v2+",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/merida", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Chessnut pieces", "Alexis Luengas", null, APACHE,
+        "https://github.com/lichess-org/lila/tree/master/public/piece/chessnut", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "MPChess pieces", "Maxime Chupin", null, "GNU GPL v3+",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/mpchess", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Pixel pieces", "therealqtpi", null, "GNU AGPL v3+",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/pixel", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Fantasy pieces", "Maurizio Monge", null, "MIT",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/fantasy", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Spatial pieces", "Maurizio Monge", null, "MIT",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/spatial", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Celtic pieces", "Maurizio Monge", null, "MIT",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/celtic", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "RhosGFX pieces", "RhosGFX", null, "CC0 1.0",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/rhosgfx", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Papercut pieces", "Nikolay Anzarov", null, "CC BY 4.0",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/papercut", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Firi pieces", "James Faure", null, "CC BY 4.0",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/firi", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Kiwen-suwi pieces", "neverRare", null, "CC BY 4.0",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/kiwen-suwi", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Totoy pieces", "Kosal Sen", null, "CC BY 4.0",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/totoy", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Pirouetti pieces", "pirouetti", null, "GNU AGPL v3+",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/pirouetti", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Letter pieces", "usolando", null, "GNU AGPL v3+",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/letter", R.string.licenses_note_pieces
+    ),
+    LicenseEntry(
+        "Shapes pieces", "flugsio", null, "CC BY-SA 4.0",
+        "https://github.com/lichess-org/lila/tree/master/public/piece/shapes", R.string.licenses_note_pieces
+    )
+)
+
 private val RADIO = listOf(
     LicenseEntry(
         "Radio Swiss Jazz", "SRG SSR", null, "\u00A9 SRG SSR",
@@ -161,6 +229,9 @@ fun LicensesScreen(onBack: () -> Unit) {
             ButtonIcon(R.drawable.ic_copyright)
             Text(stringResource(R.string.licenses_ofl_full), color = ink)
         }
+
+        SetupSectionLabel(stringResource(R.string.licenses_group_pieces))
+        PIECES.forEach { entry -> LicenseCard(entry) { openUrl(context, entry.url) } }
 
         SetupSectionLabel(stringResource(R.string.licenses_group_radio))
         Text(

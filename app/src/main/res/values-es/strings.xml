@@ -122,8 +122,6 @@
     <string name="app_style_device_hint">Los colores se toman de tu fondo de pantalla (Material You) y cambian con él.</string>
     <string name="appearance_board_theme">Colores del tablero</string>
     <string name="appearance_pieces">Piezas</string>
-    <string name="piece_set_classic">Clásicas</string>
-    <string name="piece_set_pastel">Pastel</string>
     <string name="appearance_coordinates">Letras y números en el tablero</string>
     <string name="appearance_coordinates_hint">Etiquetas de las casillas en los bordes: a–h y 1–8</string>
     <string name="appearance_restart_hint">Los cambios se aplican la próxima vez que abras el tablero.</string>
@@ -490,14 +488,6 @@
     <string name="lesson_hint_check_run">Apartar el rey también evita el jaque, pero capturar la torre es mejor: ganas una pieza. ¡Captúrala!</string>
     <string name="lesson_hint_mate_escape">Eso es jaque, pero el rey escapa a g8. Busca un jaque que también cubra g8.</string>
     <string name="lesson_hint_draw_stalemate">El rey no tiene movimientos, pero no está en jaque: eso es rey ahogado, tablas. ¡Tú quieres el jaque mate!</string>
-    <string name="piece_set_clean">Limpias</string>
-    <string name="piece_set_minimal">Minimalistas</string>
-    <string name="piece_set_amber">Ámbar</string>
-    <string name="piece_set_pixel">Píxel</string>
-    <string name="piece_set_ink">Tinta</string>
-    <string name="piece_set_gilded">Doradas</string>
-    <string name="piece_set_wave">Ola</string>
-    <string name="piece_set_deco">Art déco</string>
     <string name="piece_set_locked">Se desbloquea tras %1$d pasos de la ruta de aprendizaje (llevas %2$d)</string>
     <string name="reward_title">¡Nuevo juego de piezas!</string>
     <string name="reward_text">Has desbloqueado el juego «%1$s» por tu progreso en la ruta de aprendizaje.</string>

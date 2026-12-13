@@ -122,8 +122,6 @@
     <string name="app_style_device_hint">色は壁紙から取得され（Material You）、壁紙に合わせて変わります。</string>
     <string name="appearance_board_theme">盤の色</string>
     <string name="appearance_pieces">駒</string>
-    <string name="piece_set_classic">クラシック</string>
-    <string name="piece_set_pastel">パステル</string>
     <string name="appearance_coordinates">盤上の文字と数字</string>
     <string name="appearance_coordinates_hint">盤の端のマス目ラベル: a〜h と 1〜8</string>
     <string name="appearance_restart_hint">変更は次に盤を開いたときに反映されます。</string>
@@ -487,14 +485,6 @@
     <string name="lesson_hint_check_run">キングを逃がしてもチェックは防げますが、ルークを取る方が得です。駒を1つ得します。取りましょう！</string>
     <string name="lesson_hint_mate_escape">それはチェックですが、キングが g8 へ逃げます。g8 も押さえるチェックを見つけましょう。</string>
     <string name="lesson_hint_draw_stalemate">キングは動けませんが、チェックではありません。これはステイルメイトで引き分けです。目指すのはチェックメイトです！</string>
-    <string name="piece_set_clean">クリーン</string>
-    <string name="piece_set_minimal">ミニマル</string>
-    <string name="piece_set_amber">アンバー</string>
-    <string name="piece_set_pixel">ピクセル</string>
-    <string name="piece_set_ink">インク</string>
-    <string name="piece_set_gilded">ゴールド</string>
-    <string name="piece_set_wave">ウェーブ</string>
-    <string name="piece_set_deco">アール・デコ</string>
     <string name="piece_set_locked">学習パスを %1$d ステップ進めると解放されます（現在 %2$d）</string>
     <string name="reward_title">新しい駒セット！</string>
     <string name="reward_text">学習パスでの成果により「%1$s」セットが解放されました。</string>

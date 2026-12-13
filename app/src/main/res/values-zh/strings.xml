@@ -122,8 +122,6 @@
     <string name="app_style_device_hint">颜色取自壁纸（Material You），并随壁纸变化。</string>
     <string name="appearance_board_theme">棋盘颜色</string>
     <string name="appearance_pieces">棋子</string>
-    <string name="piece_set_classic">经典</string>
-    <string name="piece_set_pastel">粉彩</string>
     <string name="appearance_coordinates">棋盘上的字母和数字</string>
     <string name="appearance_coordinates_hint">边缘的格子标注：a–h 和 1–8</string>
     <string name="appearance_restart_hint">更改将在下次打开棋盘时生效。</string>
@@ -487,14 +485,6 @@
     <string name="lesson_hint_check_run">走开王也能应将，但吃掉车更好：你能多得一个棋子。吃掉它！</string>
     <string name="lesson_hint_mate_escape">这是将军，但王可以逃到 g8。找一个同时控制 g8 的将军。</string>
     <string name="lesson_hint_draw_stalemate">王无路可走，但没有被将军：这是逼和，也就是和棋。你要的是将杀！</string>
-    <string name="piece_set_clean">简洁</string>
-    <string name="piece_set_minimal">极简</string>
-    <string name="piece_set_amber">琥珀</string>
-    <string name="piece_set_pixel">像素</string>
-    <string name="piece_set_ink">墨迹</string>
-    <string name="piece_set_gilded">鎏金</string>
-    <string name="piece_set_wave">海浪</string>
-    <string name="piece_set_deco">装饰艺术</string>
     <string name="piece_set_locked">学习路线完成 %1$d 步后解锁（已完成 %2$d 步）</string>
     <string name="reward_title">新棋子套装！</string>
     <string name="reward_text">你在学习路线上的进步解锁了“%1$s”套装。</string>
