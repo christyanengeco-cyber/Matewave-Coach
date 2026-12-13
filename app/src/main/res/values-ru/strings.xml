@@ -106,7 +106,7 @@
     <string name="perm_nearby_title">Связь с устройствами рядом</string>
     <string name="perm_nearby_text">Нужна, чтобы находить игроков поблизости и играть без интернета.</string>
     <string name="rating_gate_title">Сначала укажите свой уровень</string>
-    <string name="rating_gate_text">Рейтинг нужен, чтобы подобрать сложность соперника и показать вас другим игрокам. Это займёт пару секунд.</string>
+    <string name="rating_gate_text">Уровень нужен, чтобы подобрать соперника и задачи. Это займёт пару секунд.</string>
     <string name="rating_gate_open">Указать уровень</string>
     <string name="about_section">О программе</string>
     <string name="appearance_title">Оформление</string>
@@ -140,7 +140,7 @@
     <string name="account_fingerprint_copied">Отпечаток скопирован</string>
     <string name="account_save_name">Сохранить</string>
     <string name="perm_announce_title">Показывать меня другим</string>
-    <string name="perm_announce_text">Игроки в той же сети Wi-Fi видят ваше имя и рейтинг, пока приложение открыто, а по Bluetooth — пока открыт экран «Игра рядом». Выключите, если не хотите этого: чужих вы по-прежнему будете видеть, а вас будет видно, только пока вы ждёте соперника в созданной партии.</string>
+    <string name="perm_announce_text">Игроки в той же сети Wi-Fi видят ваш профиль, пока приложение открыто, а по Bluetooth — пока открыт экран «Игра рядом». Выключите, если не хотите этого: чужих вы по-прежнему будете видеть, а вас будет видно, только пока вы ждёте соперника в созданной партии.</string>
     <string name="friends_filter_all">Все</string>
     <string name="friends_filter_online">В сети</string>
     <string name="friends_filter_empty">В этом отборе никого нет.</string>
@@ -384,11 +384,11 @@
     <string name="guide_welcome_title">Добро пожаловать в Matewave</string>
     <string name="guide_welcome_text">Шахматы без аккаунта, рекламы и интернета. Всё остаётся на вашем телефоне.</string>
     <string name="guide_play_title">Играйте и учитесь</string>
-    <string name="guide_play_text">Играйте с компьютером на четырёх уровнях, решайте задачи под ваш рейтинг и учите дебюты: приложение напомнит, когда пора повторить.</string>
+    <string name="guide_play_text">Играйте с компьютером на четырёх уровнях, решайте задачи под ваш уровень и учите дебюты: приложение напомнит, когда пора повторить.</string>
     <string name="guide_nearby_title">Играйте с друзьями рядом</string>
     <string name="guide_nearby_text">Играйте лицом к лицу через Bluetooth или общий Wi-Fi, интернет не нужен. У друга тоже должен быть Matewave: отправьте его через Настройки → Поделиться приложением. Друзья могут смотреть ваши партии.</string>
     <string name="guide_you_title">Немного о вас</string>
-    <string name="guide_you_text">Игроки рядом видят ваше имя. От уровня зависят начальный рейтинг и задачи, которые вам попадутся.</string>
+    <string name="guide_you_text">Игроки рядом видят ваше имя. От уровня зависят соперники и задачи, которые вам попадутся.</string>
     <string name="guide_level_hint">Имя можно поменять позже в профиле.</string>
     <string name="guide_show">Показать гид</string>
     <string name="guide_show_subtitle">Короткий обзор приложения</string>
@@ -614,7 +614,7 @@
     <string name="appearance_stockfish_hint">Отмечает каждый ход (!!, !, ?!, ?, ??) прямо в игре: с ИИ, вдвоём на одном телефоне и по Bluetooth или Wi‑Fi</string>
     <string name="backup_section">Ваши данные</string>
     <string name="backup_create">Резервная копия на устройство</string>
-    <string name="backup_create_hint">Профиль, рейтинг, прогресс, друзья и настройки в одном файле</string>
+    <string name="backup_create_hint">Профиль, прогресс, друзья и настройки в одном файле</string>
     <string name="backup_restore">Восстановить из копии</string>
     <string name="backup_restore_hint">Вернуть данные из файла резервной копии</string>
     <string name="backup_restore_title">Восстановить эту копию?</string>
@@ -765,4 +765,5 @@
     <string name="lichess_sign_in_short">Имя, рейтинги и партии прямо в приложении</string>
     <string name="licenses_note_lichess_logo">Используется только как ссылка на lichess.org и вход туда.</string>
     <string name="lichess_perf_puzzle">Задачи</string>
+    <string name="puzzle_level_button">Задача под ваш уровень</string>
 </resources>

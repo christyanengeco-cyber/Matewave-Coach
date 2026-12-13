@@ -101,7 +101,7 @@
     <string name="perm_nearby_title">Conexión con dispositivos cercanos</string>
     <string name="perm_nearby_text">Necesario para encontrar jugadores cercanos y jugar sin internet.</string>
     <string name="rating_gate_title">Primero, indica tu nivel</string>
-    <string name="rating_gate_text">Tu puntuación sirve para elegir un rival adecuado y mostrarte a otros jugadores. Solo lleva un par de segundos.</string>
+    <string name="rating_gate_text">Tu nivel sirve para elegir un rival y problemas adecuados. Solo lleva un par de segundos.</string>
     <string name="rating_gate_open">Indicar nivel</string>
     <string name="about_section">Acerca de</string>
     <string name="appearance_title">Apariencia</string>
@@ -135,7 +135,7 @@
     <string name="account_fingerprint_copied">Huella copiada</string>
     <string name="account_save_name">Guardar</string>
     <string name="perm_announce_title">Mostrarme a los demás</string>
-    <string name="perm_announce_text">Los jugadores de la misma red Wi-Fi ven tu nombre y tu puntuación mientras la app está abierta, y por Bluetooth mientras la pantalla «Jugar cerca» está abierta. Desactívalo si no quieres: seguirás viendo a los demás y solo serás visible mientras esperas a un rival en una partida que hayas creado.</string>
+    <string name="perm_announce_text">Los jugadores de la misma red Wi-Fi ven tu perfil mientras la app está abierta, y por Bluetooth mientras la pantalla «Jugar cerca» está abierta. Desactívalo si no quieres: seguirás viendo a los demás y solo serás visible mientras esperas a un rival en una partida que hayas creado.</string>
     <string name="friends_filter_all">Todos</string>
     <string name="friends_filter_online">En línea</string>
     <string name="friends_filter_empty">No hay nadie en esta selección.</string>
@@ -377,11 +377,11 @@
     <string name="guide_welcome_title">Te damos la bienvenida a Matewave</string>
     <string name="guide_welcome_text">Ajedrez sin cuenta, sin anuncios y sin necesidad de internet. Todo se queda en tu teléfono.</string>
     <string name="guide_play_title">Juega y aprende</string>
-    <string name="guide_play_text">Juega contra el ordenador en cuatro niveles, resuelve problemas adaptados a tu puntuación y aprende aperturas, con avisos cuando llegue el momento de repasarlas.</string>
+    <string name="guide_play_text">Juega contra el ordenador en cuatro niveles, resuelve problemas adaptados a tu nivel y aprende aperturas, con avisos cuando llegue el momento de repasarlas.</string>
     <string name="guide_nearby_title">Juega con amigos cerca</string>
     <string name="guide_nearby_text">Juega cara a cara por Bluetooth o en la misma red Wi-Fi, sin internet. Tu amigo también necesita Matewave: envíasela desde Ajustes → Compartir la aplicación. Tus amigos también pueden ver tus partidas.</string>
     <string name="guide_you_title">Cuéntanos un poco sobre ti</string>
-    <string name="guide_you_text">Los jugadores cercanos ven tu nombre. Tu nivel determina la puntuación inicial y los problemas que recibes.</string>
+    <string name="guide_you_text">Los jugadores cercanos ven tu nombre. Tu nivel determina los rivales y los problemas que recibes.</string>
     <string name="guide_level_hint">Podrás cambiar tu nombre más tarde en tu perfil.</string>
     <string name="guide_show">Mostrar la guía</string>
     <string name="guide_show_subtitle">Un recorrido rápido por la aplicación</string>
@@ -608,7 +608,7 @@
     <string name="appearance_stockfish_hint">Califica cada jugada (!!, !, ?!, ?, ??) mientras juegas: contra la IA, en un mismo teléfono y por Bluetooth o Wi-Fi</string>
     <string name="backup_section">Tus datos</string>
     <string name="backup_create">Copia de seguridad en este dispositivo</string>
-    <string name="backup_create_hint">Perfil, puntuación, progreso, amigos y ajustes en un solo archivo</string>
+    <string name="backup_create_hint">Perfil, progreso, amigos y ajustes en un solo archivo</string>
     <string name="backup_restore">Restaurar una copia</string>
     <string name="backup_restore_hint">Recupera los datos de un archivo de copia</string>
     <string name="backup_restore_title">¿Restaurar esta copia?</string>
@@ -759,4 +759,5 @@
     <string name="lichess_sign_in_short">Tu nombre, puntuaciones y partidas, en la app</string>
     <string name="licenses_note_lichess_logo">Se usa solo para referirse a lichess.org y al inicio de sesión allí.</string>
     <string name="lichess_perf_puzzle">Problemas</string>
+    <string name="puzzle_level_button">Problema para tu nivel</string>
 </resources>

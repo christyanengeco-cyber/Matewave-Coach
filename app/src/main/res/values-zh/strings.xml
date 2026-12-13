@@ -101,7 +101,7 @@
     <string name="perm_nearby_title">与附近设备通信</string>
     <string name="perm_nearby_text">用于发现附近的玩家并在无网络时对战。</string>
     <string name="rating_gate_title">请先设置你的水平</string>
-    <string name="rating_gate_text">需要等级分来匹配合适的对手，并向其他玩家展示你。只需几秒钟。</string>
+    <string name="rating_gate_text">需要你的水平来匹配合适的对手和谜题。只需几秒钟。</string>
     <string name="rating_gate_open">设置水平</string>
     <string name="about_section">关于</string>
     <string name="appearance_title">外观</string>
@@ -135,7 +135,7 @@
     <string name="account_fingerprint_copied">指纹已复制</string>
     <string name="account_save_name">保存</string>
     <string name="perm_announce_title">向他人显示我</string>
-    <string name="perm_announce_text">应用打开时，同一 Wi-Fi 网络中的玩家能看到你的昵称和等级分；通过蓝牙则仅在“附近对战”页面打开时可见。如不想这样，请关闭：你仍能看到别人，而只有在你创建对局并等待对手时，别人才能看到你。</string>
+    <string name="perm_announce_text">应用打开时，同一 Wi-Fi 网络中的玩家能看到你的资料；通过蓝牙则仅在“附近对战”页面打开时可见。如不想这样，请关闭：你仍能看到别人，而只有在你创建对局并等待对手时，别人才能看到你。</string>
     <string name="friends_filter_all">全部</string>
     <string name="friends_filter_online">在线</string>
     <string name="friends_filter_empty">此筛选中没有人。</string>
@@ -375,11 +375,11 @@
     <string name="guide_welcome_title">欢迎使用 Matewave</string>
     <string name="guide_welcome_text">无需账号、无广告、无需联网的国际象棋。所有数据都留在你的手机上。</string>
     <string name="guide_play_title">对弈与学习</string>
-    <string name="guide_play_text">与四个难度的电脑对弈，解答符合你等级分的谜题，学习开局，应用会提醒你何时复习。</string>
+    <string name="guide_play_text">与四个难度的电脑对弈，解答符合你水平的谜题，学习开局，应用会提醒你何时复习。</string>
     <string name="guide_nearby_title">与附近的朋友对弈</string>
     <string name="guide_nearby_text">通过蓝牙或同一 Wi-Fi 面对面对弈，无需联网。朋友也需要安装 Matewave：可在“设置”→“分享应用”中发送。朋友还可以观看你的对局。</string>
     <string name="guide_you_title">介绍一下你自己</string>
-    <string name="guide_you_text">附近的玩家会看到你的名字。你的水平决定初始等级分和推送给你的谜题。</string>
+    <string name="guide_you_text">附近的玩家会看到你的名字。你的水平决定对手和推送给你的谜题。</string>
     <string name="guide_level_hint">名字之后可以在个人资料中修改。</string>
     <string name="guide_show">显示使用指南</string>
     <string name="guide_show_subtitle">快速了解本应用</string>
@@ -605,7 +605,7 @@
     <string name="appearance_stockfish_hint">对局中为每一步打分（!!、!、?!、?、??）：人机对战、同一部手机双人对战以及蓝牙或 Wi-Fi 对战</string>
     <string name="backup_section">你的数据</string>
     <string name="backup_create">备份到本设备</string>
-    <string name="backup_create_hint">资料、等级分、进度、好友和设置保存在一个文件中</string>
+    <string name="backup_create_hint">资料、进度、好友和设置保存在一个文件中</string>
     <string name="backup_restore">从备份恢复</string>
     <string name="backup_restore_hint">从备份文件取回数据</string>
     <string name="backup_restore_title">恢复此备份？</string>
@@ -756,4 +756,5 @@
     <string name="lichess_sign_in_short">在应用里使用你的名字、等级分和对局</string>
     <string name="licenses_note_lichess_logo">仅用于指向 lichess.org 及在那里登录。</string>
     <string name="lichess_perf_puzzle">谜题</string>
+    <string name="puzzle_level_button">适合你水平的谜题</string>
 </resources>

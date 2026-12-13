@@ -101,7 +101,7 @@
     <string name="perm_nearby_title">近くのデバイスとの通信</string>
     <string name="perm_nearby_text">近くのプレイヤーを見つけ、インターネットなしで対戦するために必要です。</string>
     <string name="rating_gate_title">まずレベルを指定してください</string>
-    <string name="rating_gate_text">レーティングは、適切な相手の選択と他のプレイヤーへの表示に必要です。数秒で完了します。</string>
+    <string name="rating_gate_text">適切な相手とパズルを選ぶためにレベルが必要です。数秒で完了します。</string>
     <string name="rating_gate_open">レベルを指定</string>
     <string name="about_section">このアプリについて</string>
     <string name="appearance_title">外観</string>
@@ -135,7 +135,7 @@
     <string name="account_fingerprint_copied">フィンガープリントをコピーしました</string>
     <string name="account_save_name">保存</string>
     <string name="perm_announce_title">他の人に自分を表示</string>
-    <string name="perm_announce_text">同じWi-Fiネットワークのプレイヤーには、アプリを開いている間、あなたの名前とレーティングが表示されます。Bluetoothでは「近くで対戦」画面を開いている間だけ表示されます。望まない場合はオフにしてください。他の人は引き続き見え、あなたが表示されるのは作成した対局で相手を待っている間だけになります。</string>
+    <string name="perm_announce_text">同じWi-Fiネットワークのプレイヤーには、アプリを開いている間、あなたのプロフィールが表示されます。Bluetoothでは「近くで対戦」画面を開いている間だけ表示されます。望まない場合はオフにしてください。他の人は引き続き見え、あなたが表示されるのは作成した対局で相手を待っている間だけになります。</string>
     <string name="friends_filter_all">すべて</string>
     <string name="friends_filter_online">オンライン</string>
     <string name="friends_filter_empty">この条件に該当する人はいません。</string>
@@ -375,11 +375,11 @@
     <string name="guide_welcome_title">Matewaveへようこそ</string>
     <string name="guide_welcome_text">アカウント不要、広告なし、インターネットも不要のチェス。データはすべてスマホの中に残ります。</string>
     <string name="guide_play_title">対局して学ぶ</string>
-    <string name="guide_play_text">4段階のコンピューターと対局し、レーティングに合ったパズルを解き、定跡を学べます。復習のタイミングはアプリがお知らせします。</string>
+    <string name="guide_play_text">4段階のコンピューターと対局し、レベルに合ったパズルを解き、定跡を学べます。復習のタイミングはアプリがお知らせします。</string>
     <string name="guide_nearby_title">近くの友だちと対局</string>
     <string name="guide_nearby_text">Bluetoothまたは同じWi-Fiで、インターネットなしで対面対局できます。相手にもMatewaveが必要です。「設定」→「アプリを共有」から送れます。友だちはあなたの対局を観戦することもできます。</string>
     <string name="guide_you_title">あなたについて</string>
-    <string name="guide_you_text">近くのプレイヤーにはあなたの名前が表示されます。レベルによって初期レーティングと出題されるパズルが決まります。</string>
+    <string name="guide_you_text">近くのプレイヤーにはあなたの名前が表示されます。レベルによって対戦相手と出題されるパズルが決まります。</string>
     <string name="guide_level_hint">名前はあとでプロフィールから変更できます。</string>
     <string name="guide_show">ガイドを表示</string>
     <string name="guide_show_subtitle">アプリのかんたんな紹介</string>
@@ -605,7 +605,7 @@
     <string name="appearance_stockfish_hint">対局中に一手ごとに評価します（!!、!、?!、?、??）。AI 戦、1 台での 2 人対局、Bluetooth・Wi-Fi 対局で使えます</string>
     <string name="backup_section">あなたのデータ</string>
     <string name="backup_create">この端末にバックアップ</string>
-    <string name="backup_create_hint">プロフィール、レーティング、進捗、友だち、設定を 1 つのファイルに</string>
+    <string name="backup_create_hint">プロフィール、進捗、友だち、設定を 1 つのファイルに</string>
     <string name="backup_restore">バックアップから復元</string>
     <string name="backup_restore_hint">バックアップファイルからデータを戻します</string>
     <string name="backup_restore_title">このバックアップを復元しますか？</string>
@@ -756,4 +756,5 @@
     <string name="lichess_sign_in_short">名前、レーティング、対局をアプリで</string>
     <string name="licenses_note_lichess_logo">lichess.org とそのログインを示すためだけに使用しています。</string>
     <string name="lichess_perf_puzzle">パズル</string>
+    <string name="puzzle_level_button">レベルに合ったパズル</string>
 </resources>

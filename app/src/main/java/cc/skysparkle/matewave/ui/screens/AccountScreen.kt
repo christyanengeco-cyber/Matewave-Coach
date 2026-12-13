@@ -176,7 +176,7 @@ fun AccountScreen(
             onPickBackground = { backgroundPicker.launch("image/*") },
             onPickAvatar = { avatarPicker.launch("image/*") },
             // The Lichess name is changed on Lichess.
-            onEditName = { if (lichessName == null) editingName = true }
+            onEditName = if (lichessName == null) ({ editingName = true }) else null
         )
 
         if (lichessName != null) {
@@ -425,7 +425,8 @@ private fun ProfileHero(
     profile: cc.skysparkle.matewave.data.Profile,
     onPickBackground: () -> Unit,
     onPickAvatar: () -> Unit,
-    onEditName: () -> Unit
+    /** Null when the name comes from Lichess and is changed there. */
+    onEditName: (() -> Unit)?
 ) {
     val heroHeight = 236.dp
     Box(
@@ -509,7 +510,7 @@ private fun ProfileHero(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .clickable(onClick = onEditName)
+                .then(if (onEditName != null) Modifier.clickable(onClick = onEditName) else Modifier)
                 .padding(start = 18.dp, end = 18.dp, bottom = 16.dp),
             verticalAlignment = Alignment.Bottom
         ) {
@@ -521,13 +522,15 @@ private fun ProfileHero(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            Spacer(Modifier.width(8.dp))
-            AppIcon(
-                R.drawable.ic_edit,
-                size = 18.dp,
-                tint = ink.copy(alpha = 0.7f),
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            if (onEditName != null) {
+                Spacer(Modifier.width(8.dp))
+                AppIcon(
+                    R.drawable.ic_edit,
+                    size = 18.dp,
+                    tint = ink.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
         }
     }
 }

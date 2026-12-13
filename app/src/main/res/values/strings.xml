@@ -101,7 +101,7 @@
     <string name="perm_nearby_title">Nearby device connection</string>
     <string name="perm_nearby_text">Needed to find players nearby and play without the internet.</string>
     <string name="rating_gate_title">First, set your level</string>
-    <string name="rating_gate_text">Your rating is needed to pick a suitable opponent and to show you to other players. It takes a couple of seconds.</string>
+    <string name="rating_gate_text">Your level is needed to pick a suitable opponent and puzzles. It takes a couple of seconds.</string>
     <string name="rating_gate_open">Set level</string>
     <string name="about_section">About</string>
     <string name="appearance_title">Appearance</string>
@@ -135,7 +135,7 @@
     <string name="account_fingerprint_copied">Fingerprint copied</string>
     <string name="account_save_name">Save</string>
     <string name="perm_announce_title">Show me to others</string>
-    <string name="perm_announce_text">Players on the same Wi-Fi network see your name and rating while the app is open, and over Bluetooth while the “Play nearby” screen is open. Turn it off if you don\'t want that: you\'ll still see others, and you stay visible only while waiting for an opponent in a game you created.</string>
+    <string name="perm_announce_text">Players on the same Wi-Fi network see your profile while the app is open, and over Bluetooth while the “Play nearby” screen is open. Turn it off if you don\'t want that: you\'ll still see others, and you stay visible only while waiting for an opponent in a game you created.</string>
     <string name="friends_filter_all">All</string>
     <string name="friends_filter_online">Online</string>
     <string name="friends_filter_empty">Nobody in this selection.</string>
@@ -376,11 +376,11 @@
     <string name="guide_welcome_title">Welcome to Matewave</string>
     <string name="guide_welcome_text">Chess with no account, no ads and no internet needed. Everything stays on your phone.</string>
     <string name="guide_play_title">Play and learn</string>
-    <string name="guide_play_text">Play the computer at four levels, solve puzzles that match your rating and learn openings, with reminders when it\'s time to review them.</string>
+    <string name="guide_play_text">Play the computer at four levels, solve puzzles that match your level and learn openings, with reminders when it\'s time to review them.</string>
     <string name="guide_nearby_title">Play friends nearby</string>
     <string name="guide_nearby_text">Play face to face over Bluetooth or the same Wi-Fi, no internet needed. Your friend needs Matewave too: send it from Settings → Share the app. Friends can also watch your games.</string>
     <string name="guide_you_title">A bit about you</string>
-    <string name="guide_you_text">Players nearby see your name. Your level sets the starting rating and the puzzles you get.</string>
+    <string name="guide_you_text">Players nearby see your name. Your level sets the opponents and puzzles you get.</string>
     <string name="guide_level_hint">You can change your name later in your profile.</string>
     <string name="guide_show">Show the guide</string>
     <string name="guide_show_subtitle">A quick tour of the app</string>
@@ -607,7 +607,7 @@
     <string name="appearance_stockfish_hint">Marks every move (!!, !, ?!, ?, ??) while you play: against the AI, on one phone and over Bluetooth or Wi-Fi</string>
     <string name="backup_section">Your data</string>
     <string name="backup_create">Back up to this device</string>
-    <string name="backup_create_hint">Profile, rating, progress, friends and settings in one file</string>
+    <string name="backup_create_hint">Profile, progress, friends and settings in one file</string>
     <string name="backup_restore">Restore from a backup</string>
     <string name="backup_restore_hint">Bring back data from a backup file</string>
     <string name="backup_restore_title">Restore this backup?</string>
@@ -776,4 +776,5 @@
     <string name="lichess_sign_in_short">Your name, ratings and games, right in the app</string>
     <string name="licenses_note_lichess_logo">Used only to point to lichess.org and signing in there.</string>
     <string name="lichess_perf_puzzle">Puzzles</string>
+    <string name="puzzle_level_button">Puzzle for your level</string>
 </resources>

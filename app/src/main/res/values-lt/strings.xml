@@ -101,7 +101,7 @@
     <string name="perm_nearby_title">Ryšys su netoliese esančiais įrenginiais</string>
     <string name="perm_nearby_text">Reikalinga, kad rastumėte žaidėjų netoliese ir žaistumėte be interneto.</string>
     <string name="rating_gate_title">Pirmiausia nurodykite savo lygį</string>
-    <string name="rating_gate_text">Reitingas reikalingas tinkamam varžovui parinkti ir kitiems žaidėjams jus parodyti. Tai užtrunka porą sekundžių.</string>
+    <string name="rating_gate_text">Lygis reikalingas tinkamam varžovui ir uždaviniams parinkti. Tai užtrunka porą sekundžių.</string>
     <string name="rating_gate_open">Nurodyti lygį</string>
     <string name="about_section">Apie programą</string>
     <string name="appearance_title">Išvaizda</string>
@@ -135,7 +135,7 @@
     <string name="account_fingerprint_copied">Kontrolinis kodas nukopijuotas</string>
     <string name="account_save_name">Išsaugoti</string>
     <string name="perm_announce_title">Rodyti mane kitiems</string>
-    <string name="perm_announce_text">Žaidėjai tame pačiame „Wi-Fi“ tinkle mato jūsų vardą ir reitingą, kol programa atidaryta, o per „Bluetooth“ – kol atidarytas ekranas „Žaidimas netoliese“. Išjunkite, jei to nenorite: kitus vis tiek matysite, o jus matys tik tada, kai lauksite varžovo savo sukurtoje partijoje.</string>
+    <string name="perm_announce_text">Žaidėjai tame pačiame „Wi-Fi“ tinkle mato jūsų profilį, kol programa atidaryta, o per „Bluetooth“ – kol atidarytas ekranas „Žaidimas netoliese“. Išjunkite, jei to nenorite: kitus vis tiek matysite, o jus matys tik tada, kai lauksite varžovo savo sukurtoje partijoje.</string>
     <string name="friends_filter_all">Visi</string>
     <string name="friends_filter_online">Prisijungę</string>
     <string name="friends_filter_empty">Šioje atrankoje nieko nėra.</string>
@@ -378,11 +378,11 @@
     <string name="guide_welcome_title">Sveiki atvykę į Matewave</string>
     <string name="guide_welcome_text">Šachmatai be paskyros, be reklamų ir be interneto. Viskas lieka jūsų telefone.</string>
     <string name="guide_play_title">Žaiskite ir mokykitės</string>
-    <string name="guide_play_text">Žaiskite su kompiuteriu keturiais lygiais, spręskite jūsų reitingą atitinkančius uždavinius ir mokykitės debiutų – programėlė primins, kada juos pakartoti.</string>
+    <string name="guide_play_text">Žaiskite su kompiuteriu keturiais lygiais, spręskite jūsų lygį atitinkančius uždavinius ir mokykitės debiutų – programėlė primins, kada juos pakartoti.</string>
     <string name="guide_nearby_title">Žaiskite su draugais šalia</string>
     <string name="guide_nearby_text">Žaiskite akis į akį per Bluetooth arba tą patį Wi-Fi, internetas nereikalingas. Draugui taip pat reikia Matewave: nusiųskite ją per Nustatymai → Dalytis programa. Draugai gali stebėti jūsų partijas.</string>
     <string name="guide_you_title">Šiek tiek apie jus</string>
-    <string name="guide_you_text">Šalia esantys žaidėjai mato jūsų vardą. Pagal lygį nustatomas pradinis reitingas ir parenkami uždaviniai.</string>
+    <string name="guide_you_text">Šalia esantys žaidėjai mato jūsų vardą. Pagal lygį parenkami varžovai ir uždaviniai.</string>
     <string name="guide_level_hint">Vardą vėliau galėsite pakeisti profilyje.</string>
     <string name="guide_show">Rodyti gidą</string>
     <string name="guide_show_subtitle">Trumpa programėlės apžvalga</string>
@@ -608,7 +608,7 @@
     <string name="appearance_stockfish_hint">Įvertina kiekvieną ėjimą (!!, !, ?!, ?, ??) žaidimo metu: prieš DI, dviese viename telefone ir per Bluetooth ar Wi-Fi</string>
     <string name="backup_section">Jūsų duomenys</string>
     <string name="backup_create">Atsarginė kopija įrenginyje</string>
-    <string name="backup_create_hint">Profilis, reitingas, pažanga, draugai ir nustatymai viename faile</string>
+    <string name="backup_create_hint">Profilis, pažanga, draugai ir nustatymai viename faile</string>
     <string name="backup_restore">Atkurti iš kopijos</string>
     <string name="backup_restore_hint">Grąžinti duomenis iš atsarginės kopijos failo</string>
     <string name="backup_restore_title">Atkurti šią kopiją?</string>
@@ -759,4 +759,5 @@
     <string name="lichess_sign_in_short">Vardas, reitingai ir partijos programėlėje</string>
     <string name="licenses_note_lichess_logo">Naudojamas tik nuorodai į lichess.org ir prisijungimui ten.</string>
     <string name="lichess_perf_puzzle">Galvosūkiai</string>
+    <string name="puzzle_level_button">Uždavinys pagal jūsų lygį</string>
 </resources>

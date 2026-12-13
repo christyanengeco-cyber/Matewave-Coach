@@ -74,6 +74,7 @@ fun PuzzlePathsScreen(
 ) {
     val context = LocalContext.current
     val elo = remember { cc.skysparkle.matewave.lichess.LichessTraining.puzzleRating() }
+    val lichessRated = remember { cc.skysparkle.matewave.lichess.LichessAccount.username.value != null }
     var selectedKey by rememberSaveable {
         mutableStateOf(
             when {
@@ -121,7 +122,8 @@ fun PuzzlePathsScreen(
             GlassButton(onClick = onRatedPuzzle, modifier = Modifier.fillMaxWidth()) {
                 ButtonIcon(R.drawable.ic_puzzle)
                 Text(
-                    stringResource(R.string.puzzle_rated_button, elo),
+                    // The number is the Lichess puzzle rating; without Lichess there is only the level.
+                    if (lichessRated) stringResource(R.string.puzzle_rated_button, elo) else stringResource(R.string.puzzle_level_button),
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1
                 )

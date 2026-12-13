@@ -101,7 +101,7 @@
     <string name="perm_nearby_title">Verbindung zu Geräten in der Nähe</string>
     <string name="perm_nearby_text">Nötig, um Spieler in der Nähe zu finden und ohne Internet zu spielen.</string>
     <string name="rating_gate_title">Gib zuerst dein Niveau an</string>
-    <string name="rating_gate_text">Die Wertung wird gebraucht, um einen passenden Gegner zu wählen und dich anderen Spielern zu zeigen. Es dauert nur ein paar Sekunden.</string>
+    <string name="rating_gate_text">Deine Stufe wird gebraucht, um einen passenden Gegner und passende Aufgaben zu wählen. Es dauert nur ein paar Sekunden.</string>
     <string name="rating_gate_open">Niveau angeben</string>
     <string name="about_section">Über die App</string>
     <string name="appearance_title">Darstellung</string>
@@ -135,7 +135,7 @@
     <string name="account_fingerprint_copied">Fingerabdruck kopiert</string>
     <string name="account_save_name">Speichern</string>
     <string name="perm_announce_title">Anderen anzeigen</string>
-    <string name="perm_announce_text">Spieler im selben WLAN sehen deinen Namen und deine Wertung, solange die App geöffnet ist, per Bluetooth, solange der Bildschirm „Spiel in der Nähe“ geöffnet ist. Schalte es aus, wenn du das nicht möchtest: Du siehst weiterhin die anderen und bist nur sichtbar, während du in einer erstellten Partie auf einen Gegner wartest.</string>
+    <string name="perm_announce_text">Spieler im selben WLAN sehen dein Profil, solange die App geöffnet ist, per Bluetooth, solange der Bildschirm „Spiel in der Nähe“ geöffnet ist. Schalte es aus, wenn du das nicht möchtest: Du siehst weiterhin die anderen und bist nur sichtbar, während du in einer erstellten Partie auf einen Gegner wartest.</string>
     <string name="friends_filter_all">Alle</string>
     <string name="friends_filter_online">Online</string>
     <string name="friends_filter_empty">In dieser Auswahl ist niemand.</string>
@@ -376,11 +376,11 @@
     <string name="guide_welcome_title">Willkommen bei Matewave</string>
     <string name="guide_welcome_text">Schach ohne Konto, ohne Werbung und ohne Internet. Alles bleibt auf deinem Handy.</string>
     <string name="guide_play_title">Spielen und lernen</string>
-    <string name="guide_play_text">Spiele gegen den Computer in vier Stufen, löse Aufgaben passend zu deiner Wertung und lerne Eröffnungen – die App erinnert dich ans Wiederholen.</string>
+    <string name="guide_play_text">Spiele gegen den Computer in vier Stufen, löse Aufgaben passend zu deiner Stufe und lerne Eröffnungen – die App erinnert dich ans Wiederholen.</string>
     <string name="guide_nearby_title">Mit Freunden in der Nähe</string>
     <string name="guide_nearby_text">Spielt euch gegenüber über Bluetooth oder dasselbe WLAN, ganz ohne Internet. Dein Freund braucht Matewave ebenfalls: schick es über Einstellungen → App teilen. Freunde können deine Partien auch zuschauen.</string>
     <string name="guide_you_title">Ein bisschen über dich</string>
-    <string name="guide_you_text">Spieler in der Nähe sehen deinen Namen. Deine Stufe bestimmt die Startwertung und die Aufgaben, die du bekommst.</string>
+    <string name="guide_you_text">Spieler in der Nähe sehen deinen Namen. Deine Stufe bestimmt Gegner und Aufgaben, die du bekommst.</string>
     <string name="guide_level_hint">Deinen Namen kannst du später im Profil ändern.</string>
     <string name="guide_show">Anleitung anzeigen</string>
     <string name="guide_show_subtitle">Ein kurzer Rundgang durch die App</string>
@@ -606,7 +606,7 @@
     <string name="appearance_stockfish_hint">Bewertet jeden Zug (!!, !, ?!, ?, ??) während du spielst: gegen die KI, zu zweit an einem Handy und über Bluetooth oder WLAN</string>
     <string name="backup_section">Deine Daten</string>
     <string name="backup_create">Auf diesem Gerät sichern</string>
-    <string name="backup_create_hint">Profil, Wertung, Fortschritt, Freunde und Einstellungen in einer Datei</string>
+    <string name="backup_create_hint">Profil, Fortschritt, Freunde und Einstellungen in einer Datei</string>
     <string name="backup_restore">Aus Sicherung wiederherstellen</string>
     <string name="backup_restore_hint">Daten aus einer Sicherungsdatei zurückholen</string>
     <string name="backup_restore_title">Diese Sicherung wiederherstellen?</string>
@@ -757,4 +757,5 @@
     <string name="lichess_sign_in_short">Name, Wertungen und Partien direkt in der App</string>
     <string name="licenses_note_lichess_logo">Nur als Hinweis auf lichess.org und die Anmeldung dort verwendet.</string>
     <string name="lichess_perf_puzzle">Aufgaben</string>
+    <string name="puzzle_level_button">Aufgabe für deine Stufe</string>
 </resources>
