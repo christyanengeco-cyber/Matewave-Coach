@@ -18,6 +18,8 @@ data class DiscoveredPeer(
     val name: String,
     val elo: Int,
     val fingerprint: String,
+    /** The rating is a Lichess one; otherwise only the name is shown. */
+    val rated: Boolean = false,
 
     val address: String,
     val host: String = "",
@@ -159,7 +161,8 @@ class LocalPresence(
                 FriendsStore.updateProfile(
                     userId = id,
                     name = peer.displayName.ifEmpty { peer.name },
-                    elo = peer.elo
+                    elo = peer.elo,
+                    rated = peer.rated
                 )
                 FriendsStore.markSeen(id, lastResultAt)
             }
@@ -168,6 +171,7 @@ class LocalPresence(
                 name = peer.displayName.ifEmpty { peer.name },
                 elo = peer.elo,
                 fingerprint = peer.fingerprint,
+                rated = peer.rated,
                 address = peer.id,
                 host = peer.host,
                 gameTag = peer.gameTag,

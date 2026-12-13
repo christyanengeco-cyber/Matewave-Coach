@@ -690,7 +690,7 @@
     <string name="history_filter_local">Vienas telefonas</string>
     <string name="history_more">Rodyti daugiau</string>
     <string name="history_share_pgn">Bendrinti PGN</string>
-    <string name="history_sync">Sinchronizuoti su Lichess</string>
+    <string name="history_sync">Sinchronizuoti</string>
     <string name="history_syncing">Sinchronizuojama…</string>
     <string name="history_upload">Įkelti į Lichess</string>
     <string name="home_history_count">Partijų: %1$d</string>
@@ -702,8 +702,8 @@
     <string name="lichess_opponent_gone_wait">Varžovas išėjo. Pergalę galėsite pasiimti po %1$d s.</string>
     <string name="lichess_opponent_gone">Varžovas paliko partiją.</string>
     <string name="lichess_claim_victory">Pasiimti pergalę</string>
-    <string name="lichess_move_refused">Lichess nepriėmė ėjimo.</string>
-    <string name="lichess_action_failed">Nepavyko pasiekti Lichess. Bandykite dar kartą.</string>
+    <string name="lichess_move_refused">Ėjimas nepriimtas.</string>
+    <string name="lichess_action_failed">Nėra ryšio. Bandykite dar kartą.</string>
     <string name="lichess_abort">Nutraukti</string>
     <string name="lichess_abort_title">Nutraukti partiją?</string>
     <string name="lichess_abort_text">Kol abu nepadarė ėjimo, partiją galima nutraukti be rezultato.</string>
@@ -730,10 +730,10 @@
     <string name="lichess_find_opponent">Rasti varžovą</string>
     <string name="lichess_challenge_friend">Mesti iššūkį žaidėjui</string>
     <string name="lichess_seeking">Ieškoma varžovo · %1$s</string>
-    <string name="lichess_seek_posted">Korespondencinė partija paskelbta Lichess; ji prasidės, kai kas nors prisijungs.</string>
+    <string name="lichess_seek_posted">Korespondencinė partija paskelbta; ji prasidės, kai kas nors prisijungs.</string>
     <string name="lichess_send_challenge">Siųsti</string>
     <string name="lichess_challenge_sent">Iššūkis išsiųstas. Partija atsidarys, kai jį priims.</string>
-    <string name="lichess_username">Lichess vartotojo vardas</string>
+    <string name="lichess_username">Vartotojo vardas</string>
     <string name="lichess_color_random">Atsitiktinai</string>
     <string name="lichess_rated">Reitinginė</string>
     <string name="lichess_casual">Nereitinginė</string>
@@ -747,7 +747,7 @@
     <string name="lichess_sign_out_text">Matewave pamirš prisijungimą prie Lichess ir pašalins Lichess partijas iš telefono. Paskyra Lichess liks nepakitusi.</string>
     <string name="lichess_challenge_declined">%1$s atmetė jūsų iššūkį</string>
     <string name="guide_lichess_title">Žaiskite Lichess</string>
-    <string name="guide_lichess_text">Prisijunkite su Lichess paskyra: vardas, reitingai, partijos ir sekami žaidėjai atsiras patys. Tai galima padaryti ir vėliau, skiltyje „Paskyra“.</string>
+    <string name="guide_lichess_text">Vardas, reitingai, partijos ir sekami žaidėjai atsiras patys. Prisijungti galima ir vėliau, skiltyje „Paskyra“.</string>
     <string name="guide_you_lichess_text">Vardas ir reitingas imami iš Lichess, juos mato ir netoliese esantys žaidėjai.</string>
     <string name="home_lichess_play">Žaisti internetu</string>
     <string name="lichess_challenge_short">Iššūkis</string>
@@ -756,8 +756,7 @@
     <string name="lichess_unfollow">Nebesekti</string>
     <string name="lichess_profile">Profilis</string>
     <string name="lichess_watch">Stebėti</string>
-    <string name="lichess_sign_in_button">Prisijungti</string>
-    <string name="lichess_sign_in_short">Jūsų Lichess vardas ir reitingai programėlėje</string>
+    <string name="lichess_sign_in_short">Vardas, reitingai ir partijos programėlėje</string>
     <string name="licenses_note_lichess_logo">Naudojamas tik nuorodai į lichess.org ir prisijungimui ten.</string>
     <string name="lichess_perf_puzzle">Galvosūkiai</string>
 </resources>

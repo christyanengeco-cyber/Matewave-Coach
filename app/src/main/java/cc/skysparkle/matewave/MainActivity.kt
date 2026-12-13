@@ -258,6 +258,7 @@ private fun AppNavHost() {
                 viewModel = lichessGameViewModel,
                 gameId = id,
                 onBack = { navController.popBackStack() },
+                onMenu = { navController.popBackStack("menu", inclusive = false) },
                 onReview = {
                     lichessGameViewModel.reviewSource()?.let { source ->
                         reviewViewModel.open(source)

@@ -530,7 +530,8 @@ private fun PlayerRow(
             null,
             null
         )
-        isMe -> Triple(profile.name, profile.elo, profile.avatarBase64)
+        // Ratings shown are Lichess ones; without Lichess only the name.
+        isMe -> Triple(profile.name, profile.elo.takeIf { profile.rated }, profile.avatarBase64)
         state.mode == GameMode.VS_AI -> Triple(
             stringResource(R.string.game_ai_name, stringResource(difficultyName(state.aiDifficulty))),
             cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(state.aiDifficulty),
@@ -538,7 +539,7 @@ private fun PlayerRow(
         )
         else -> Triple(
             state.opponentProfile?.name ?: stringResource(R.string.game_opponent),
-            state.opponentProfile?.elo,
+            state.opponentProfile?.takeIf { it.rated }?.elo,
             state.opponentProfile?.avatarBase64
         )
     }

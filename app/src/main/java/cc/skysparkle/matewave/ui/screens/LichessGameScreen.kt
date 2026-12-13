@@ -44,7 +44,6 @@ import cc.skysparkle.matewave.ui.components.AppDialog
 import cc.skysparkle.matewave.ui.components.AppIcon
 import cc.skysparkle.matewave.ui.components.BoardScaffold
 import cc.skysparkle.matewave.ui.components.ButtonIcon
-import cc.skysparkle.matewave.ui.components.LichessLogo
 import cc.skysparkle.matewave.ui.components.PlayerAvatar
 import cc.skysparkle.matewave.ui.components.DialogAction
 import cc.skysparkle.matewave.ui.components.ChessBoardView
@@ -73,7 +72,8 @@ fun LichessGameScreen(
     viewModel: LichessGameViewModel,
     gameId: String,
     onBack: () -> Unit,
-    onReview: () -> Unit
+    onReview: () -> Unit,
+    onMenu: () -> Unit = onBack
 ) {
     val context = LocalContext.current
     LaunchedEffect(gameId) { viewModel.open(gameId) }
@@ -91,7 +91,6 @@ fun LichessGameScreen(
         title = "",
         // Leaving does not end the game: it can be reopened from the Lichess screen.
         onBack = onBack,
-        titleContent = { LichessLogo(size = 22.dp, modifier = Modifier.padding(start = 4.dp)) },
         above = {
             if (s.reconnecting) StatusLine(stringResource(R.string.lichess_reconnecting))
             LichessPlayerRow(if (topColor == PieceColor.WHITE) s.white else s.black, topColor, s, material, viewModel.clock)
@@ -246,10 +245,11 @@ fun LichessGameScreen(
         }
     }
 
-    if (!s.ongoing && !s.loading && !gameOverHidden && s.gameId.isNotEmpty()) {
+    // The state of a game opened before may still be there for a moment: wait for this one.
+    if (!s.ongoing && !s.loading && !gameOverHidden && s.gameId == gameId) {
         GameOverDialog(
             s,
-            onMenu = onBack,
+            onMenu = onMenu,
             onDismiss = { gameOverHidden = true },
             onReview = if (s.sans.size >= 2) ({ gameOverHidden = true; onReview() }) else null,
             onOpenSite = { openLink(context, "https://lichess.org/${s.gameId}") }

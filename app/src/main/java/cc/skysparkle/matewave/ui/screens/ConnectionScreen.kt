@@ -145,7 +145,7 @@ fun ConnectionScreen(
         val lan = peers.values.map { peer ->
             NearbyEntry(
                 name = peer.name,
-                elo = peer.elo,
+                elo = peer.elo.takeIf { peer.rated },
                 type = TransportType.LAN,
                 address = peer.address,
                 avatar = friends.firstOrNull { it.userId == peer.playerId }?.avatarBase64,

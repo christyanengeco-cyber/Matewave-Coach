@@ -138,26 +138,24 @@ fun MainMenuScreen(
                     maxLines = 1
                 )
                 Spacer(Modifier.weight(1f))
-                // The Lichess rating is always in sight; without Lichess, the way to sign in.
+                // The Lichess rating, once signed in; a tap opens the account.
                 val chipUser by cc.skysparkle.matewave.lichess.LichessAccount.user.collectAsState()
                 val chipName by cc.skysparkle.matewave.lichess.LichessAccount.username.collectAsState()
                 val chipRating = chipUser?.mainRating()?.rating
                     ?: cc.skysparkle.matewave.data.LichessProfileCache.read(context)?.rating
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Surface2)
-                        .clickable { if (chipName != null) onAccountClick() else onLichessClick() }
-                        .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    cc.skysparkle.matewave.ui.components.LichessLogo(size = 18.dp, tint = Lime)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        if (chipName != null) chipRating?.toString() ?: "—" else stringResource(R.string.lichess_sign_in_button),
-                        color = ink,
-                        style = MaterialTheme.typography.titleSmall
-                    )
+                if (chipName != null && chipRating != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Surface2)
+                            .clickable(onClick = onAccountClick)
+                            .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AppIcon(R.drawable.ic_rating, size = 18.dp, tint = Lime)
+                        Spacer(Modifier.width(6.dp))
+                        Text("$chipRating", color = ink, style = MaterialTheme.typography.titleSmall)
+                    }
                 }
             }
 

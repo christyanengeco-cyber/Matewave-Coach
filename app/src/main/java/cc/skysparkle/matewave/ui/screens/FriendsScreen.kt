@@ -182,7 +182,10 @@ fun FriendsScreen(
                     val status = statusOf(peer.playerId)
                     ListRow(
                         title = displayName(peer.name, peer.playerId),
-                        subtitle = stringResource(R.string.friends_rating, peer.elo) + " · " + statusText(status.status, 0),
+                        subtitle = listOfNotNull(
+                            if (peer.rated) stringResource(R.string.friends_rating, peer.elo) else null,
+                            statusText(status.status, 0)
+                        ).joinToString(" · "),
                         subtitleColor = statusColor(status.status),
                         leading = { AvatarCircle(base64 = null, size = 40.dp) },
                         trailing = { StatusAction(status, onPlay, onWatch) }
@@ -297,11 +300,13 @@ private fun FriendCard(friend: FriendEntry, status: PresenceStatus, onDismiss: (
                     AvatarCircle(base64 = friend.avatarBase64, size = 64.dp)
                     Column {
                         Text(friend.name, color = ink, style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            stringResource(R.string.friends_rating, friend.elo),
-                            color = ink.copy(alpha = 0.75f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        if (friend.rated) {
+                            Text(
+                                stringResource(R.string.friends_rating, friend.elo),
+                                color = ink.copy(alpha = 0.75f),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
             }
@@ -337,8 +342,10 @@ private fun FriendRow(
 ) {
     ListRow(
         title = displayName(friend.name, friend.userId),
-        subtitle = stringResource(R.string.friends_rating, friend.elo) + " · " +
-            statusText(status.status, maxOf(friend.lastPlayedMs, friend.lastSeenMs)),
+        subtitle = listOfNotNull(
+            if (friend.rated) stringResource(R.string.friends_rating, friend.elo) else null,
+            statusText(status.status, maxOf(friend.lastPlayedMs, friend.lastSeenMs))
+        ).joinToString(" · "),
         subtitleColor = statusColor(status.status),
         leading = {
             Box {

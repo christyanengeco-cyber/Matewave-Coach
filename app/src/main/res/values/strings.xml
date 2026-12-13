@@ -707,7 +707,7 @@
     <string name="history_filter_local">One phone</string>
     <string name="history_more">Show more</string>
     <string name="history_share_pgn">Share as PGN</string>
-    <string name="history_sync">Sync with Lichess</string>
+    <string name="history_sync">Sync</string>
     <string name="history_syncing">Syncing…</string>
     <string name="history_upload">Upload to Lichess</string>
     <string name="home_history_count">Games: %1$d</string>
@@ -719,8 +719,8 @@
     <string name="lichess_opponent_gone_wait">Your opponent left. You can claim the win in %1$d s.</string>
     <string name="lichess_opponent_gone">Your opponent left the game.</string>
     <string name="lichess_claim_victory">Claim the win</string>
-    <string name="lichess_move_refused">Lichess did not accept the move.</string>
-    <string name="lichess_action_failed">Lichess could not be reached. Try again.</string>
+    <string name="lichess_move_refused">The move was not accepted.</string>
+    <string name="lichess_action_failed">No connection. Try again.</string>
     <string name="lichess_abort">Abort</string>
     <string name="lichess_abort_title">Abort the game?</string>
     <string name="lichess_abort_text">Before both players have moved, the game can be cancelled without a result.</string>
@@ -747,10 +747,10 @@
     <string name="lichess_find_opponent">Find an opponent</string>
     <string name="lichess_challenge_friend">Challenge a player</string>
     <string name="lichess_seeking">Looking for an opponent · %1$s</string>
-    <string name="lichess_seek_posted">Your correspondence game is posted on Lichess; it starts when someone joins.</string>
+    <string name="lichess_seek_posted">Your correspondence game is posted; it starts when someone joins.</string>
     <string name="lichess_send_challenge">Send</string>
     <string name="lichess_challenge_sent">Challenge sent. The game opens when it is accepted.</string>
-    <string name="lichess_username">Lichess username</string>
+    <string name="lichess_username">Username</string>
     <string name="lichess_color_random">Random</string>
     <string name="lichess_rated">Rated</string>
     <string name="lichess_casual">Casual</string>
@@ -764,7 +764,7 @@
     <string name="lichess_sign_out_text">Matewave forgets your Lichess sign-in and removes your Lichess games from this phone. Your account on Lichess stays as it is.</string>
     <string name="lichess_challenge_declined">%1$s declined your challenge</string>
     <string name="guide_lichess_title">Play on Lichess</string>
-    <string name="guide_lichess_text">Sign in with your Lichess account: your name, ratings, games and the players you follow come along. You can also do it later in Account.</string>
+    <string name="guide_lichess_text">Your name, ratings, games and the players you follow come along. You can also sign in later in Account.</string>
     <string name="guide_you_lichess_text">Your name and rating come from Lichess, and players nearby see them too.</string>
     <string name="home_lichess_play">Play online</string>
     <string name="lichess_challenge_short">Challenge</string>
@@ -773,8 +773,7 @@
     <string name="lichess_unfollow">Unfollow</string>
     <string name="lichess_profile">Profile</string>
     <string name="lichess_watch">Watch</string>
-    <string name="lichess_sign_in_button">Sign in</string>
-    <string name="lichess_sign_in_short">Your Lichess name and ratings, right in the app</string>
+    <string name="lichess_sign_in_short">Your name, ratings and games, right in the app</string>
     <string name="licenses_note_lichess_logo">Used only to point to lichess.org and signing in there.</string>
     <string name="lichess_perf_puzzle">Puzzles</string>
 </resources>

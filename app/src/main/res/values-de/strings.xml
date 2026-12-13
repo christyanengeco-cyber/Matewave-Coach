@@ -688,7 +688,7 @@
     <string name="history_filter_local">Ein Handy</string>
     <string name="history_more">Mehr anzeigen</string>
     <string name="history_share_pgn">Als PGN teilen</string>
-    <string name="history_sync">Mit Lichess abgleichen</string>
+    <string name="history_sync">Abgleichen</string>
     <string name="history_syncing">Wird abgeglichen…</string>
     <string name="history_upload">Auf Lichess hochladen</string>
     <string name="home_history_count">Partien: %1$d</string>
@@ -700,8 +700,8 @@
     <string name="lichess_opponent_gone_wait">Dein Gegner ist weg. In %1$d s kannst du den Sieg beanspruchen.</string>
     <string name="lichess_opponent_gone">Dein Gegner hat die Partie verlassen.</string>
     <string name="lichess_claim_victory">Sieg beanspruchen</string>
-    <string name="lichess_move_refused">Lichess hat den Zug nicht angenommen.</string>
-    <string name="lichess_action_failed">Lichess ist nicht erreichbar. Versuch es erneut.</string>
+    <string name="lichess_move_refused">Der Zug wurde nicht angenommen.</string>
+    <string name="lichess_action_failed">Keine Verbindung. Versuch es erneut.</string>
     <string name="lichess_abort">Abbrechen</string>
     <string name="lichess_abort_title">Partie abbrechen?</string>
     <string name="lichess_abort_text">Bevor beide gezogen haben, kann die Partie ohne Ergebnis abgebrochen werden.</string>
@@ -728,10 +728,10 @@
     <string name="lichess_find_opponent">Gegner suchen</string>
     <string name="lichess_challenge_friend">Spieler herausfordern</string>
     <string name="lichess_seeking">Suche Gegner · %1$s</string>
-    <string name="lichess_seek_posted">Deine Fernpartie ist auf Lichess ausgeschrieben und startet, sobald jemand beitritt.</string>
+    <string name="lichess_seek_posted">Deine Fernpartie ist ausgeschrieben und startet, sobald jemand beitritt.</string>
     <string name="lichess_send_challenge">Senden</string>
     <string name="lichess_challenge_sent">Herausforderung gesendet. Die Partie öffnet sich, sobald sie angenommen wird.</string>
-    <string name="lichess_username">Lichess-Benutzername</string>
+    <string name="lichess_username">Benutzername</string>
     <string name="lichess_color_random">Zufällig</string>
     <string name="lichess_rated">Gewertet</string>
     <string name="lichess_casual">Ungewertet</string>
@@ -745,7 +745,7 @@
     <string name="lichess_sign_out_text">Matewave vergisst deine Lichess-Anmeldung und entfernt deine Lichess-Partien von diesem Handy. Dein Lichess-Konto bleibt unverändert.</string>
     <string name="lichess_challenge_declined">%1$s hat deine Herausforderung abgelehnt</string>
     <string name="guide_lichess_title">Auf Lichess spielen</string>
-    <string name="guide_lichess_text">Melde dich mit deinem Lichess-Konto an: Name, Wertungen, Partien und die Spieler, denen du folgst, kommen mit. Das geht auch später unter Konto.</string>
+    <string name="guide_lichess_text">Name, Wertungen, Partien und die Spieler, denen du folgst, kommen mit. Anmelden kannst du dich auch später unter Konto.</string>
     <string name="guide_you_lichess_text">Name und Wertung kommen von Lichess, und Spieler in der Nähe sehen sie auch.</string>
     <string name="home_lichess_play">Online spielen</string>
     <string name="lichess_challenge_short">Herausfordern</string>
@@ -754,8 +754,7 @@
     <string name="lichess_unfollow">Nicht mehr folgen</string>
     <string name="lichess_profile">Profil</string>
     <string name="lichess_watch">Zuschauen</string>
-    <string name="lichess_sign_in_button">Anmelden</string>
-    <string name="lichess_sign_in_short">Dein Lichess-Name und deine Wertungen direkt in der App</string>
+    <string name="lichess_sign_in_short">Name, Wertungen und Partien direkt in der App</string>
     <string name="licenses_note_lichess_logo">Nur als Hinweis auf lichess.org und die Anmeldung dort verwendet.</string>
     <string name="lichess_perf_puzzle">Aufgaben</string>
 </resources>

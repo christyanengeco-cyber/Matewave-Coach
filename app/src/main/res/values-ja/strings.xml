@@ -687,7 +687,7 @@
     <string name="history_filter_local">1台で</string>
     <string name="history_more">さらに表示</string>
     <string name="history_share_pgn">PGNで共有</string>
-    <string name="history_sync">Lichessと同期</string>
+    <string name="history_sync">同期</string>
     <string name="history_syncing">同期中…</string>
     <string name="history_upload">Lichessにアップロード</string>
     <string name="home_history_count">%1$d局</string>
@@ -699,8 +699,8 @@
     <string name="lichess_opponent_gone_wait">相手が退出しました。%1$d秒後に勝利を主張できます。</string>
     <string name="lichess_opponent_gone">相手が対局から退出しました。</string>
     <string name="lichess_claim_victory">勝利を主張する</string>
-    <string name="lichess_move_refused">Lichessがその手を受け付けませんでした。</string>
-    <string name="lichess_action_failed">Lichessに接続できません。もう一度お試しください。</string>
+    <string name="lichess_move_refused">その手は受け付けられませんでした。</string>
+    <string name="lichess_action_failed">接続できません。もう一度お試しください。</string>
     <string name="lichess_abort">中止</string>
     <string name="lichess_abort_title">対局を中止しますか？</string>
     <string name="lichess_abort_text">両者が指す前なら、結果なしで対局を中止できます。</string>
@@ -727,10 +727,10 @@
     <string name="lichess_find_opponent">相手を探す</string>
     <string name="lichess_challenge_friend">プレイヤーに挑戦</string>
     <string name="lichess_seeking">相手を探しています · %1$s</string>
-    <string name="lichess_seek_posted">通信対局をLichessに出しました。誰かが参加すると始まります。</string>
+    <string name="lichess_seek_posted">通信対局を出しました。誰かが参加すると始まります。</string>
     <string name="lichess_send_challenge">送信</string>
     <string name="lichess_challenge_sent">挑戦を送りました。承諾されると対局が開きます。</string>
-    <string name="lichess_username">Lichessのユーザー名</string>
+    <string name="lichess_username">ユーザー名</string>
     <string name="lichess_color_random">ランダム</string>
     <string name="lichess_rated">レーティング戦</string>
     <string name="lichess_casual">フリー対局</string>
@@ -744,7 +744,7 @@
     <string name="lichess_sign_out_text">MatewaveはLichessのログイン情報を消去し、この端末からLichessの対局を削除します。Lichessのアカウントはそのままです。</string>
     <string name="lichess_challenge_declined">%1$sが挑戦を辞退しました</string>
     <string name="guide_lichess_title">Lichessで対局</string>
-    <string name="guide_lichess_text">Lichessアカウントでログインすると、名前、レーティング、対局、フォロー中のプレイヤーが引き継がれます。あとで「アカウント」からでもできます。</string>
+    <string name="guide_lichess_text">名前、レーティング、対局、フォロー中のプレイヤーが引き継がれます。あとで「アカウント」からでもログインできます。</string>
     <string name="guide_you_lichess_text">名前とレーティングはLichessのものを使い、近くのプレイヤーにも表示されます。</string>
     <string name="home_lichess_play">オンライン対局</string>
     <string name="lichess_challenge_short">挑戦</string>
@@ -753,8 +753,7 @@
     <string name="lichess_unfollow">フォロー解除</string>
     <string name="lichess_profile">プロフィール</string>
     <string name="lichess_watch">観戦</string>
-    <string name="lichess_sign_in_button">ログイン</string>
-    <string name="lichess_sign_in_short">Lichessの名前とレーティングをアプリで</string>
+    <string name="lichess_sign_in_short">名前、レーティング、対局をアプリで</string>
     <string name="licenses_note_lichess_logo">lichess.org とそのログインを示すためだけに使用しています。</string>
     <string name="lichess_perf_puzzle">パズル</string>
 </resources>

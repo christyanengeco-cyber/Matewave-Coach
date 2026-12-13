@@ -687,7 +687,7 @@
     <string name="history_filter_local">一台手机</string>
     <string name="history_more">显示更多</string>
     <string name="history_share_pgn">以 PGN 分享</string>
-    <string name="history_sync">与 Lichess 同步</string>
+    <string name="history_sync">同步</string>
     <string name="history_syncing">正在同步…</string>
     <string name="history_upload">上传到 Lichess</string>
     <string name="home_history_count">%1$d 局</string>
@@ -699,8 +699,8 @@
     <string name="lichess_opponent_gone_wait">对手已离开。%1$d 秒后可以申请胜利。</string>
     <string name="lichess_opponent_gone">对手离开了对局。</string>
     <string name="lichess_claim_victory">申请胜利</string>
-    <string name="lichess_move_refused">Lichess 未接受这步棋。</string>
-    <string name="lichess_action_failed">无法连接 Lichess，请重试。</string>
+    <string name="lichess_move_refused">这步棋未被接受。</string>
+    <string name="lichess_action_failed">无法连接，请重试。</string>
     <string name="lichess_abort">中止</string>
     <string name="lichess_abort_title">中止对局？</string>
     <string name="lichess_abort_text">在双方都走棋之前，可以无结果地中止对局。</string>
@@ -727,10 +727,10 @@
     <string name="lichess_find_opponent">寻找对手</string>
     <string name="lichess_challenge_friend">挑战玩家</string>
     <string name="lichess_seeking">正在寻找对手 · %1$s</string>
-    <string name="lichess_seek_posted">通信对局已发布到 Lichess，有人加入后开始。</string>
+    <string name="lichess_seek_posted">通信对局已发布，有人加入后开始。</string>
     <string name="lichess_send_challenge">发送</string>
     <string name="lichess_challenge_sent">挑战已发送，对方接受后对局会打开。</string>
-    <string name="lichess_username">Lichess 用户名</string>
+    <string name="lichess_username">用户名</string>
     <string name="lichess_color_random">随机</string>
     <string name="lichess_rated">计分</string>
     <string name="lichess_casual">不计分</string>
@@ -744,7 +744,7 @@
     <string name="lichess_sign_out_text">Matewave 会忘记你的 Lichess 登录，并从手机中删除你的 Lichess 对局。你的 Lichess 账号不受影响。</string>
     <string name="lichess_challenge_declined">%1$s 拒绝了你的挑战</string>
     <string name="guide_lichess_title">在 Lichess 上对弈</string>
-    <string name="guide_lichess_text">用 Lichess 账号登录：名字、等级分、对局和你关注的棋手都会同步过来。也可以以后在“账户”里登录。</string>
+    <string name="guide_lichess_text">名字、等级分、对局和关注的棋手都会同步过来。也可以以后在“账户”里登录。</string>
     <string name="guide_you_lichess_text">名字和等级分来自 Lichess，附近的棋手也能看到。</string>
     <string name="home_lichess_play">在线对弈</string>
     <string name="lichess_challenge_short">挑战</string>
@@ -753,8 +753,7 @@
     <string name="lichess_unfollow">取消关注</string>
     <string name="lichess_profile">资料</string>
     <string name="lichess_watch">观战</string>
-    <string name="lichess_sign_in_button">登录</string>
-    <string name="lichess_sign_in_short">在应用里使用你的 Lichess 名字和等级分</string>
+    <string name="lichess_sign_in_short">在应用里使用你的名字、等级分和对局</string>
     <string name="licenses_note_lichess_logo">仅用于指向 lichess.org 及在那里登录。</string>
     <string name="lichess_perf_puzzle">谜题</string>
 </resources>

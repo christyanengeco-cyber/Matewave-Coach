@@ -231,12 +231,11 @@ fun AccountScreen(
         }
 
         if (lichessName != null) {
-            SectionCaption("Lichess")
             ListGroup {
                 ListRow(
                     title = stringResource(R.string.lichess_sign_out),
                     subtitle = lichessName,
-                    leading = { cc.skysparkle.matewave.ui.components.LichessLogo(size = 22.dp) },
+                    icon = R.drawable.ic_logout,
                     onClick = { confirmSignOut = true }
                 )
             }

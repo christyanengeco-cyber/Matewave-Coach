@@ -22,7 +22,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,7 +81,6 @@ fun LichessLoginScreen(onDone: (signedIn: Boolean) -> Unit) {
         val w = webView
         if (w != null && w.canGoBack() && !finishing) w.goBack() else onDone(false)
     }
-    DisposableEffect(Unit) { onDispose { webView?.destroy() } }
 
     Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Box(modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
@@ -132,6 +130,15 @@ fun LichessLoginScreen(onDone: (signedIn: Boolean) -> Unit) {
                                     return true
                                 }
 
+                                override fun onReceivedError(
+                                    view: WebView,
+                                    request: WebResourceRequest,
+                                    error: android.webkit.WebResourceError
+                                ) {
+                                    // A redirect to the app's own address may only show up as a failed load.
+                                    if (request.isForMainFrame && LichessAuth.isRedirect(request.url)) finish(request.url)
+                                }
+
                                 override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                                     // Some redirects are not offered to shouldOverrideUrlLoading.
                                     val uri = url?.let(Uri::parse)
@@ -144,7 +151,8 @@ fun LichessLoginScreen(onDone: (signedIn: Boolean) -> Unit) {
                             loadUrl(LichessAuth.authorizeUri(app).toString())
                             webView = this
                         }
-                    }
+                    },
+                    onRelease = { it.destroy() }
                 )
             }
             if (finishing) CircularProgressIndicator(color = ChessGreen)

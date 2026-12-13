@@ -221,8 +221,10 @@ class GameViewModel : ViewModel() {
         val opponentRating = when (state.mode) {
             GameMode.VS_AI -> ProfileStore.aiNominalElo(state.aiDifficulty)
             GameMode.LOCAL -> null
-            else -> state.opponentProfile?.elo
+            // Only a Lichess rating is shown for another player.
+            else -> state.opponentProfile?.takeIf { it.rated }?.elo
         }
+        val myRating = if (profile.rated) profile.elo else null
         val local = state.mode == GameMode.LOCAL
         val meWhite = state.myColor == PieceColor.WHITE
         val whiteName = if (local) context.getString(R.string.color_white) else if (meWhite) profile.name else opponent ?: "?"
@@ -238,8 +240,8 @@ class GameViewModel : ViewModel() {
             playedAt = System.currentTimeMillis(),
             whiteName = whiteName,
             blackName = blackName,
-            whiteRating = if (local) null else if (meWhite) profile.elo else opponentRating,
-            blackRating = if (local) null else if (meWhite) opponentRating else profile.elo,
+            whiteRating = if (local) null else if (meWhite) myRating else opponentRating,
+            blackRating = if (local) null else if (meWhite) opponentRating else myRating,
             result = result,
             ending = ending,
             myColor = if (local) null else if (meWhite) "white" else "black",
@@ -1222,7 +1224,8 @@ class GameViewModel : ViewModel() {
                 incrementSeconds = if (isNetworkHost) lastNetworkTimeControl?.incrementSeconds ?: 0 else 0,
                 ephemeralKey = myEphemeral,
                 gameId = if (isNetworkHost) networkGameId else "",
-                signature = if (ctx != null && signedPayload != null) DeviceKeys.sign(ctx, signedPayload) ?: "" else ""
+                signature = if (ctx != null && signedPayload != null) DeviceKeys.sign(ctx, signedPayload) ?: "" else "",
+                rated = profile.rated
             )
         )
     }
@@ -1535,12 +1538,13 @@ class GameViewModel : ViewModel() {
             name = msg.name,
             elo = msg.elo,
             avatarBase64 = msg.avatarBase64?.let(::acceptedIncomingImage) ?: pending?.first,
-            backgroundBase64 = msg.backgroundBase64?.let(::acceptedIncomingImage) ?: pending?.second
+            backgroundBase64 = msg.backgroundBase64?.let(::acceptedIncomingImage) ?: pending?.second,
+            rated = msg.rated
         )
         _uiState.value = _uiState.value.copy(
             opponentProfile = Profile(
                 msg.userId, msg.name, saved.avatarBase64, saved.backgroundBase64,
-                msg.elo, levelChosen = true
+                msg.elo, levelChosen = true, rated = msg.rated
             )
         )
     }
@@ -1870,8 +1874,11 @@ class GameViewModel : ViewModel() {
         val key = networkGameId + "|" + (opponent?.userId ?: "")
         val players = spectatorPlayers?.takeIf { spectatorPlayersKey == key } ?: run {
             val me = ProfileStore.get()
-            val mine = SpectatorPlayer(me.userId, me.name, me.elo)
-            val theirs = SpectatorPlayer(opponent?.userId ?: "", opponent?.name ?: "", opponent?.elo ?: 0)
+            // 0 hides the rating: only Lichess ratings are shown to others.
+            val mine = SpectatorPlayer(me.userId, me.name, if (me.rated) me.elo else 0)
+            val theirs = SpectatorPlayer(
+                opponent?.userId ?: "", opponent?.name ?: "", opponent?.takeIf { it.rated }?.elo ?: 0
+            )
             (if (state.myColor == PieceColor.WHITE) mine to theirs else theirs to mine).also {
                 spectatorPlayers = it
                 spectatorPlayersKey = key

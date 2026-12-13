@@ -44,7 +44,9 @@ sealed class GameMessage {
         val initialSeconds: Int = 0,
         val incrementSeconds: Int = 0,
 
-        val gameId: String = ""
+        val gameId: String = "",
+        /** The rating is a Lichess one; outside the signed fields, it only decides whether it is shown. */
+        val rated: Boolean = false
     ) : GameMessage()
 
     data class TimeoutMsg(val flaggedWhite: Boolean, val gameId: String = "") : GameMessage()
@@ -119,6 +121,7 @@ sealed class GameMessage {
                 if (avatarBase64 != null) o.put("avatar", avatarBase64)
                 if (backgroundBase64 != null) o.put("background", backgroundBase64)
                 o.put("elo", elo)
+                if (rated) o.put("lr", true)
             }
         }
         return o.toString()
@@ -172,7 +175,8 @@ sealed class GameMessage {
                     name = o.getString("name"),
                     avatarBase64 = if (o.has("avatar")) o.getString("avatar") else null,
                     backgroundBase64 = if (o.has("background")) o.getString("background") else null,
-                    elo = o.optInt("elo", 1200)
+                    elo = o.optInt("elo", 1200),
+                    rated = o.optBoolean("lr", false)
                 )
                 else -> throw IllegalArgumentException("Unknown message type")
             }
