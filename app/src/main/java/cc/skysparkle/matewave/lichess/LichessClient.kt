@@ -168,7 +168,7 @@ object LichessClient {
         if (ids.isEmpty()) return emptyList()
         return ids.chunked(100).flatMap { chunk ->
             val arr = getJsonArray(context, "/api/users/status?withGameIds=true&ids=" + enc(chunk.joinToString(",")))
-            (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(PlayerStatus::parse) }
+            (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { PlayerStatus.parse(it) } }
         }
     }
 
@@ -254,7 +254,7 @@ object LichessClient {
     /** The signed-in player's games that are still going, e.g. correspondence games started on the site. */
     suspend fun playing(context: Context): List<OngoingGame> {
         val arr = getJson(context, "/api/account/playing?nb=50").optJSONArray("nowPlaying") ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(OngoingGame::parse) }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { OngoingGame.parse(it) } }
     }
 
     // endregion
@@ -286,7 +286,7 @@ object LichessClient {
     suspend fun puzzleBatch(context: Context, angle: String, nb: Int): List<LichessPuzzle> {
         val json = getJson(context, "/api/puzzle/batch/${enc(angle)}?nb=$nb")
         val arr = json.optJSONArray("puzzles") ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(LichessPuzzle::parse) }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { LichessPuzzle.parse(it) } }
     }
 
     /** Reports solved puzzles, which updates the puzzle rating on Lichess. */

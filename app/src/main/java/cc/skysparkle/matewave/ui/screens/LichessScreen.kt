@@ -148,7 +148,11 @@ fun LichessScreen(
                     scope.launch {
                         val ok = runCatching { LichessClient.acceptChallenge(context, c.id) }.isSuccess
                         // The challenge's id becomes the game's id.
-                        if (ok) onOpenGame(c.id) else notice = context.getString(R.string.lichess_action_failed)
+                        if (ok) {
+                            onOpenGame(c.id)
+                        } else {
+                            notice = context.getString(R.string.lichess_action_failed)
+                        }
                     }
                 },
                 onDecline = { scope.launch { runCatching { LichessClient.declineChallenge(context, c.id) } } }
@@ -217,7 +221,11 @@ fun LichessScreen(
                 ) {
                     scope.launch {
                         val first = runCatching { LichessTraining.start(context, t.key) }.getOrNull()
-                        if (first != null) onStartPuzzle(first) else notice = context.getString(R.string.lichess_action_failed)
+                        if (first != null) {
+                    onStartPuzzle(first)
+                } else {
+                    notice = context.getString(R.string.lichess_action_failed)
+                }
                     }
                 }
             }
@@ -225,7 +233,11 @@ fun LichessScreen(
         ListRow(title = stringResource(R.string.lichess_puzzle_mix), subtitle = stringResource(R.string.lichess_puzzle_mix_hint), icon = R.drawable.ic_puzzle) {
             scope.launch {
                 val first = runCatching { LichessTraining.start(context, "mix") }.getOrNull()
-                if (first != null) onStartPuzzle(first) else notice = context.getString(R.string.lichess_action_failed)
+                if (first != null) {
+                    onStartPuzzle(first)
+                } else {
+                    notice = context.getString(R.string.lichess_action_failed)
+                }
             }
         }
         val pending = remember(syncing) { LichessPuzzleSync.pending(context) }

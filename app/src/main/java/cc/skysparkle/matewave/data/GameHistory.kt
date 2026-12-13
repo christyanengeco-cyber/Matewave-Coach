@@ -102,7 +102,7 @@ object GameHistory {
             if (loaded) return
             val list = runCatching {
                 val arr = JSONArray(file(context).readText())
-                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(HistoryEntry::fromJson) }
+                (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { HistoryEntry.fromJson(it) } }
             }.getOrDefault(emptyList())
             _entries.value = list.sortedByDescending { it.playedAt }
             loaded = true
