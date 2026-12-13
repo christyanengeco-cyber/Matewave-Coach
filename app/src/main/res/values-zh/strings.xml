@@ -756,4 +756,5 @@
     <string name="lichess_sign_in_button">登录</string>
     <string name="lichess_sign_in_short">在应用里使用你的 Lichess 名字和等级分</string>
     <string name="licenses_note_lichess_logo">仅用于指向 lichess.org 及在那里登录。</string>
+    <string name="lichess_perf_puzzle">谜题</string>
 </resources>

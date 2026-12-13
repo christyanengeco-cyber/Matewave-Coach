@@ -759,4 +759,5 @@
     <string name="lichess_sign_in_button">Entrar</string>
     <string name="lichess_sign_in_short">Tu nombre y tus puntuaciones de Lichess, en la app</string>
     <string name="licenses_note_lichess_logo">Se usa solo para referirse a lichess.org y al inicio de sesión allí.</string>
+    <string name="lichess_perf_puzzle">Problemas</string>
 </resources>

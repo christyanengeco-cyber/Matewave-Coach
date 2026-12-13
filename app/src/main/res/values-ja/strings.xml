@@ -756,4 +756,5 @@
     <string name="lichess_sign_in_button">ログイン</string>
     <string name="lichess_sign_in_short">Lichessの名前とレーティングをアプリで</string>
     <string name="licenses_note_lichess_logo">lichess.org とそのログインを示すためだけに使用しています。</string>
+    <string name="lichess_perf_puzzle">パズル</string>
 </resources>

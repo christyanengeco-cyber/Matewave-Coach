@@ -765,4 +765,5 @@
     <string name="lichess_sign_in_button">Войти</string>
     <string name="lichess_sign_in_short">Имя и рейтинги Lichess прямо в приложении</string>
     <string name="licenses_note_lichess_logo">Используется только как ссылка на lichess.org и вход туда.</string>
+    <string name="lichess_perf_puzzle">Задачи</string>
 </resources>

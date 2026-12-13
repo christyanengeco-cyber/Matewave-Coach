@@ -163,7 +163,7 @@ internal fun perfName(key: String): String = when (key) {
     "rapid" -> stringResource(R.string.time_cat_rapid)
     "classical" -> stringResource(R.string.time_cat_classical)
     "correspondence" -> stringResource(R.string.lichess_perf_correspondence)
-    "puzzle" -> stringResource(R.string.puzzles_title)
+    "puzzle" -> stringResource(R.string.lichess_perf_puzzle)
     else -> key
 }
 

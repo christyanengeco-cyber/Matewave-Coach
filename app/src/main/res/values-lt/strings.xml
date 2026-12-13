@@ -759,4 +759,5 @@
     <string name="lichess_sign_in_button">Prisijungti</string>
     <string name="lichess_sign_in_short">Jūsų Lichess vardas ir reitingai programėlėje</string>
     <string name="licenses_note_lichess_logo">Naudojamas tik nuorodai į lichess.org ir prisijungimui ten.</string>
+    <string name="lichess_perf_puzzle">Galvosūkiai</string>
 </resources>

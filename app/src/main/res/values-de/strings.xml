@@ -757,4 +757,5 @@
     <string name="lichess_sign_in_button">Anmelden</string>
     <string name="lichess_sign_in_short">Dein Lichess-Name und deine Wertungen direkt in der App</string>
     <string name="licenses_note_lichess_logo">Nur als Hinweis auf lichess.org und die Anmeldung dort verwendet.</string>
+    <string name="lichess_perf_puzzle">Aufgaben</string>
 </resources>
