@@ -108,6 +108,7 @@ private fun AppNavHost() {
     val navController = rememberNavController()
     val viewModel: GameViewModel = viewModel()
     val studyViewModel: cc.skysparkle.matewave.viewmodel.OpeningStudyViewModel = viewModel()
+    val reviewViewModel: cc.skysparkle.matewave.viewmodel.ReviewViewModel = viewModel()
 
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -306,13 +307,18 @@ private fun AppNavHost() {
             GameScreen(
                 viewModel = viewModel,
                 onExit = { navController.popBackStack("menu", inclusive = false) },
-                onReview = { navController.navigate("review") }
+                onReview = {
+                    viewModel.reviewSource()?.let { source ->
+                        reviewViewModel.open(source)
+                        navController.navigate("review")
+                    }
+                }
             )
         }
 
         composable("review") {
             cc.skysparkle.matewave.ui.screens.ReviewScreen(
-                viewModel = viewModel,
+                viewModel = reviewViewModel,
                 onBack = { navController.popBackStack() }
             )
         }

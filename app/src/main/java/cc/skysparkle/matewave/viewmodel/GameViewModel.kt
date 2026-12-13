@@ -55,7 +55,6 @@ import cc.skysparkle.matewave.ui.components.isAcceptableIncomingImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlin.math.exp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -141,28 +140,6 @@ data class ChatEntry(
 enum class OpponentNotice { DRAW_DECLINED, REMATCH_DECLINED }
 
 /** An unfinished game against the AI that can be continued from the home screen. */
-/**
- * The whole game as Stockfish sees it, for the review screen. [whiteWin] holds White's winning
- * chance for each position (index 0 is the start), null where it is not known yet or the
- * position is still in the opening book; [bestMoves] the engine's move in each position.
- */
-data class GameReview(
-    val startBoard: Board,
-    val boards: List<Board>,
-    val moves: List<Move>,
-    val sans: List<String>,
-    val whiteWin: List<Double?>,
-    val bestMoves: List<String?>,
-    val marks: List<MoveMark?>,
-    val bookPlies: Int,
-    /** Share of the positions already scored, 0 to 1. */
-    val progress: Float,
-    val whiteAccuracy: Double?,
-    val blackAccuracy: Double?
-) {
-    val done: Boolean get() = progress >= 1f
-}
-
 data class ResumeInfo(
     val moveNumber: Int,
     val myTurn: Boolean,
@@ -1894,38 +1871,39 @@ class GameViewModel : ViewModel() {
     private val analysisSans = ArrayList<String>()
     private val positionScores = ArrayList<PositionScore?>()
 
-    /** Set while the review screen wants the game scored, even with move marks switched off. */
-    private var reviewWanted = false
-    private val _review = MutableStateFlow<GameReview?>(null)
-    val review: StateFlow<GameReview?> = _review
-
-    /** Opens the review of the game on the board and scores every position in the background. */
-    fun startReview() {
-        val state = _uiState.value
-        if (state.mode == GameMode.PUZZLE || state.moveSans.isEmpty()) return
-        reviewWanted = true
-        if (analysisStart !== state.startBoard || analysisSans != state.moveSans) {
-            // Show the moves at once; the scores fill in as Stockfish gets to them.
-            syncAnalysisLine(state)
-        }
-        val bookPlies = bookPliesOf(state.startBoard)
-        publishReview(state, bookPlies, state.moveMarks)
-        if (analysisJob?.isActive != true) analysisJob = viewModelScope.launch { runAnalysis() }
-    }
-
     private fun bookPliesOf(start: Board): Int = if (Notation.isStandardStart(start)) {
         cc.skysparkle.matewave.openings.OpeningBook.bookDepth(analysisSans)
     } else 0
 
     private fun analysisAllowed(): Boolean {
         val context = appContext ?: return false
-        return reviewWanted || AnalysisSettings.enabled(context)
+        return AnalysisSettings.enabled(context)
+    }
+
+    /**
+     * The game on the board for the review screen, with the scores Stockfish already found while
+     * it was played, so the review does not search those positions again.
+     */
+    fun reviewSource(): cc.skysparkle.matewave.analysis.ReviewSource? {
+        val state = _uiState.value
+        if (state.mode == GameMode.PUZZLE || state.moveSans.isEmpty()) return null
+        val sameLine = analysisStart === state.startBoard && analysisSans == state.moveSans
+        return cc.skysparkle.matewave.analysis.ReviewSource(
+            startBoard = state.startBoard,
+            sans = state.moveSans,
+            finalStatus = state.status,
+            timedOutSide = state.timedOutSide,
+            resignedSide = state.resignedSide,
+            flipped = state.mode != GameMode.LOCAL && state.myColor == PieceColor.BLACK,
+            knownScores = if (sameLine) positionScores.toList() else emptyList(),
+            key = "current:" + System.identityHashCode(state.startBoard) + ":" + state.moveSans.size
+        )
     }
 
     /** Marks the moves of the game in the background; a pass already running picks up new moves. */
     private fun scheduleAnalysis() {
         val context = appContext ?: return
-        if (_uiState.value.mode == GameMode.PUZZLE || !(reviewWanted || AnalysisSettings.enabled(context))) return
+        if (_uiState.value.mode == GameMode.PUZZLE || !AnalysisSettings.enabled(context)) return
         if (analysisJob?.isActive == true) return
         analysisJob = viewModelScope.launch { runAnalysis() }
     }
@@ -1959,11 +1937,6 @@ class GameViewModel : ViewModel() {
             state.moveSans.size >= analysisSans.size &&
             state.moveSans.subList(0, analysisSans.size) == analysisSans
         if (!sameGame) {
-            // Another game: the review of the last one is over.
-            if (analysisStart != null && analysisStart !== state.startBoard) {
-                reviewWanted = false
-                _review.value = null
-            }
             analysisStart = state.startBoard
             analysisBoards.clear(); analysisMoves.clear(); analysisSans.clear(); positionScores.clear()
             analysisBoards.add(state.startBoard)
@@ -2013,67 +1986,6 @@ class GameViewModel : ViewModel() {
         val current = _uiState.value
         if (current.startBoard !== analysisStart || current.moveSans.size < marks.size) return
         if (current.moveMarks != marks) _uiState.value = current.copy(moveMarks = marks)
-        if (reviewWanted) publishReview(current, bookPlies, marks)
-    }
-
-    /** Builds the review from what is scored so far. */
-    private fun publishReview(state: GameUiState, bookPlies: Int, marks: List<MoveMark?>) {
-        if (state.startBoard !== analysisStart) return
-        val count = analysisMoves.size
-        val whiteWin = ArrayList<Double?>(count + 1)
-        var needed = 0
-        var scored = 0
-        for (ply in 0..count) {
-            val board = analysisBoards[ply]
-            val score = positionScores[ply]
-            val ended = terminalWin(ply, state)
-            if (ply >= bookPlies) {
-                needed++
-                if (score != null || ended != null) scored++
-            }
-            whiteWin.add(
-                when {
-                    score != null -> if (board.sideToMove == PieceColor.WHITE) score.bestWin else 100.0 - score.bestWin
-                    // A finished game: the winning chance of the side that made the last move.
-                    ended != null -> if (board.sideToMove == PieceColor.WHITE) 100.0 - ended else ended
-                    // Book theory counts as level.
-                    ply < bookPlies -> 50.0
-                    else -> null
-                }
-            )
-        }
-        _review.value = GameReview(
-            startBoard = state.startBoard,
-            boards = analysisBoards.toList(),
-            moves = analysisMoves.toList(),
-            sans = analysisSans.toList(),
-            whiteWin = whiteWin,
-            bestMoves = positionScores.map { it?.bestMove },
-            marks = List(count) { marks.getOrNull(it) },
-            bookPlies = bookPlies,
-            progress = if (needed == 0) 1f else scored.toFloat() / needed,
-            whiteAccuracy = accuracyOf(PieceColor.WHITE, whiteWin, bookPlies),
-            blackAccuracy = accuracyOf(PieceColor.BLACK, whiteWin, bookPlies)
-        )
-    }
-
-    /**
-     * Average accuracy of one side's moves after the book, from the winning chance each move gave
-     * away, with the curve Lichess uses. Null until at least one such move is scored.
-     */
-    private fun accuracyOf(side: PieceColor, whiteWin: List<Double?>, bookPlies: Int): Double? {
-        var sum = 0.0
-        var n = 0
-        for (i in bookPlies until analysisMoves.size) {
-            val mover = analysisBoards[i].sideToMove
-            if (mover != side) continue
-            val before = whiteWin[i] ?: continue
-            val after = whiteWin[i + 1] ?: continue
-            val drop = if (mover == PieceColor.WHITE) before - after else after - before
-            sum += (103.1668 * exp(-0.04354 * drop.coerceAtLeast(0.0)) - 3.1669).coerceIn(0.0, 100.0)
-            n++
-        }
-        return if (n == 0) null else sum / n
     }
 
     // endregion

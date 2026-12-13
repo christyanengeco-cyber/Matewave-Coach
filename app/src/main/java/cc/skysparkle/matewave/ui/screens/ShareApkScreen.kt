@@ -61,7 +61,17 @@ fun ShareApkScreen(onBack: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
-        val server = ApkShareServer(apk, appName)
+        val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+        // The launcher icon as a PNG for the download page.
+        val icon = runCatching {
+            val drawable = context.packageManager.getApplicationIcon(context.packageName)
+            val bitmap = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            drawable.setBounds(0, 0, 192, 192)
+            drawable.draw(canvas)
+            java.io.ByteArrayOutputStream().also { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        }.getOrNull()
+        val server = ApkShareServer(apk, appName, version, icon)
         val ip = LocalNetwork.wifiIpv4()
         if (ip != null && apk.exists()) {
             val port = runCatching { server.start() }.getOrNull()

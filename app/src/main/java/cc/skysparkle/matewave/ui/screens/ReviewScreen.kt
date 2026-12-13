@@ -65,19 +65,16 @@ import cc.skysparkle.matewave.ui.theme.OnAccent
 import cc.skysparkle.matewave.ui.theme.PanelBorder
 import cc.skysparkle.matewave.ui.theme.Surface2
 import cc.skysparkle.matewave.ui.theme.ink
-import cc.skysparkle.matewave.viewmodel.GameMode
-import cc.skysparkle.matewave.viewmodel.GameReview
-import cc.skysparkle.matewave.viewmodel.GameViewModel
+import cc.skysparkle.matewave.analysis.GameReview
+import cc.skysparkle.matewave.viewmodel.ReviewViewModel
 
 /**
  * The finished game move by move: Stockfish's mark for every move, the better move where one
  * was missed, how the advantage swung and how accurately each side played.
  */
 @Composable
-fun ReviewScreen(viewModel: GameViewModel, onBack: () -> Unit) {
+fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit) {
     val review by viewModel.review.collectAsState()
-    val state by viewModel.uiState.collectAsState()
-    LaunchedEffect(Unit) { viewModel.startReview() }
 
     val r = review
     val count = r?.moves?.size ?: 0
@@ -86,7 +83,7 @@ fun ReviewScreen(viewModel: GameViewModel, onBack: () -> Unit) {
     LaunchedEffect(count) { if (ply < 0 || ply > count) ply = count }
     val shown = ply.coerceIn(0, count)
 
-    val flipped = state.mode != GameMode.LOCAL && state.myColor == PieceColor.BLACK
+    val flipped = r?.flipped ?: false
 
     BoardScaffold(
         title = stringResource(R.string.review_title),
@@ -174,9 +171,12 @@ private fun AccuracyRow(r: GameReview?, flipped: Boolean) {
             ) {
                 val text = if (white) OnAccent else ink
                 Text(
-                    stringResource(if (white) R.string.color_white else R.string.color_black),
+                    (if (white) r?.whiteName else r?.blackName)
+                        ?: stringResource(if (white) R.string.color_white else R.string.color_black),
                     color = text.copy(alpha = 0.65f),
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     accuracy?.let { "%.1f".format(it) } ?: "—",
