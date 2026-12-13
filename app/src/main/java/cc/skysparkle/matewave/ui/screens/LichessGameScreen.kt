@@ -132,7 +132,7 @@ fun LichessGameScreen(
                     kingBadges = remember(s.board, s.status, s.winner) {
                         val st = s.gameStatus
                         // An aborted game has no result to show on the kings.
-                        if (s.status == "aborted" || s.status == "noStart") return@remember emptyList()
+                        if (s.status == "aborted" || s.status == "noStart") return@remember emptyList<cc.skysparkle.matewave.ui.components.SquareBadge>()
                         resultBadges(
                             s.board, st,
                             timedOutSide = if (st == cc.skysparkle.matewave.engine.GameStatus.TIMEOUT) s.loserSide else null,
