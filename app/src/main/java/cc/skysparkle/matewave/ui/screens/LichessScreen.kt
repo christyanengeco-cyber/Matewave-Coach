@@ -105,7 +105,7 @@ fun LichessScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
         return
     }
 
-    LaunchedEffect(username) { LichessAccount.refresh(context) }
+    LaunchedEffect(username) { LichessAccount.refreshIfStale(context) }
     val user by LichessAccount.user.collectAsState()
     val challenges by LichessAccount.challenges.collectAsState()
     val ongoing by LichessAccount.ongoing.collectAsState()
@@ -134,13 +134,13 @@ fun LichessScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
         LichessAccount.expectGame()
         waitingFor = null
         job = scope.launch {
-            val ok = runCatching {
+            val error = runCatching {
                 LichessClient.seek(context, option.minutes, option.increment, seekRated, option.days).collect { }
-            }.isSuccess
+            }.exceptionOrNull()
             if (isActive) {
                 // A correspondence seek stays listed on Lichess until someone joins.
-                if (!ok) {
-                    notice = context.getString(R.string.lichess_action_failed)
+                if (error != null) {
+                    notice = lichessErrorText(context, error)
                 } else if (option.days != null) {
                     notice = context.getString(R.string.lichess_seek_posted)
                 }
@@ -153,17 +153,17 @@ fun LichessScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
         LichessAccount.expectGame()
         if (setup.days != null) {
             scope.launch {
-                val ok = runCatching { LichessClient.challenge(context, name, setup) }.isSuccess
-                notice = context.getString(if (ok) R.string.lichess_challenge_sent else R.string.lichess_action_failed)
+                val error = runCatching { LichessClient.challenge(context, name, setup) }.exceptionOrNull()
+                notice = if (error == null) context.getString(R.string.lichess_challenge_sent) else lichessErrorText(context, error)
             }
             return
         }
         // A real-time challenge lives as long as this stream stays open.
         waitingFor = name
         job = scope.launch {
-            val ok = runCatching { LichessClient.challengeStream(context, name, setup).collect { } }.isSuccess
+            val error = runCatching { LichessClient.challengeStream(context, name, setup).collect { } }.exceptionOrNull()
             if (isActive) {
-                if (!ok) notice = context.getString(R.string.lichess_action_failed)
+                if (error != null) notice = lichessErrorText(context, error)
                 job = null
                 waitingFor = null
             }
@@ -226,12 +226,12 @@ fun LichessScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
                         onAccept = {
                             LichessAccount.expectGame()
                             scope.launch {
-                                val ok = runCatching { LichessClient.acceptChallenge(context, c.id) }.isSuccess
+                                val error = runCatching { LichessClient.acceptChallenge(context, c.id) }.exceptionOrNull()
                                 // The challenge's id becomes the game's id.
-                                if (ok) {
+                                if (error == null) {
                                     onOpenGame(c.id)
                                 } else {
-                                    notice = context.getString(R.string.lichess_action_failed)
+                                    notice = lichessErrorText(context, error)
                                 }
                             }
                         },
@@ -301,6 +301,13 @@ fun LichessScreen(onBack: () -> Unit, onOpenGame: (String) -> Unit) {
             }
         )
     }
+}
+
+/** What went wrong, in words: too many requests, Lichess's own reason, or no connection. */
+internal fun lichessErrorText(context: android.content.Context, error: Throwable): String = when {
+    error is cc.skysparkle.matewave.lichess.LichessError && error.code == 429 -> context.getString(R.string.lichess_too_often)
+    error is cc.skysparkle.matewave.lichess.LichessError && error.message?.startsWith("HTTP ") == false -> "Lichess: ${error.message}"
+    else -> context.getString(R.string.lichess_action_failed)
 }
 
 @Composable

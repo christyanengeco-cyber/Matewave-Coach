@@ -760,4 +760,5 @@
     <string name="licenses_note_lichess_logo">Naudojamas tik nuorodai į lichess.org ir prisijungimui ten.</string>
     <string name="lichess_perf_puzzle">Galvosūkiai</string>
     <string name="puzzle_level_button">Uždavinys pagal jūsų lygį</string>
+    <string name="lichess_too_often">Per daug užklausų į Lichess. Palaukite minutę ir bandykite dar kartą.</string>
 </resources>

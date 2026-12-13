@@ -757,4 +757,5 @@
     <string name="licenses_note_lichess_logo">仅用于指向 lichess.org 及在那里登录。</string>
     <string name="lichess_perf_puzzle">谜题</string>
     <string name="puzzle_level_button">适合你水平的谜题</string>
+    <string name="lichess_too_often">对 Lichess 的请求过多，请等一分钟再试。</string>
 </resources>

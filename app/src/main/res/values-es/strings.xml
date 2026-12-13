@@ -760,4 +760,5 @@
     <string name="licenses_note_lichess_logo">Se usa solo para referirse a lichess.org y al inicio de sesión allí.</string>
     <string name="lichess_perf_puzzle">Problemas</string>
     <string name="puzzle_level_button">Problema para tu nivel</string>
+    <string name="lichess_too_often">Demasiadas solicitudes a Lichess. Espera un minuto e inténtalo de nuevo.</string>
 </resources>

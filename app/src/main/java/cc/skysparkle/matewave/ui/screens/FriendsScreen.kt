@@ -73,7 +73,7 @@ fun FriendsScreen(
     val lichessName by cc.skysparkle.matewave.lichess.LichessAccount.username.collectAsState()
     val lichessFriends by cc.skysparkle.matewave.lichess.LichessAccount.friends.collectAsState()
     androidx.compose.runtime.LaunchedEffect(lichessName) {
-        if (lichessName != null) runCatching { cc.skysparkle.matewave.lichess.LichessAccount.refreshFriends(context) }
+        if (lichessName != null) runCatching { cc.skysparkle.matewave.lichess.LichessAccount.refreshFriendsIfStale(context) }
     }
     var onlineOnly by remember { mutableStateOf(false) }
     var version by remember { mutableStateOf(0) }

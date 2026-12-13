@@ -132,6 +132,11 @@ object LichessAccount {
     }
 
     /** Profile, friends, games going on, puzzles and the game history, all at once. */
+    /** Refreshes unless that was done in the last [maxAgeMs]; for screens that open often. */
+    fun refreshIfStale(context: Context, maxAgeMs: Long = 60_000L) {
+        if (System.currentTimeMillis() - lastRefresh > maxAgeMs) refresh(context)
+    }
+
     fun refresh(context: Context) {
         if (refreshJob?.isActive == true) return
         lastRefresh = System.currentTimeMillis()
@@ -188,7 +193,16 @@ object LichessAccount {
         _friends.value = _friends.value.filterNot { it.user.username.equals(name, ignoreCase = true) }
     }
 
+    @Volatile private var lastFriendsRefresh = 0L
+
+    /** For the friends screen: who is online, at most once a minute. */
+    suspend fun refreshFriendsIfStale(context: Context) {
+        if (System.currentTimeMillis() - lastFriendsRefresh < 60_000L) return
+        refreshFriends(context)
+    }
+
     suspend fun refreshFriends(context: Context) {
+        lastFriendsRefresh = System.currentTimeMillis()
         val following = LichessClient.following(context)
         val statuses = LichessClient.statuses(context, following.map { it.id }).associateBy { it.id.lowercase() }
         _friends.value = following.map { u ->
@@ -292,15 +306,11 @@ object LichessAccount {
                 scope.launch { runCatching { _ongoing.value = LichessClient.playing(context) } }
             }
             "gameFinish" -> {
+                // Ratings, games going on, the history and the rating chart, in one refresh.
                 scope.launch {
                     delay(1_500)
-                    runCatching { _ongoing.value = LichessClient.playing(context) }
-                    runCatching {
-                        val u = LichessClient.account(context)
-                        _user.value = u
-                        rememberProfile(context, u)
-                    }
-                    LichessAuth.username(context)?.let { runCatching { syncGames(context, it) } }
+                    refreshJob?.join()
+                    refresh(context)
                 }
             }
         }

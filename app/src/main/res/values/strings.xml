@@ -777,4 +777,5 @@
     <string name="licenses_note_lichess_logo">Used only to point to lichess.org and signing in there.</string>
     <string name="lichess_perf_puzzle">Puzzles</string>
     <string name="puzzle_level_button">Puzzle for your level</string>
+    <string name="lichess_too_often">Too many requests to Lichess. Wait a minute and try again.</string>
 </resources>

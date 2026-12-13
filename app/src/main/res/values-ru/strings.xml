@@ -766,4 +766,5 @@
     <string name="licenses_note_lichess_logo">Используется только как ссылка на lichess.org и вход туда.</string>
     <string name="lichess_perf_puzzle">Задачи</string>
     <string name="puzzle_level_button">Задача под ваш уровень</string>
+    <string name="lichess_too_often">Слишком много запросов к Lichess. Подождите минуту и попробуйте снова.</string>
 </resources>

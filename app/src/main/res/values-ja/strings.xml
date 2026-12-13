@@ -757,4 +757,5 @@
     <string name="licenses_note_lichess_logo">lichess.org とそのログインを示すためだけに使用しています。</string>
     <string name="lichess_perf_puzzle">パズル</string>
     <string name="puzzle_level_button">レベルに合ったパズル</string>
+    <string name="lichess_too_often">Lichessへのリクエストが多すぎます。1分ほど待ってからもう一度お試しください。</string>
 </resources>

@@ -12,7 +12,6 @@ import cc.skysparkle.matewave.engine.GameStatus
 import cc.skysparkle.matewave.engine.Move
 import cc.skysparkle.matewave.engine.PieceColor
 import cc.skysparkle.matewave.engine.PieceType
-import cc.skysparkle.matewave.lichess.LichessAccount
 import cc.skysparkle.matewave.lichess.LichessAuth
 import cc.skysparkle.matewave.lichess.LichessClient
 import cc.skysparkle.matewave.lichess.LichessMoves
@@ -314,11 +313,8 @@ class LichessGameViewModel(app: Application) : AndroidViewModel(app) {
         finishedHandled = true
         val s = _state.value
         if (s.gameStatus == GameStatus.CHECKMATE) Haptics.alert()
-        // The finished game, new ratings and the history come in from Lichess.
-        LichessAccount.launch {
-            delay(2_000)
-            LichessAccount.refresh(context)
-        }
+        // The new ratings and the history come in with the account's "gameFinish" event: one
+        // refresh, not two at once (Lichess refuses parallel game exports).
     }
 
     // region Moves

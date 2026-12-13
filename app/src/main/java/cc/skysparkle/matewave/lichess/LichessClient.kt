@@ -115,8 +115,14 @@ object LichessClient {
      * the stream, or with an exception when the connection drops; the caller reconnects.
      * A POST with [form] keeps a seek alive for as long as the stream is read.
      */
-    fun stream(context: Context, path: String, form: Map<String, String>? = null): Flow<JSONObject> = flow {
-        val conn = open(context, path, if (form != null) "POST" else "GET", "application/x-ndjson", 60_000)
+    fun stream(
+        context: Context,
+        path: String,
+        form: Map<String, String>? = null,
+        /** 0 waits as long as it takes: a seek's stream stays silent until someone joins. */
+        readTimeoutMs: Int = 60_000
+    ): Flow<JSONObject> = flow {
+        val conn = open(context, path, if (form != null) "POST" else "GET", "application/x-ndjson", readTimeoutMs)
         // A blocked read only ends when the connection is closed, so close it on cancel.
         val handle = currentCoroutineContext()[Job]?.invokeOnCompletion { conn.disconnect() }
         try {
@@ -190,7 +196,7 @@ object LichessClient {
      * when the challenge is accepted or declined. Cancelling the collection withdraws it.
      */
     fun challengeStream(context: Context, username: String, setup: ChallengeSetup): Flow<JSONObject> =
-        stream(context, "/api/challenge/${enc(username)}", challengeForm(setup) + ("keepAliveStream" to "true"))
+        stream(context, "/api/challenge/${enc(username)}", challengeForm(setup) + ("keepAliveStream" to "true"), readTimeoutMs = 0)
 
     private fun challengeForm(setup: ChallengeSetup): Map<String, String> {
         val form = HashMap<String, String>()
@@ -231,7 +237,8 @@ object LichessClient {
             form["time"] = minutes.toString()
             form["increment"] = increment.toString()
         }
-        return stream(context, "/api/board/seek", form)
+        // Lichess sends nothing on a seek until it ends, so no read timeout: cancelling closes it.
+        return stream(context, "/api/board/seek", form, readTimeoutMs = 0)
     }
 
     fun events(context: Context): Flow<JSONObject> = stream(context, "/api/stream/event")
