@@ -72,7 +72,7 @@ fun PuzzlePathsScreen(
     onOpenLevel: (PuzzlePath, Int) -> Boolean
 ) {
     val context = LocalContext.current
-    val elo = remember { ProfileStore.get().elo }
+    val elo = remember { cc.skysparkle.matewave.lichess.LichessTraining.puzzleRating() }
     var selectedKey by rememberSaveable {
         mutableStateOf(
             when {

@@ -18,6 +18,7 @@ import cc.skysparkle.matewave.data.GameSaveStore
 import cc.skysparkle.matewave.data.LocalGameStore
 import cc.skysparkle.matewave.data.SavedLocalGame
 import cc.skysparkle.matewave.data.Profile
+import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.data.ProfileStore
 import cc.skysparkle.matewave.data.SavedGame
 import cc.skysparkle.matewave.engine.Board
@@ -175,6 +176,90 @@ class GameViewModel : ViewModel() {
             }
         }
         scheduleAnalysis()
+        // Every finished game goes into "My games".
+        viewModelScope.launch {
+            var lastStatus = _uiState.value.status
+            _uiState.collect { state ->
+                val ended = lastStatus == GameStatus.ONGOING && state.status != GameStatus.ONGOING
+                lastStatus = state.status
+                if (ended) recordHistory(state)
+            }
+        }
+    }
+
+    private fun recordHistory(state: GameUiState) {
+        val context = appContext ?: return
+        if (state.mode == GameMode.PUZZLE || state.moveSans.isEmpty()) return
+        val board = state.board
+        val whiteWon: Boolean? = when (state.status) {
+            GameStatus.CHECKMATE -> board.sideToMove == PieceColor.BLACK
+            GameStatus.RESIGNATION -> state.resignedSide?.let { it == PieceColor.BLACK }
+            GameStatus.TIMEOUT -> state.timedOutSide?.let { it == PieceColor.BLACK }
+            else -> null
+        }
+        val decisive = state.status in setOf(GameStatus.CHECKMATE, GameStatus.RESIGNATION, GameStatus.TIMEOUT)
+        val result = if (decisive && whiteWon != null) (if (whiteWon) "1-0" else "0-1") else "1/2-1/2"
+        val ending = when (state.status) {
+            GameStatus.CHECKMATE -> "mate"
+            GameStatus.RESIGNATION -> "resign"
+            GameStatus.TIMEOUT -> "outoftime"
+            GameStatus.STALEMATE -> "stalemate"
+            GameStatus.DRAW_REPETITION -> "repetition"
+            GameStatus.DRAW_50_MOVES -> "fifty"
+            GameStatus.DRAW_MATERIAL -> "material"
+            else -> "draw"
+        }
+        val profile = ProfileStore.get()
+        val opponent = when (state.mode) {
+            GameMode.VS_AI -> context.getString(
+                R.string.game_ai_name,
+                context.getString(cc.skysparkle.matewave.ui.screens.difficultyName(state.aiDifficulty))
+            )
+            GameMode.LOCAL -> null
+            else -> state.opponentProfile?.name ?: context.getString(R.string.game_opponent)
+        }
+        val opponentRating = when (state.mode) {
+            GameMode.VS_AI -> ProfileStore.aiNominalElo(state.aiDifficulty)
+            GameMode.LOCAL -> null
+            else -> state.opponentProfile?.elo
+        }
+        val local = state.mode == GameMode.LOCAL
+        val meWhite = state.myColor == PieceColor.WHITE
+        val whiteName = if (local) context.getString(R.string.color_white) else if (meWhite) profile.name else opponent ?: "?"
+        val blackName = if (local) context.getString(R.string.color_black) else if (meWhite) opponent ?: "?" else profile.name
+        val start = state.startBoard
+        val entry = cc.skysparkle.matewave.data.HistoryEntry(
+            id = "local:" + System.currentTimeMillis(),
+            source = when (state.mode) {
+                GameMode.VS_AI -> cc.skysparkle.matewave.data.GameSource.AI
+                GameMode.LOCAL -> cc.skysparkle.matewave.data.GameSource.LOCAL
+                else -> cc.skysparkle.matewave.data.GameSource.NEARBY
+            },
+            playedAt = System.currentTimeMillis(),
+            whiteName = whiteName,
+            blackName = blackName,
+            whiteRating = if (local) null else if (meWhite) profile.elo else opponentRating,
+            blackRating = if (local) null else if (meWhite) opponentRating else profile.elo,
+            result = result,
+            ending = ending,
+            myColor = if (local) null else if (meWhite) "white" else "black",
+            sans = state.moveSans,
+            initialFen = if (Notation.isStandardStart(start)) null else start.toFen(),
+            opening = cc.skysparkle.matewave.openings.OpeningBook.openingName(state.moveSans)?.name,
+            speed = lastTimeLabel()
+        )
+        viewModelScope.launch(Dispatchers.IO) { cc.skysparkle.matewave.data.GameHistory.add(context, entry) }
+    }
+
+    /** The time control of the game that just ended, e.g. "5+3". */
+    private fun lastTimeLabel(): String? {
+        val tc = when (_uiState.value.mode) {
+            GameMode.LOCAL -> lastLocalTime
+            GameMode.VS_AI -> lastVsAiSettings?.third
+            else -> lastNetworkTimeControl
+        } ?: return null
+        if (tc.initialSeconds == Int.MAX_VALUE) return null
+        return "${tc.initialSeconds / 60}+${tc.incrementSeconds}"
     }
 
     private val _uiState = MutableStateFlow(GameUiState())
@@ -794,6 +879,8 @@ class GameViewModel : ViewModel() {
         cancelAi()
         disposeClock()
         val board = runCatching { Board.fromFen(puzzle.fen) }.getOrNull() ?: return
+        // A new attempt, even of the same puzzle, gets its own result.
+        reportedPuzzle = null
         resetHistory(board)
         _clockState.value = null
         _uiState.value = GameUiState(
@@ -820,6 +907,7 @@ class GameViewModel : ViewModel() {
         val matches = (expected != null && (playedUci == expected || playedUci.dropLast(1) == expected)) ||
             (isLastMove && statusAfter == GameStatus.CHECKMATE)
         if (!matches) {
+            reportPuzzle(puzzle, win = false)
             _uiState.value = state.copy(puzzleFailedAttempt = true, puzzleAutoMoving = true)
             val puzzleId = puzzle.id
             val index = state.puzzleMoveIndex
@@ -844,6 +932,7 @@ class GameViewModel : ViewModel() {
         }
         val nextIndex = state.puzzleMoveIndex + 1
         if (nextIndex >= puzzle.solutionUci.size) {
+            reportPuzzle(puzzle, win = true)
             Stats.markPuzzleSolved(puzzle.id)
             val path = state.puzzlePath
             val context = appContext
@@ -899,12 +988,26 @@ class GameViewModel : ViewModel() {
         val puzzle = state.puzzle ?: return
         val expected = puzzle.solutionUci.getOrNull(state.puzzleMoveIndex) ?: return
         val from = runCatching { Move.fromUci(expected).from }.getOrNull() ?: return
+        // A hint counts as not solved, as on Lichess.
+        reportPuzzle(puzzle, win = false)
         _uiState.value = state.copy(puzzleHintFrom = from)
+    }
+
+    /** The puzzle whose result went to Lichess already; one result per attempt. */
+    private var reportedPuzzle: Puzzle? = null
+
+    private fun reportPuzzle(puzzle: Puzzle, win: Boolean) {
+        if (reportedPuzzle === puzzle) return
+        reportedPuzzle = puzzle
+        val id = puzzle.lichessId ?: return
+        val context = appContext ?: return
+        cc.skysparkle.matewave.lichess.LichessPuzzleSync.record(context, id, win)
     }
 
     fun revealPuzzleSolution() {
         val state = _uiState.value
         if (state.mode != GameMode.PUZZLE) return
+        state.puzzle?.let { if (!state.puzzleSolved) reportPuzzle(it, win = false) }
         _uiState.value = state.copy(puzzleSolutionRevealed = true)
     }
 

@@ -91,6 +91,8 @@ fun MainMenuScreen(
     onAccountClick: () -> Unit,
     onFriendsClick: () -> Unit,
     onWatchLive: () -> Unit,
+    onLichessClick: () -> Unit = {},
+    onHistoryClick: () -> Unit = {},
     onOpenBroadcast: (cc.skysparkle.matewave.lichess.BroadcastSummary) -> Unit
 ) {
     val context = LocalContext.current
@@ -205,6 +207,38 @@ fun MainMenuScreen(
                         highlighted = false,
                         modifier = Modifier.weight(1f),
                         onClick = onPuzzlesClick
+                    )
+                }
+
+                // Lichess (sign in, play online, sync) and every finished game.
+                val lichessName by cc.skysparkle.matewave.lichess.LichessAccount.username.collectAsState()
+                val lichessUser by cc.skysparkle.matewave.lichess.LichessAccount.user.collectAsState()
+                val challenges by cc.skysparkle.matewave.lichess.LichessAccount.challenges.collectAsState()
+                val ongoingLichess by cc.skysparkle.matewave.lichess.LichessAccount.ongoing.collectAsState()
+                val history by cc.skysparkle.matewave.data.GameHistory.entries.collectAsState()
+                val waiting = challenges.count { it.incoming } + ongoingLichess.count { it.isMyTurn }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LearnCard(
+                        iconRes = R.drawable.ic_online,
+                        title = "Lichess",
+                        subtitle = when {
+                            lichessName == null -> stringResource(R.string.home_lichess_sign_in)
+                            waiting > 0 -> stringResource(R.string.home_lichess_waiting, waiting)
+                            else -> lichessName + (lichessUser?.let { u ->
+                                listOf("rapid", "blitz", "classical").firstNotNullOfOrNull { u.rating(it) }?.let { " · ${it.rating}" }
+                            } ?: "")
+                        },
+                        highlighted = waiting > 0,
+                        modifier = Modifier.weight(1f),
+                        onClick = onLichessClick
+                    )
+                    LearnCard(
+                        iconRes = R.drawable.ic_history,
+                        title = stringResource(R.string.history_title),
+                        subtitle = stringResource(R.string.home_history_count, history.size),
+                        highlighted = false,
+                        modifier = Modifier.weight(1f),
+                        onClick = onHistoryClick
                     )
                 }
 
