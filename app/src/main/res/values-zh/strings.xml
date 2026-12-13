@@ -782,4 +782,5 @@
     <string name="lichess_intro_sync">你的 Lichess 对局显示在“我的对局”中，并可复盘</string>
     <string name="lichess_intro_puzzles">谜题计入你的 Lichess 谜题等级分</string>
     <string name="lichess_intro_friends">查看哪些好友在线</string>
+    <string name="lichess_challenge_declined">%1$s 拒绝了你的挑战</string>
 </resources>

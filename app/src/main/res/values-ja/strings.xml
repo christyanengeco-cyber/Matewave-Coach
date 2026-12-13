@@ -782,4 +782,5 @@
     <string name="lichess_intro_sync">Lichessの対局を履歴で振り返り</string>
     <string name="lichess_intro_puzzles">パズルの結果がLichessのレーティングに反映</string>
     <string name="lichess_intro_friends">オンラインの友達がわかる</string>
+    <string name="lichess_challenge_declined">%1$sが挑戦を辞退しました</string>
 </resources>

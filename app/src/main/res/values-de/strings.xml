@@ -783,4 +783,5 @@
     <string name="lichess_intro_sync">Deine Lichess-Partien in Meine Partien, mit Analyse</string>
     <string name="lichess_intro_puzzles">Aufgaben zählen für deine Lichess-Aufgabenwertung</string>
     <string name="lichess_intro_friends">Sieh, wer von deinen Freunden online ist</string>
+    <string name="lichess_challenge_declined">%1$s hat deine Herausforderung abgelehnt</string>
 </resources>

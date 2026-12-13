@@ -785,4 +785,5 @@
     <string name="lichess_intro_sync">Jūsų Lichess partijos skiltyje „Mano partijos“, su apžvalga</string>
     <string name="lichess_intro_puzzles">Galvosūkiai įskaičiuojami į Lichess reitingą</string>
     <string name="lichess_intro_friends">Matykite, kurie draugai prisijungę</string>
+    <string name="lichess_challenge_declined">%1$s atmetė jūsų iššūkį</string>
 </resources>

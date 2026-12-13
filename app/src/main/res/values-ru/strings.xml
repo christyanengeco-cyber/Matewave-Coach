@@ -791,4 +791,5 @@
     <string name="lichess_intro_sync">Ваши партии с Lichess в «Моих партиях», с разбором</string>
     <string name="lichess_intro_puzzles">Задачи идут в ваш рейтинг задач на Lichess</string>
     <string name="lichess_intro_friends">Видно, кто из друзей сейчас онлайн</string>
+    <string name="lichess_challenge_declined">%1$s отклонил(а) ваш вызов</string>
 </resources>

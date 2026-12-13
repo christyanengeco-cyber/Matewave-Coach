@@ -785,4 +785,5 @@
     <string name="lichess_intro_sync">Tus partidas de Lichess en Mis partidas, con revisión</string>
     <string name="lichess_intro_puzzles">Los problemas cuentan para tu puntuación de Lichess</string>
     <string name="lichess_intro_friends">Mira cuáles de tus amigos están en línea</string>
+    <string name="lichess_challenge_declined">%1$s rechazó tu desafío</string>
 </resources>

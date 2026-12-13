@@ -124,6 +124,7 @@ class LichessGameViewModel(app: Application) : AndroidViewModel(app) {
         _clock.value = null
         serverMoves = ""
         finishedHandled = false
+        firstState = true
         streamJob = viewModelScope.launch {
             var backoff = 1_000L
             while (isActive) {
@@ -137,6 +138,12 @@ class LichessGameViewModel(app: Application) : AndroidViewModel(app) {
                     if (!_state.value.ongoing) break
                 } catch (e: LichessUnauthorized) {
                     break
+                } catch (e: cc.skysparkle.matewave.lichess.LichessError) {
+                    // No such game, or not one of the player's: nothing to wait for.
+                    if (e.code in 400..499) {
+                        _state.value = _state.value.copy(loading = false, status = "aborted")
+                        break
+                    }
                 } catch (e: Exception) {
                     if (!_state.value.ongoing && !_state.value.loading) break
                 }
@@ -238,7 +245,10 @@ class LichessGameViewModel(app: Application) : AndroidViewModel(app) {
             legalTargets = if (newMove) emptyList() else s.legalTargets,
             error = null
         )
-        if (newMove && before > 0) {
+        val wasFirst = firstState
+        firstState = false
+        // The position the game was opened in makes no sound; every move after it does.
+        if (newMove && !wasFirst) {
             val last = replay.moves.last()
             val prevBoard = replay.boards[replay.boards.size - 2]
             val capture = prevBoard.pieceAt(last.to) != null || last.isEnPassant
@@ -295,6 +305,9 @@ class LichessGameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private var finishedHandled = false
+
+    /** The first state of a game opened (or reopened) here. */
+    private var firstState = true
 
     private fun onFinished() {
         if (finishedHandled) return
@@ -364,6 +377,14 @@ class LichessGameViewModel(app: Application) : AndroidViewModel(app) {
         } ?: return
         val capture = s.board.pieceAt(legal.to) != null || legal.isEnPassant
         val san = cc.skysparkle.matewave.engine.Notation.toSan(s.board, legal)
+        // The player's clock stops now; the opponent's starts from here until the server answers.
+        if (runningSide() == s.myColor) {
+            val used = System.currentTimeMillis() - clockAt
+            val inc = s.clockIncrementMs ?: 0L
+            if (s.myColor == PieceColor.WHITE) whiteMs = (whiteMs - used).coerceAtLeast(0) + inc
+            else blackMs = (blackMs - used).coerceAtLeast(0) + inc
+        }
+        clockAt = System.currentTimeMillis()
         val after = ChessEngine.applyMove(s.board, legal)
         if (capture) SoundManager.playCapture() else SoundManager.playMove()
         if (capture) Haptics.capture() else Haptics.move()

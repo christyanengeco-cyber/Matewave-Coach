@@ -73,6 +73,7 @@ import cc.skysparkle.matewave.ui.theme.PanelBorder
 import cc.skysparkle.matewave.ui.theme.Surface2
 import cc.skysparkle.matewave.ui.theme.ink
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** A clock choice for a challenge or a seek. */
@@ -128,6 +129,11 @@ fun LichessScreen(
         var confirmSignOut by remember { mutableStateOf(false) }
         var notice by remember { mutableStateOf<String?>(null) }
         DisposableEffect(Unit) { onDispose { seekJob?.cancel() } }
+        LaunchedEffect(Unit) {
+            LichessAccount.declined.collect { name ->
+                notice = context.getString(R.string.lichess_challenge_declined, name)
+            }
+        }
 
         ProfileCard(username ?: "", user, syncing) { LichessAccount.refresh(context) }
 
@@ -281,9 +287,12 @@ fun LichessScreen(
                         waitingForPlayer = true
                         seekJob = scope.launch {
                             val ok = runCatching { LichessClient.challengeStream(context, name, setup).collect { } }.isSuccess
-                            if (!ok) notice = context.getString(R.string.lichess_action_failed)
-                            seekJob = null
-                            waitingForPlayer = false
+                            // Cancelled by the player: no error to show.
+                            if (!ok && isActive) notice = context.getString(R.string.lichess_action_failed)
+                            if (isActive) {
+                                seekJob = null
+                                waitingForPlayer = false
+                            }
                         }
                     }
                 }
@@ -296,12 +305,15 @@ fun LichessScreen(
                 waitingForPlayer = false
                 LichessAccount.expectGame()
                 seekJob = scope.launch {
-                    runCatching {
+                    val ok = runCatching {
                         LichessClient.seek(context, option.minutes, option.increment, rated, option.days).collect { }
+                    }.isSuccess
+                    if (isActive) {
+                        // A correspondence seek stays open on the server; it is listed there until joined.
+                        if (!ok) notice = context.getString(R.string.lichess_action_failed)
+                        else if (option.days != null) notice = context.getString(R.string.lichess_seek_posted)
+                        seekJob = null
                     }
-                    // A correspondence seek stays open on the server; it is listed there until joined.
-                    if (option.days != null) notice = context.getString(R.string.lichess_seek_posted)
-                    seekJob = null
                 }
             }
         }
