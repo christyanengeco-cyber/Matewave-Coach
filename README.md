@@ -24,16 +24,6 @@
 </p>
 
 <p align="center">
-  <img src="assets/promo/1000-downloads-lichess.jpg" width="420" alt="Matewave: 1,000 downloads and full Lichess integration">
-</p>
-
-<p align="center">
-  <b>Multiplayer and Lichess are now available in Matewave!</b><br>
-  <sub>We're actively looking for sponsors to help Matewave grow into a real alternative to Lichess.<br>
-  Interested? Write to <a href="mailto:cuken107@proton.me">cuken107@proton.me</a>.</sub>
-</p>
-
-<p align="center">
   <img src="assets/screenshots/1-play-learn-solve-left.png" width="160" alt="Play, learn, solve"><img src="assets/screenshots/2-play-learn-solve-right.png" width="160" alt="Home screen">
   <img src="assets/screenshots/3-play-ai-or-a-friend.png" width="160" alt="Play AI or a friend">
   <img src="assets/screenshots/4-puzzles.png" width="160" alt="Puzzles for your rating">
