@@ -84,7 +84,9 @@ data class CoachMove(
     /** The engine's best answer to this move, from the opponent's side. */
     val replySan: String? = null,
     /** True when the opponent could capture the piece that just moved. */
-    val canBeCaptured: Boolean = false
+    val canBeCaptured: Boolean = false,
+    /** Concrete differences against the engine's move: "hanging: knight e5 vs none; ...". */
+    val whyFacts: String? = null
 ) {
     /** "12. Nf6" for White, "12... Nf6" for Black. */
     val label: String
@@ -144,7 +146,7 @@ data class CoachDossier(
                 blackAccuracy?.let { add("Black " + pct(it) + "%") }
             }
             if (acc.isNotEmpty()) append("Accuracy: ").append(acc.joinToString(", ")).append('\n')
-            append("Facts from Stockfish (loss = winning chance the mover gave up; best = engine's move; reply = engine's answer to the move; can-be-taken = the opponent can capture the piece that moved):\n")
+            append("Facts from Stockfish (loss = winning chance the mover gave up; best = engine's move; reply = engine's answer to the move; can-be-taken = the opponent can capture the piece that moved; why = differences from the engine's move, played vs engine):\n")
         }
         val full = header + moves.joinToString("\n") { it.compactLine() }
         if (full.length <= maxChars) return full to moves
@@ -209,6 +211,7 @@ private fun CoachMove.compactLine(): String = buildString {
     bestSan?.let { append(" best=").append(it) }
     replySan?.let { append(" reply=").append(it) }
     if (canBeCaptured) append(" can-be-taken")
+    whyFacts?.takeIf { it.isNotBlank() }?.let { append(" why=\"").append(it.take(220)).append('"') }
     if (theme != CoachTheme.POSITIONAL && theme != CoachTheme.OPENING) append(" theme=").append(theme.name.lowercase())
     if (mark in CoachMove.BAD_MARKS || mark == MoveMark.BRILLIANT) append(" piece=").append(piece)
     cause?.let { append(" cause=").append(it.name.lowercase()) }

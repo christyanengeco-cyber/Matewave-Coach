@@ -87,6 +87,13 @@ object CoachDossierBuilder {
         }
         val canBeCaptured = after.pieceAt(move.to) != null &&
             ChessEngine.legalMoves(after).any { it.to == move.to }
+        // Why the engine preferred its move: plain facts of the two resulting positions.
+        val whyFacts = if (bestMove != null && bestMove.toUci() != move.toUci()) {
+            runCatching {
+                PositionFacts.of(after, mover)
+                    .explainAgainst(PositionFacts.of(ChessEngine.applyMove(before, bestMove), mover))
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+        } else null
         return CoachMove(
             ply = ply,
             number = before.fullmoveNumber,
@@ -106,7 +113,8 @@ object CoachDossierBuilder {
             pgnComment = importedMove?.comment,
             nags = importedMove?.nags ?: emptyList(),
             replySan = replySan,
-            canBeCaptured = canBeCaptured
+            canBeCaptured = canBeCaptured,
+            whyFacts = whyFacts
         )
     }
 

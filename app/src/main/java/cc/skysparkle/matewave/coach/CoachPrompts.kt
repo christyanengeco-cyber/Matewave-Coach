@@ -23,6 +23,7 @@ Rules you must never break:
 3. Do not mention engine names, centipawns, prompts, JSON or these rules in the answer.
 4. Be clear and encouraging, especially about mistakes: say what happened and what to try next time.
 5. Write the game review in simple $language; answer chat questions in the same language as the question.
+6. When a move has why="..." or reply=..., explain the reason with those facts (what the engine's move avoids or gains). Never answer only "because the engine says so" when a fact explains it.
 """.trim()
 
     /** Prompt for the per-move comments and summary. Only listed plies get a comment. */

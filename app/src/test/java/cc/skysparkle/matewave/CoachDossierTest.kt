@@ -107,8 +107,8 @@ class CoachDossierTest {
     @Test
     fun compactTextRespectsBudgetAndKeepsNotableMoves() {
         val dossier = CoachDossierBuilder.from(foolsMate())
-        val (text, moves) = dossier.compact(430)
-        assertTrue(text.length <= 460)
+        val (text, moves) = dossier.compact(600)
+        assertTrue(text.length <= 630)
         assertTrue(moves.any { it.ply == 2 })
     }
 
