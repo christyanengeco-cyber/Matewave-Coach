@@ -34,12 +34,40 @@
 **Download:** [latest release](https://github.com/christyanengeco-cyber/Matewave-Coach/releases/latest)
 
 This repository is a personal fork of [kalarina-bit/Matewave](https://github.com/kalarina-bit/Matewave) (GPL-3.0-or-later,
-same license and credits) that adds a chess coach: natural-language move commentary (offline templates or a
-user-supplied OpenAI-compatible LLM), PGN import, a coach panel inside the game review and a training arena built
-from the player's own mistakes. It also ships a Brazilian Portuguese (pt-BR) translation and an in-app guide of
-every feature (Settings > Features guide). All the original features (bot, two players, nearby play, Lichess,
-puzzles, openings, e-boards, backup) are kept.
+same license and credits) that adds a chess coach, a training arena, a human-like bot, a Brazilian Portuguese
+(pt-BR) translation and an in-app guide of every feature (Settings > Features guide). All the original features
+(bot, two players, nearby play, Lichess, puzzles, openings, e-boards, backup) are kept.
 Signing keys are local only (`matewave-fork.jks` / `keystore.properties`, both ignored by git).
+
+### The Coach
+
+- **Analyze a game**: from the Coach card on the home screen, paste a PGN (chess.com, Lichess, any app) or open a
+  PGN file. Stockfish checks every move on the phone and you get the accuracy of both sides, a short summary and a
+  plain-words comment for each move, with its mark (`?!`, `?`, `??`, `!`, `!!`) and the better move when there was one.
+- **Ask about a move**: select a move and type a question ("why is this a mistake?"). The answer is built only from
+  facts the engine already calculated (marks, winning-chance loss, best move, hanging pieces, engine reply), never
+  from the model calculating moves.
+- **Coach panel in the review**: the same comment and chat appear right under the board while you step through a
+  finished game with the previous/next arrows, so you do not have to leave the board to read or ask.
+- **Training arena**: "Train my mistakes" turns the errors of the analyzed game into exercises (find the best move)
+  with spaced repetition: solved ones come back later, missed ones come back sooner.
+- **Vs Coach game**: a normal game against the computer with a short tip after each of your moves; the marks of the
+  moves can be switched on/off during any game from the top bar.
+- **Offline by default**: comments come from a small on-device phrase model (`assets/coach_model.json`, plus
+  `coach_model_pt.json` for Portuguese). The AI is optional and only rewrites/extends them.
+
+### Configuring the AI (optional)
+
+1. Open the Coach and tap the gear at the top right, or go to Settings > Coach.
+2. Turn on **Use AI for comments and chat**. Nothing is sent to the endpoint before this is on.
+3. **Base URL**: any OpenAI-compatible endpoint (default `https://tokenharbor.ai/v1`).
+4. **Model**: default `deepseek-v4.1-flash:free` (TokenHarbor's free tier). The paid `deepseek-v4.1-flash` needs an
+   active plan or wallet balance on the account.
+5. Paste your **API key**, tap **Save key**, then **Save**. **Test connection** checks the endpoint, model and key.
+
+The key is encrypted with AES/GCM using a key from the Android KeyStore: it stays on the device, is never written to
+the repository, logs or backups. Without a key everything still works offline: comments, marks, summary, review
+panel and the arena.
 
 The computer opponent can also be the human-like [Maia-2](https://github.com/CSSLab/maia2) neural net (MIT,
 CSSLab / University of Toronto, NeurIPS 2024) next to the classic engine levels, on one rating scale from 200 to
