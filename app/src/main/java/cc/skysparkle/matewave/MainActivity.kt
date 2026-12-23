@@ -141,6 +141,13 @@ private fun AppNavHost() {
     val arenaViewModel: cc.skysparkle.matewave.viewmodel.ArenaViewModel = viewModel()
     val lichessGameViewModel: cc.skysparkle.matewave.viewmodel.LichessGameViewModel = viewModel()
 
+    // Every app start asks GitHub for a newer release (throttled inside), so the update notice
+    // is ready when the menu opens.
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        cc.skysparkle.matewave.data.UpdateChecker.check(appContext)
+    }
+
     // Screens opened from outside the navigation: the Lichess sign-in coming back, a game starting.
     androidx.compose.runtime.LaunchedEffect(Unit) {
         NavRequests.pending.collect { route ->

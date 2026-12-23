@@ -1,7 +1,11 @@
 package cc.skysparkle.matewave.data
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.net.HttpURLConnection
@@ -20,9 +24,15 @@ object UpdateChecker {
     private const val KEY_CHECKED = "checked_at"
     private const val KEY_TAG = "latest_tag"
     private const val KEY_URL = "latest_url"
-    private const val COOLDOWN_MS = 6 * 60 * 60 * 1000L
+    private const val KEY_DISMISSED = "dismissed_tag"
+    private const val COOLDOWN_MS = 15 * 60 * 1000L
 
     data class Release(val tag: String, val url: String)
+
+    private val _latest = MutableStateFlow<Release?>(null)
+
+    /** The newest release found, for the screens that show the notice. */
+    val latest: StateFlow<Release?> = _latest
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -38,14 +48,42 @@ object UpdateChecker {
     suspend fun check(context: Context, force: Boolean = false): Release? {
         val prefs = prefs(context)
         val last = prefs.getLong(KEY_CHECKED, 0L)
-        if (!force && System.currentTimeMillis() - last < COOLDOWN_MS) return cached(context)
-        val release = withContext(Dispatchers.IO) { fetch() } ?: return cached(context)
+        if (!force && System.currentTimeMillis() - last < COOLDOWN_MS) {
+            return cached(context)?.also { _latest.value = it }
+        }
+        val release = withContext(Dispatchers.IO) { fetch() }
+            ?: return cached(context)?.also { _latest.value = it }
         prefs.edit()
             .putLong(KEY_CHECKED, System.currentTimeMillis())
             .putString(KEY_TAG, release.tag)
             .putString(KEY_URL, release.url)
             .apply()
+        _latest.value = release
         return release
+    }
+
+    fun installedVersion(context: Context): String = runCatching {
+        val manager = context.packageManager
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            manager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            manager.getPackageInfo(context.packageName, 0)
+        }
+        info.versionName.orEmpty()
+    }.getOrDefault("")
+
+    /** A release newer than the installed app that the player did not dismiss yet. */
+    fun updateAvailable(context: Context): Release? {
+        val release = _latest.value ?: cached(context) ?: return null
+        if (!isNewer(release.tag, installedVersion(context))) return null
+        if (prefs(context).getString(KEY_DISMISSED, null) == release.tag) return null
+        return release
+    }
+
+    /** Hides the notice for this release until a newer one appears. */
+    fun dismiss(context: Context, tag: String) {
+        prefs(context).edit().putString(KEY_DISMISSED, tag).apply()
     }
 
     private fun fetch(): Release? = runCatching {

@@ -105,6 +105,12 @@ fun MainMenuScreen(
     LaunchedEffect(Unit) { studyViewModel.init(context) }
     val study by studyViewModel.overview.collectAsState()
 
+    // The update notice: checked at app start, dismissed per release.
+    val latestRelease by cc.skysparkle.matewave.data.UpdateChecker.latest.collectAsState()
+    val updateRelease = remember(latestRelease) {
+        cc.skysparkle.matewave.data.UpdateChecker.updateAvailable(context)
+    }
+
     var showRatingGate by remember { mutableStateOf(false) }
 
     // A tablet held wide shows two columns side by side.
@@ -164,6 +170,13 @@ fun MainMenuScreen(
 
             // Play and today's training; on a wide tablet the live games get a column of their own.
             val playBlocks: @Composable ColumnScope.() -> Unit = {
+                updateRelease?.let { release ->
+                    UpdateBanner(
+                        release = release,
+                        onDownload = { cc.skysparkle.matewave.settings.AppLinks.open(context, release.url) },
+                        onDismiss = { cc.skysparkle.matewave.data.UpdateChecker.dismiss(context, release.tag) }
+                    )
+                }
                 Hero()
 
                 Row(
@@ -560,6 +573,50 @@ private fun RatingGateDialog(onOpenAccount: () -> Unit, onDismiss: () -> Unit) {
         }
     ) {
         DialogText(stringResource(R.string.rating_gate_text))
+    }
+}
+
+/** A small notice when the GitHub release is newer than the app; tap to download, or dismiss it. */
+@Composable
+private fun UpdateBanner(
+    release: cc.skysparkle.matewave.data.UpdateChecker.Release,
+    onDownload: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Surface2)
+            .border(1.dp, ChessGreen.copy(alpha = 0.45f), shape)
+            .clickable(onClick = onDownload)
+            .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIcon(R.drawable.ic_sync, size = 20.dp, tint = ChessGreen)
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.update_available, release.tag),
+                color = ink,
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                stringResource(R.string.update_tap_download),
+                color = ink.copy(alpha = 0.6f),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onDismiss),
+            contentAlignment = Alignment.Center
+        ) {
+            AppIcon(R.drawable.ic_close, size = 18.dp, tint = ink.copy(alpha = 0.5f))
+        }
     }
 }
 
