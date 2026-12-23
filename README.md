@@ -37,6 +37,13 @@ user-supplied OpenAI-compatible LLM), PGN import and a training arena built from
 original features (bot, two players, nearby play, Lichess, puzzles, openings, e-boards, backup) are kept.
 Signing keys are local only (`matewave-fork.jks` / `keystore.properties`, both ignored by git).
 
+The computer opponent can also be the human-like [Maia-2](https://github.com/CSSLab/maia2) neural net (MIT,
+CSSLab / University of Toronto, NeurIPS 2024) next to the classic engine levels, at 1100, 1500 or 1900 Elo. The
+model (`app/src/main/assets/maia2-rapid-fp16.onnx`, 42.5 MB, fp16 export of the official rapid weights via
+[maia2-onnx](https://huggingface.co/gyeongsu11/maia2-rapid-onnx)) runs on-device with ONNX Runtime; the move
+vocabulary is `app/src/main/assets/maia2-moves.txt`. Maia only proposes moves: the rules, clocks and review
+stay with the app's own engine and Stockfish.
+
 ## Features
 
 - **AI opponent** with adjustable difficulty, and premoves.

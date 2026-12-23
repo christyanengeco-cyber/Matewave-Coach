@@ -393,13 +393,14 @@ private fun AppNavHost() {
         composable("vsAiSetup") {
             VsAiSetupScreen(
                 onBack = { navController.popBackStack() },
-                onStart = { difficulty, color, timeControl ->
+                onStart = { difficulty, color, timeControl, maiaElo ->
 
                     viewModel.startVsAi(
                         difficulty,
                         color ?: listOf(PieceColor.WHITE, PieceColor.BLACK).random(),
                         timeControl,
-                        randomColor = color == null
+                        randomColor = color == null,
+                        maiaElo = maiaElo
                     )
                     navController.navigate("game")
                 },

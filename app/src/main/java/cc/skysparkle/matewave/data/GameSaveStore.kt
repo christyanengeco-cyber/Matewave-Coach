@@ -17,7 +17,9 @@ data class SavedGame(
     val whiteMillis: Long = -1,
     val blackMillis: Long = -1,
     /** Moves from the standard start in UCI, space separated; empty for a game that started elsewhere. */
-    val movesUci: String = ""
+    val movesUci: String = "",
+    /** Elo of the human-like Maia bot, or null for the classic engine levels. */
+    val maiaElo: Int? = null
 )
 
 /**
@@ -27,7 +29,7 @@ data class SavedGame(
  */
 object GameSaveStore {
     private const val DB_NAME = "chess_save.db"
-    private const val DB_VERSION = 3
+    private const val DB_VERSION = 4
     private const val TABLE = "saved_game"
 
     @Volatile private var helper: DbHelper? = null
@@ -69,7 +71,8 @@ object GameSaveStore {
                     increment_seconds INTEGER NOT NULL,
                     white_ms INTEGER NOT NULL DEFAULT -1,
                     black_ms INTEGER NOT NULL DEFAULT -1,
-                    moves TEXT NOT NULL DEFAULT ''
+                    moves TEXT NOT NULL DEFAULT '',
+                    maia_elo INTEGER NOT NULL DEFAULT -1
                 )
                 """.trimIndent()
             )
@@ -99,6 +102,7 @@ object GameSaveStore {
             put("white_ms", game.whiteMillis)
             put("black_ms", game.blackMillis)
             put("moves", game.movesUci)
+            put("maia_elo", game.maiaElo ?: -1)
         }
         runCatching { db.insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE) }
     }
@@ -130,7 +134,8 @@ object GameSaveStore {
                     incrementSeconds = cursor.getInt(cursor.getColumnIndexOrThrow("increment_seconds")),
                     whiteMillis = cursor.getLong(cursor.getColumnIndexOrThrow("white_ms")),
                     blackMillis = cursor.getLong(cursor.getColumnIndexOrThrow("black_ms")),
-                    movesUci = cursor.getString(cursor.getColumnIndexOrThrow("moves")) ?: ""
+                    movesUci = cursor.getString(cursor.getColumnIndexOrThrow("moves")) ?: "",
+                    maiaElo = cursor.getInt(cursor.getColumnIndexOrThrow("maia_elo")).takeIf { it >= 0 }
                 )
             }
         }.getOrNull()

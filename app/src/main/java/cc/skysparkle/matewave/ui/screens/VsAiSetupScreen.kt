@@ -42,6 +42,7 @@ import cc.skysparkle.matewave.ui.theme.ChessGreen
 import cc.skysparkle.matewave.ui.theme.PanelBorder
 import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.ai.AiDifficulty
+import cc.skysparkle.matewave.ai.MAIA_LEVELS
 import cc.skysparkle.matewave.clock.TimeControl
 import cc.skysparkle.matewave.engine.PieceColor
 import cc.skysparkle.matewave.engine.PieceType
@@ -57,12 +58,14 @@ private fun difficultyLabel(difficulty: AiDifficulty): String = stringResource(d
 @Composable
 fun VsAiSetupScreen(
     onBack: () -> Unit,
-    onStart: (AiDifficulty, PieceColor?, TimeControl) -> Unit,
+    onStart: (AiDifficulty, PieceColor?, TimeControl, Int?) -> Unit,
     onStartLocal: (TimeControl) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val last = remember { cc.skysparkle.matewave.settings.LastGameSetup(context) }
     var difficulty by remember { mutableStateOf(last.aiDifficulty) }
+    var maia by remember { mutableStateOf(last.maiaOpponent) }
+    var maiaElo by remember { mutableStateOf(last.maiaElo) }
     var color by remember { mutableStateOf(last.aiColor) }
     var timeControl by remember { mutableStateOf(last.aiTime) }
     var local by remember { mutableStateOf(last.localOpponent) }
@@ -83,9 +86,11 @@ fun VsAiSetupScreen(
                             onStartLocal(localTime)
                         } else {
                             last.aiDifficulty = difficulty
+                            last.maiaOpponent = maia
+                            last.maiaElo = maiaElo
                             last.aiColor = color
                             last.aiTime = timeControl
-                            onStart(difficulty, color, timeControl)
+                            onStart(difficulty, color, timeControl, if (maia) maiaElo else null)
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -95,7 +100,11 @@ fun VsAiSetupScreen(
                         if (local) {
                             stringResource(R.string.local_play_summary, localTime.displayName())
                         } else {
-                            stringResource(R.string.vsai_play_summary, difficultyLabel(difficulty), timeControl.displayName())
+                            stringResource(
+                                R.string.vsai_play_summary,
+                                if (maia) stringResource(R.string.maia_level_name, maiaElo) else difficultyLabel(difficulty),
+                                timeControl.displayName()
+                            )
                         },
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1
@@ -124,6 +133,12 @@ fun VsAiSetupScreen(
             SectionCaption(stringResource(R.string.time_control_label))
             TimeControlGrid(selected = localTime, onSelect = { localTime = it })
         } else {
+            // Which computer: the classic engine levels or the human-like Maia net.
+            SetupSegmented(
+                options = listOf(stringResource(R.string.maia_engine), stringResource(R.string.maia_name)),
+                selectedIndex = if (maia) 1 else 0
+            ) { maia = it == 1 }
+
             // Who you are playing: changes with the level.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -135,29 +150,45 @@ fun VsAiSetupScreen(
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        stringResource(R.string.game_ai_name, difficultyLabel(difficulty)) + "  ≈" +
-                            cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(difficulty),
+                        if (maia) {
+                            stringResource(R.string.maia_level_name, maiaElo) + "  ≈" + maiaElo
+                        } else {
+                            stringResource(R.string.game_ai_name, difficultyLabel(difficulty)) + "  ≈" +
+                                cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(difficulty)
+                        },
                         color = ink,
                         style = MaterialTheme.typography.titleMedium
                     )
-                    Text(stringResource(aiDescription(difficulty)), color = ink.copy(alpha = 0.65f), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(if (maia) R.string.maia_desc else aiDescription(difficulty)),
+                        color = ink.copy(alpha = 0.65f),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
 
-            SectionCaption(stringResource(R.string.difficulty_label))
-            SetupSegmented(
-                options = levels.map { difficultyLabel(it) },
-                selectedIndex = levels.indexOf(difficulty)
-            ) { difficulty = levels[it] }
-            Row(modifier = Modifier.fillMaxWidth()) {
-                levels.forEach {
-                    Text(
-                        "≈" + cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(it),
-                        color = ink.copy(alpha = if (it == difficulty) 0.8f else 0.45f),
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.weight(1f)
-                    )
+            if (maia) {
+                SectionCaption(stringResource(R.string.maia_level_label))
+                SetupSegmented(
+                    options = MAIA_LEVELS.map { it.toString() },
+                    selectedIndex = MAIA_LEVELS.indexOf(maiaElo).coerceAtLeast(0)
+                ) { maiaElo = MAIA_LEVELS[it] }
+            } else {
+                SectionCaption(stringResource(R.string.difficulty_label))
+                SetupSegmented(
+                    options = levels.map { difficultyLabel(it) },
+                    selectedIndex = levels.indexOf(difficulty)
+                ) { difficulty = levels[it] }
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    levels.forEach {
+                        Text(
+                            "≈" + cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(it),
+                            color = ink.copy(alpha = if (it == difficulty) 0.8f else 0.45f),
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
