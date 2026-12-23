@@ -90,15 +90,30 @@ fun MatewaveTheme(content: @Composable () -> Unit) {
     val scheme = darkColorScheme(
         primary = ChessGreen,
         onPrimary = OnAccent,
+        primaryContainer = Surface2,
+        onPrimaryContainer = ink,
         secondary = Lime,
         onSecondary = OnAccent,
+        secondaryContainer = Surface2,
+        onSecondaryContainer = ink,
+        tertiary = ChessGreen,
+        onTertiary = OnAccent,
         background = AppBackground,
+        onBackground = ink,
         surface = Surface1,
-        surfaceVariant = Surface2
+        onSurface = ink,
+        surfaceVariant = Surface2,
+        onSurfaceVariant = ink.copy(alpha = 0.72f),
+        surfaceContainer = Surface1,
+        surfaceContainerHigh = Surface2,
+        surfaceContainerHighest = Surface2,
+        surfaceTint = Color.Transparent,
+        outline = PanelBorder,
+        outlineVariant = PanelBorder
     )
     MaterialTheme(colorScheme = scheme, typography = AppTypography) {
         // Text and icons without their own colour are light, so nothing turns black on the dark background
-        CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
+        CompositionLocalProvider(LocalContentColor provides ink, content = content)
     }
 }
 

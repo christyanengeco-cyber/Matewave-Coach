@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,7 +53,9 @@ import cc.skysparkle.matewave.ui.theme.Lime
 import cc.skysparkle.matewave.ui.theme.OnAccent
 import cc.skysparkle.matewave.ui.theme.Surface2
 import cc.skysparkle.matewave.ui.theme.GlassShape
-import cc.skysparkle.matewave.ui.theme.PanelBorder
+import cc.skysparkle.matewave.ui.theme.PanelEdge
+import cc.skysparkle.matewave.ui.theme.PillGloss
+import cc.skysparkle.matewave.ui.theme.Surface1
 import cc.skysparkle.matewave.ui.theme.TabletMaxContentWidth
 import cc.skysparkle.matewave.ui.theme.glass
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -267,6 +270,7 @@ fun GlassButton(
                 .alpha(if (enabled) 1f else 0.4f)
                 .clip(PillShape)
                 .background(Lime)
+                .background(PillGloss)
                 .then(
                     if (enabled) Modifier.clickable(
                         interactionSource = interaction,
@@ -295,8 +299,8 @@ fun GlassOutlinedButton(
             .pressScale(interaction)
             .alpha(if (enabled) 1f else 0.4f)
             .clip(PillShape)
-            .background(Surface2)
-            .border(1.dp, PanelBorder, PillShape)
+            .background(Brush.verticalGradient(listOf(Surface2, Surface1)))
+            .border(1.dp, PanelEdge, PillShape)
             .then(
                 if (enabled) Modifier.clickable(
                     interactionSource = interaction,
@@ -316,7 +320,7 @@ fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     Column(
         modifier = modifier
             .glass()
-            .border(1.dp, PanelBorder, GlassShape)
+            .border(1.dp, PanelEdge, GlassShape)
             .padding(16.dp),
         content = content
     )

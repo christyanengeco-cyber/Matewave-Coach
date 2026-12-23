@@ -40,50 +40,54 @@ enum class AppStyle(val titleRes: Int) {
     }
 }
 
-// Graphite with white, like the black and white knight logo
+// Graphite, ivory and champagne: the black and white knight logo, warmed by candlelight.
 private val MatewavePalette = AppPalette(
-    accent = Color(0xFFEDEDF0),
-    action = Color(0xFFFFFFFF),
-    onAccent = Color(0xFF0A0A0B),
-    background = Color(0xFF0A0A0B),
-    surface1 = Color(0xFF161618),
-    surface2 = Color(0xFF1F1F22)
+    accent = Color(0xFFEDE9E0),
+    action = Color(0xFFE7D6AE),
+    onAccent = Color(0xFF0B0C0E),
+    background = Color(0xFF07080A),
+    surface1 = Color(0xFF101216),
+    surface2 = Color(0xFF1A1D23)
 )
 
+// Night violet with lavender and rose.
 private val LavenderPalette = AppPalette(
-    accent = Color(0xFFC8B6FF),
-    action = Color(0xFFFFC6E5),
-    onAccent = Color(0xFF1E1630),
-    background = Color(0xFF0F0E14),
-    surface1 = Color(0xFF1A1822),
-    surface2 = Color(0xFF25222F)
+    accent = Color(0xFFCDBBFF),
+    action = Color(0xFFFFC4E1),
+    onAccent = Color(0xFF191026),
+    background = Color(0xFF0C0A12),
+    surface1 = Color(0xFF15121F),
+    surface2 = Color(0xFF201B2C)
 )
 
+// Ember and apricot over warm charcoal.
 private val PeachPalette = AppPalette(
-    accent = Color(0xFFFFB59E),
-    action = Color(0xFFFFE08A),
-    onAccent = Color(0xFF2A1710),
-    background = Color(0xFF12100E),
-    surface1 = Color(0xFF1D1A17),
-    surface2 = Color(0xFF28231F)
+    accent = Color(0xFFFFB49B),
+    action = Color(0xFFFFD98F),
+    onAccent = Color(0xFF26120C),
+    background = Color(0xFF0F0C0A),
+    surface1 = Color(0xFF1A1613),
+    surface2 = Color(0xFF26201B)
 )
 
+// Jade and lime over deep green-black.
 private val MintPalette = AppPalette(
-    accent = Color(0xFF9EE7C8),
-    action = Color(0xFFD8F5A8),
-    onAccent = Color(0xFF0F231B),
-    background = Color(0xFF0D110F),
-    surface1 = Color(0xFF171C1A),
-    surface2 = Color(0xFF202724)
+    accent = Color(0xFF96E8C6),
+    action = Color(0xFFD7F5A4),
+    onAccent = Color(0xFF0B2018),
+    background = Color(0xFF0A100D),
+    surface1 = Color(0xFF131A16),
+    surface2 = Color(0xFF1D2621)
 )
 
+// Glacier blue and aqua over midnight.
 private val SkyPalette = AppPalette(
-    accent = Color(0xFFA5CBFF),
-    action = Color(0xFFB8F1EE),
-    onAccent = Color(0xFF0F1A2A),
-    background = Color(0xFF0D1014),
-    surface1 = Color(0xFF171B21),
-    surface2 = Color(0xFF20252D)
+    accent = Color(0xFFA3C9FF),
+    action = Color(0xFFB0F0EC),
+    onAccent = Color(0xFF0B1626),
+    background = Color(0xFF0A0D12),
+    surface1 = Color(0xFF131820),
+    surface2 = Color(0xFF1D232D)
 )
 
 /** The selected style, kept in compose state so every screen recolours at once. */
