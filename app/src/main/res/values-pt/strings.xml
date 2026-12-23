@@ -820,6 +820,12 @@
     <string name="game_marks_toggle">Marcações dos lances</string>
     <string name="review_coach_ask">Pergunte sobre este lance…</string>
     <string name="review_coach_you">Você</string>
+    <string name="update_check">Verificar atualizações</string>
+    <string name="update_checking">Verificando atualizações…</string>
+    <string name="update_available">Atualização disponível: %1$s</string>
+    <string name="update_up_to_date">Você está na versão mais recente</string>
+    <string name="update_latest">Mais recente: %1$s</string>
+    <string name="update_tap_download">Toque para baixar a nova versão</string>
     <string name="opponent_level_label">Nível do oponente</string>
     <string name="opponent_weak_desc">Um motor enfraquecido: joga como iniciante e erra muito</string>
     <string name="response_delay_label">Tempo de resposta</string>

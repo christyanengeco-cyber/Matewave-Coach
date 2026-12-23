@@ -852,6 +852,12 @@
     <string name="game_marks_toggle">Move marks</string>
     <string name="review_coach_ask">Ask about this move…</string>
     <string name="review_coach_you">You</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_available">Update available: %1$s</string>
+    <string name="update_up_to_date">You are on the latest version</string>
+    <string name="update_latest">Latest: %1$s</string>
+    <string name="update_tap_download">Tap to download the new version</string>
     <string name="opponent_level_label">Opponent level</string>
     <string name="opponent_weak_desc">A weakened engine: it plays like a beginner and misses a lot</string>
     <string name="response_delay_label">Response time</string>

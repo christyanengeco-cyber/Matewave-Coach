@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ import cc.skysparkle.matewave.ui.components.AppBottomBar
 import cc.skysparkle.matewave.ui.components.BottomTab
 import cc.skysparkle.matewave.ui.components.GlassScaffold
 import cc.skysparkle.matewave.ui.theme.ChessGreen
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -83,6 +85,17 @@ fun SettingsScreen(
     }
 
     var showAbout by remember { mutableStateOf(false) }
+    var latestRelease by remember { mutableStateOf(cc.skysparkle.matewave.data.UpdateChecker.cached(context)) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    val updateScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        checkingUpdate = true
+        latestRelease = cc.skysparkle.matewave.data.UpdateChecker.check(context)
+        checkingUpdate = false
+    }
+    val newerRelease = latestRelease?.takeIf {
+        cc.skysparkle.matewave.data.UpdateChecker.isNewer(it.tag, versionName)
+    }
     var statusTick by remember { mutableStateOf(0) }
     val status = remember(statusTick) {
         cc.skysparkle.matewave.network.NetworkRequirements.check(context)
@@ -220,6 +233,32 @@ fun SettingsScreen(
                 value = versionName,
                 chevron = true,
                 onClick = { showAbout = true }
+            )
+            ListDivider()
+            ListRow(
+                title = when {
+                    newerRelease != null -> stringResource(R.string.update_available, newerRelease.tag)
+                    checkingUpdate -> stringResource(R.string.update_checking)
+                    latestRelease != null -> stringResource(R.string.update_up_to_date)
+                    else -> stringResource(R.string.update_check)
+                },
+                subtitle = newerRelease?.let { stringResource(R.string.update_tap_download) }
+                    ?: latestRelease?.let { stringResource(R.string.update_latest, it.tag) },
+                icon = R.drawable.ic_sync,
+                iconTint = if (newerRelease != null) ChessGreen else ink,
+                chevron = newerRelease != null,
+                onClick = {
+                    val release = newerRelease
+                    if (release != null) {
+                        cc.skysparkle.matewave.settings.AppLinks.open(context, release.url)
+                    } else {
+                        updateScope.launch {
+                            checkingUpdate = true
+                            latestRelease = cc.skysparkle.matewave.data.UpdateChecker.check(context, force = true)
+                            checkingUpdate = false
+                        }
+                    }
+                }
             )
         }
 
