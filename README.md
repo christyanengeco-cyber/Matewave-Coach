@@ -31,14 +31,20 @@
 
 ## Personal fork: Matewave Coach
 
+**Download:** [latest release](https://github.com/christyanengeco-cyber/Matewave-Coach/releases/latest)
+
 This repository is a personal fork of [kalarina-bit/Matewave](https://github.com/kalarina-bit/Matewave) (GPL-3.0-or-later,
 same license and credits) that adds a chess coach: natural-language move commentary (offline templates or a
-user-supplied OpenAI-compatible LLM), PGN import and a training arena built from the player's own mistakes. All the
-original features (bot, two players, nearby play, Lichess, puzzles, openings, e-boards, backup) are kept.
+user-supplied OpenAI-compatible LLM), PGN import, a coach panel inside the game review and a training arena built
+from the player's own mistakes. It also ships a Brazilian Portuguese (pt-BR) translation and an in-app guide of
+every feature (Settings > Features guide). All the original features (bot, two players, nearby play, Lichess,
+puzzles, openings, e-boards, backup) are kept.
 Signing keys are local only (`matewave-fork.jks` / `keystore.properties`, both ignored by git).
 
 The computer opponent can also be the human-like [Maia-2](https://github.com/CSSLab/maia2) neural net (MIT,
-CSSLab / University of Toronto, NeurIPS 2024) next to the classic engine levels, at 1100, 1500 or 1900 Elo. The
+CSSLab / University of Toronto, NeurIPS 2024) next to the classic engine levels, on one rating scale from 200 to
+2000: Maia plays from 1100 up, and below that the classic engine is weakened to the chosen rating. A response
+delay of 0-30 s makes the computer think like a person. The
 model (`app/src/main/assets/maia2-rapid-fp16.onnx`, 42.5 MB, fp16 export of the official rapid weights via
 [maia2-onnx](https://huggingface.co/gyeongsu11/maia2-rapid-onnx)) runs on-device with ONNX Runtime; the move
 vocabulary is `app/src/main/assets/maia2-moves.txt`. Maia only proposes moves: the rules, clocks and review
