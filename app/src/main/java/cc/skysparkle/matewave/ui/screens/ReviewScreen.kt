@@ -73,7 +73,7 @@ import cc.skysparkle.matewave.viewmodel.ReviewViewModel
  * was missed, how the advantage swung and how accurately each side played.
  */
 @Composable
-fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit) {
+fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onCoach: (GameReview) -> Unit = {}) {
     val review by viewModel.review.collectAsState()
 
     val r = review
@@ -122,6 +122,20 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit) {
         }
     ) {
         if (r == null) return@BoardScaffold
+        if (r.done) {
+            cc.skysparkle.matewave.ui.components.GlassButton(
+                onClick = { onCoach(r) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                AppIcon(R.drawable.ic_ai_app, size = 20.dp, tint = OnAccent)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.coach_review_button),
+                    color = OnAccent,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+            }
+        }
         MoveVerdict(r, shown)
         EvalGraph(r, shown) { ply = it }
         StepButtons(shown, count) { ply = it }

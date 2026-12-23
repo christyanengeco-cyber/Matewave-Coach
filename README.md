@@ -29,6 +29,14 @@
   <img src="assets/screenshots/4-puzzles.png" width="160" alt="Puzzles for your rating">
 </p>
 
+## Personal fork: Matewave Coach
+
+This repository is a personal fork of [kalarina-bit/Matewave](https://github.com/kalarina-bit/Matewave) (GPL-3.0-or-later,
+same license and credits) that adds a chess coach: natural-language move commentary (offline templates or a
+user-supplied OpenAI-compatible LLM), PGN import and a training arena built from the player's own mistakes. All the
+original features (bot, two players, nearby play, Lichess, puzzles, openings, e-boards, backup) are kept.
+Signing keys are local only (`matewave-fork.jks` / `keystore.properties`, both ignored by git).
+
 ## Features
 
 - **AI opponent** with adjustable difficulty, and premoves.

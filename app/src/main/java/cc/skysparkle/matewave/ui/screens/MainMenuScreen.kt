@@ -93,6 +93,8 @@ fun MainMenuScreen(
     onWatchLive: () -> Unit,
     onLichessClick: () -> Unit = {},
     onHistoryClick: () -> Unit = {},
+    onCoachClick: () -> Unit = {},
+    onArenaClick: () -> Unit = {},
     onOpenBroadcast: (cc.skysparkle.matewave.lichess.BroadcastSummary) -> Unit
 ) {
     val context = LocalContext.current
@@ -241,6 +243,25 @@ fun MainMenuScreen(
                         highlighted = false,
                         modifier = Modifier.weight(1f),
                         onClick = onHistoryClick
+                    )
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LearnCard(
+                        iconRes = R.drawable.ic_ai_app,
+                        title = stringResource(R.string.coach_title),
+                        subtitle = stringResource(R.string.coach_menu_subtitle),
+                        highlighted = false,
+                        modifier = Modifier.weight(1f),
+                        onClick = onCoachClick
+                    )
+                    LearnCard(
+                        iconRes = R.drawable.ic_puzzle,
+                        title = stringResource(R.string.arena_title),
+                        subtitle = stringResource(R.string.arena_menu_subtitle),
+                        highlighted = false,
+                        modifier = Modifier.weight(1f),
+                        onClick = onArenaClick
                     )
                 }
 

@@ -27,7 +27,7 @@ object Backup {
     private val DEVICE_ONLY = setOf(
         "device_keys", "device_identity", "permission_requests", "rate_prompt",
         // The Lichess sign-in stays on this phone; its token is encrypted with a key that cannot leave it.
-        "lichess_auth", "lichess_sync", "lichess_puzzles", "lichess_profile", "eboard"
+        "lichess_auth", "lichess_sync", "lichess_puzzles", "lichess_profile", "eboard", "coach_secrets"
     )
 
     private val SAFE_NAME = Regex("[A-Za-z0-9_.-]{1,100}")

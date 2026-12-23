@@ -60,7 +60,8 @@ fun SettingsScreen(
     onOpenShare: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenLichess: () -> Unit = {},
-    onOpenEBoard: () -> Unit = {}
+    onOpenEBoard: () -> Unit = {},
+    onOpenCoach: () -> Unit = {}
 ) {
     var musicOn by remember { mutableStateOf(SoundManager.musicEnabled) }
     var sfxOn by remember { mutableStateOf(SoundManager.sfxEnabled) }
@@ -167,6 +168,13 @@ fun SettingsScreen(
                 icon = R.drawable.ic_eboard,
                 chevron = true,
                 onClick = onOpenEBoard
+            )
+            ListRow(
+                title = stringResource(R.string.coach_title),
+                subtitle = stringResource(R.string.coach_menu_subtitle),
+                icon = R.drawable.ic_ai_app,
+                chevron = true,
+                onClick = onOpenCoach
             )
         }
 

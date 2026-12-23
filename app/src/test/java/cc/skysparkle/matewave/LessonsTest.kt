@@ -42,6 +42,8 @@ class LessonsTest {
                 is LessonGoal.Reach -> moves.any { it.to in goal.squares }
                 is LessonGoal.Castle -> moves.any { it.isCastleKingSide || it.isCastleQueenSide }
                 is LessonGoal.Collect -> canCollect(board, goal.stars, emptySet(), goal.maxMoves)
+                is LessonGoal.BestMove -> moves.any { it.toUci().take(4) == goal.uci.take(4) }
+                is LessonGoal.CheckIn -> canCheckIn(board, emptySet(), goal.maxMoves)
                 LessonGoal.Check -> moves.any { move ->
                     val after = ChessEngine.applyMove(board, move)
                     ChessEngine.isInCheck(after, after.sideToMove)
@@ -61,17 +63,21 @@ class LessonsTest {
 
     @Test
     fun challengesAreNotSolvedByEveryMove() {
-        // A challenge that any move completes would teach nothing.
+        // A challenge that any move completes would teach nothing. Unmarked "reach" steps are
+        // guided moves (e.g. leaving check), so only marked targets are challenges.
         for (lesson in Lessons.all) for (step in lesson.steps) {
             val goal = step.goal as? LessonGoal.Reach ?: continue
+            if (!goal.marked) continue
             val board = Board.fromFen(step.fen)
-            assertTrue("${lesson.id}: every move solves ${step.fen}", ChessEngine.legalMoves(board).any { it.to !in goal.squares })
+            val moves = ChessEngine.legalMoves(board)
+            if (moves.size < 2) continue // a forced move is not a challenge where any move works
+            assertTrue("${lesson.id}: every move solves ${step.fen}", moves.any { it.to !in goal.squares })
         }
     }
 
     @Test
     fun castlingStepOffersCastling() {
-        val step = Lessons.byId("special")!!.steps.first()
+        val step = Lessons.byId("castling")!!.steps.first()
         val castle = step.goal as LessonGoal.Castle
         val moves = ChessEngine.legalMoves(Board.fromFen(step.fen))
         assertTrue(moves.any { it.isCastleKingSide && it.to == castle.kingTarget })
@@ -82,6 +88,17 @@ class LessonsTest {
         val step = Lessons.byId("special")!!.steps.last()
         val moves = ChessEngine.legalMoves(Board.fromFen(step.fen))
         assertTrue(moves.any { it.promotion == cc.skysparkle.matewave.engine.PieceType.QUEEN })
+    }
+
+    /** Can White force a check within [movesLeft] moves? The opponent stays still, as in the lesson. */
+    private fun canCheckIn(board: Board, seen: Set<String>, movesLeft: Int): Boolean {
+        if (movesLeft <= 0) return false
+        return ChessEngine.legalMoves(board).any { move ->
+            val after = ChessEngine.applyMove(board, move)
+            if (ChessEngine.isInCheck(after, after.sideToMove)) return@any true
+            val key = after.copy(sideToMove = board.sideToMove).toFen()
+            key !in seen && canCheckIn(after.copy(sideToMove = board.sideToMove), seen + key, movesLeft - 1)
+        }
     }
 
     /** Can all [stars] be collected in at most [movesLeft] moves? The opponent never moves. */
@@ -131,8 +148,11 @@ class LessonsTest {
 
     @Test
     fun skippedSectionsCountAsDone() {
-        val nodes = LearnPath.build(emptySet(), emptyList(), LearnSection.BEGINNER)
-        assertTrue(nodes.filterIsInstance<LessonNode>().all { it.state == NodeState.DONE })
+        val nodes = LearnPath.build(emptySet(), emptyList(), LearnSection.INTERMEDIATE)
+        val skipped = nodes.filter { it.section.ordinal < LearnSection.INTERMEDIATE.ordinal }
+        assertTrue(skipped.isNotEmpty())
+        assertTrue(skipped.all { it.state == NodeState.DONE })
+        assertTrue(nodes.any { it.section == LearnSection.INTERMEDIATE && it.state != NodeState.DONE })
     }
 
     @Test

@@ -137,6 +137,8 @@ private fun AppNavHost() {
     val viewModel: GameViewModel = viewModel()
     val studyViewModel: cc.skysparkle.matewave.viewmodel.OpeningStudyViewModel = viewModel()
     val reviewViewModel: cc.skysparkle.matewave.viewmodel.ReviewViewModel = viewModel()
+    val coachViewModel: cc.skysparkle.matewave.viewmodel.CoachViewModel = viewModel()
+    val arenaViewModel: cc.skysparkle.matewave.viewmodel.ArenaViewModel = viewModel()
     val lichessGameViewModel: cc.skysparkle.matewave.viewmodel.LichessGameViewModel = viewModel()
 
     // Screens opened from outside the navigation: the Lichess sign-in coming back, a game starting.
@@ -232,6 +234,11 @@ private fun AppNavHost() {
                 onWatchLive = { navController.navigate("watch") },
                 onLichessClick = { navController.navigate("lichess") },
                 onHistoryClick = { navController.navigate("history") },
+                onCoachClick = { navController.navigate("coach") },
+                onArenaClick = {
+                    arenaViewModel.load()
+                    navController.navigate("arena")
+                },
                 onOpenBroadcast = { summary ->
                     cc.skysparkle.matewave.lichess.LiveSelection.broadcast = summary
                     navController.navigate("broadcast")
@@ -308,6 +315,7 @@ private fun AppNavHost() {
                 onOpenLicenses = { navController.navigate("licenses") },
                 onOpenLichess = { navController.navigate("lichess") },
                 onOpenEBoard = { navController.navigate("eboard") },
+                onOpenCoach = { navController.navigate("coachSettings") },
                 onOpenShare = { navController.navigate("shareApk") },
                 onOpenGuide = { navController.navigate("guide") }
             )
@@ -419,6 +427,35 @@ private fun AppNavHost() {
         composable("review") {
             cc.skysparkle.matewave.ui.screens.ReviewScreen(
                 viewModel = reviewViewModel,
+                onBack = { navController.popBackStack() },
+                onCoach = { review ->
+                    coachViewModel.openReview(review)
+                    navController.navigate("coach")
+                }
+            )
+        }
+
+        composable("coach") {
+            cc.skysparkle.matewave.ui.screens.CoachScreen(
+                viewModel = coachViewModel,
+                onBack = { navController.popBackStack() },
+                onOpenSettings = { navController.navigate("coachSettings") },
+                onTrainMistakes = { review ->
+                    arenaViewModel.addFromReview(review)
+                    navController.navigate("arena")
+                }
+            )
+        }
+
+        composable("arena") {
+            cc.skysparkle.matewave.ui.screens.ArenaScreen(
+                viewModel = arenaViewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("coachSettings") {
+            cc.skysparkle.matewave.ui.screens.CoachSettingsScreen(
                 onBack = { navController.popBackStack() }
             )
         }

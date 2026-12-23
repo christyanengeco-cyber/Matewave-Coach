@@ -1,0 +1,245 @@
+package cc.skysparkle.matewave.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import cc.skysparkle.matewave.analysis.GameReview
+import cc.skysparkle.matewave.analysis.PositionScore
+import cc.skysparkle.matewave.analysis.ReviewAnalyzer
+import cc.skysparkle.matewave.analysis.ReviewSource
+import cc.skysparkle.matewave.coach.CoachChatMessage
+import cc.skysparkle.matewave.coach.CoachClient
+import cc.skysparkle.matewave.coach.CoachDossier
+import cc.skysparkle.matewave.coach.CoachDossierBuilder
+import cc.skysparkle.matewave.coach.CoachMessage
+import cc.skysparkle.matewave.coach.CoachPrompts
+import cc.skysparkle.matewave.coach.CoachSettings
+import cc.skysparkle.matewave.coach.CoachTemplates
+import cc.skysparkle.matewave.coach.PgnImport
+import cc.skysparkle.matewave.engine.Board
+import cc.skysparkle.matewave.lichess.LichessCloud
+import cc.skysparkle.matewave.openings.OpeningBook
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * State of the Coach screen: one imported or reviewed game, Stockfish's facts (via the dossier),
+ * the offline template comments and, when the player asks, AI comments and chat.
+ */
+class CoachViewModel(app: Application) : AndroidViewModel(app) {
+
+    data class CoachUiState(
+        val analyzing: Boolean = false,
+        val progress: Float = 0f,
+        val review: GameReview? = null,
+        val dossier: CoachDossier? = null,
+        val error: String? = null,
+        val comments: Map<Int, String> = emptyMap(),
+        val aiSummary: String? = null,
+        val generating: Boolean = false,
+        val aiUsed: Boolean = false,
+        val aiError: String? = null,
+        val selectedPly: Int? = null,
+        val chat: List<CoachChatMessage> = emptyList(),
+        val chatBusy: Boolean = false
+    ) {
+        val summary: String
+            get() = aiSummary?.takeIf { it.isNotBlank() }
+                ?: dossier?.let { CoachTemplates.summary(it) }
+                ?: ""
+    }
+
+    private val _state = MutableStateFlow(CoachUiState())
+    val state: StateFlow<CoachUiState> = _state
+
+    private var analysisJob: Job? = null
+    private var aiJob: Job? = null
+    private var chatJob: Job? = null
+
+    /** Parses a pasted PGN and reviews it with Stockfish, then builds the offline comments. */
+    fun importPgn(text: String) {
+        if (text.isBlank()) {
+            _state.update { it.copy(error = "Paste a PGN first.") }
+            return
+        }
+        analysisJob?.cancel()
+        aiJob?.cancel()
+        chatJob?.cancel()
+        _state.value = CoachUiState(analyzing = true)
+        val imported = try {
+            PgnImport.parse(text)
+        } catch (e: IllegalArgumentException) {
+            _state.update { it.copy(analyzing = false, error = e.message ?: "Could not read the PGN.") }
+            return
+        }
+        val meta = imported.meta
+        val source = ReviewSource(
+            startBoard = imported.startBoard,
+            sans = imported.sans,
+            finalStatus = imported.finalStatus,
+            timedOutSide = imported.timedOutSide,
+            resignedSide = imported.resignedSide,
+            whiteName = meta.white,
+            blackName = meta.black,
+            key = "pgn:${text.hashCode()}:${imported.moves.size}"
+        )
+        analyze(source, imported)
+    }
+
+    /** Shows a game that was just reviewed on the Review screen; the review is already done. */
+    fun openReview(review: GameReview) {
+        analysisJob?.cancel()
+        aiJob?.cancel()
+        chatJob?.cancel()
+        val dossier = CoachDossierBuilder.from(review)
+        _state.value = CoachUiState(
+            analyzing = false,
+            progress = 1f,
+            review = review,
+            dossier = dossier,
+            comments = templateComments(dossier)
+        )
+    }
+
+    private fun analyze(source: ReviewSource, imported: PgnImport.ImportedGame?) {
+        val context = getApplication<Application>()
+        val analyzer = ReviewAnalyzer(source) { OpeningBook.bookDepth(it) }
+        analysisJob = viewModelScope.launch {
+            var misses = 0
+            val cloud: suspend (Board) -> PositionScore? = { board ->
+                if (misses >= 2) {
+                    null
+                } else {
+                    LichessCloud.score(context, board).also { if (it == null) misses++ else misses = 0 }
+                }
+            }
+            try {
+                analyzer.run(cloud) { review ->
+                    if (review.done) {
+                        val dossier = CoachDossierBuilder.from(review, imported)
+                        _state.update {
+                            it.copy(
+                                analyzing = false,
+                                progress = 1f,
+                                review = review,
+                                dossier = dossier,
+                                comments = templateComments(dossier)
+                            )
+                        }
+                    } else {
+                        _state.update { it.copy(progress = review.progress) }
+                    }
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                _state.update { it.copy(analyzing = false, error = e.message ?: "The review could not be finished.") }
+            }
+        }
+    }
+
+    private fun templateComments(dossier: CoachDossier): Map<Int, String> =
+        dossier.moves.associate { it.ply to CoachTemplates.comment(it) }
+
+    /** Asks the configured AI for a summary and per-move comments; offline comments stay if it fails. */
+    fun generateWithAi() {
+        val dossier = _state.value.dossier ?: return
+        val context = getApplication<Application>()
+        if (!CoachSettings.isReady(context)) {
+            _state.update {
+                it.copy(aiError = "AI is off. In Coach settings, turn on AI, add your API key and check the base URL and model.")
+            }
+            return
+        }
+        val apiKey = CoachSettings.apiKey(context)
+        if (apiKey.isNullOrBlank()) {
+            _state.update { it.copy(aiError = "No API key saved. Add one in Coach settings.") }
+            return
+        }
+        aiJob?.cancel()
+        _state.update { it.copy(generating = true, aiError = null) }
+        val baseUrl = CoachSettings.baseUrl(context)
+        val model = CoachSettings.model(context)
+        val allowed = dossier.promptMoves(CoachPrompts.MAX_DOSSIER_CHARS).map { it.ply }.toSet()
+        val messages = listOf(
+            CoachMessage("system", CoachPrompts.system()),
+            CoachMessage("user", CoachPrompts.gamePrompt(dossier))
+        )
+        aiJob = viewModelScope.launch {
+            val result = CoachClient.complete(baseUrl, model, apiKey, messages)
+            result.onSuccess { content ->
+                val reply = CoachPrompts.parseReply(content, allowed)
+                if (reply == null) {
+                    _state.update {
+                        it.copy(generating = false, aiError = "The AI answer could not be read. Showing the offline comments.")
+                    }
+                } else {
+                    _state.update { state ->
+                        val merged = state.comments.toMutableMap()
+                        merged.putAll(reply.comments)
+                        state.copy(
+                            generating = false,
+                            comments = merged,
+                            aiSummary = reply.summary.takeIf { s -> s.isNotBlank() },
+                            aiUsed = true,
+                            aiError = null
+                        )
+                    }
+                }
+            }.onFailure { e ->
+                _state.update { it.copy(generating = false, aiError = e.message ?: "Could not reach the AI service.") }
+            }
+        }
+    }
+
+    /** Selects a move for the chat; null closes the chat. */
+    fun selectMove(ply: Int?) {
+        chatJob?.cancel()
+        _state.update { it.copy(selectedPly = ply, chat = emptyList(), chatBusy = false) }
+    }
+
+    /** Asks a question about the selected move. Without a key/review it answers from the template. */
+    fun ask(question: String) {
+        val state = _state.value
+        val dossier = state.dossier ?: return
+        val ply = state.selectedPly ?: return
+        val text = question.trim()
+        if (text.isEmpty()) return
+        val context = getApplication<Application>()
+        val withQuestion = state.chat + CoachChatMessage(true, text)
+        if (!CoachSettings.isReady(context)) {
+            val move = dossier.moveAt(ply)
+            val answer = (move?.let { CoachTemplates.chatAnswer(it) } ?: "Select a move first.") +
+                " (Offline answer. Add an API key in Coach settings to ask the AI directly.)"
+            _state.update { it.copy(chat = withQuestion + CoachChatMessage(false, answer)) }
+            return
+        }
+        val apiKey = CoachSettings.apiKey(context)
+        if (apiKey.isNullOrBlank()) {
+            _state.update {
+                it.copy(chat = withQuestion + CoachChatMessage(false, "No API key saved. Add one in Coach settings."))
+            }
+            return
+        }
+        chatJob?.cancel()
+        _state.update { it.copy(chat = withQuestion, chatBusy = true) }
+        val baseUrl = CoachSettings.baseUrl(context)
+        val model = CoachSettings.model(context)
+        val history = state.chat
+        val messages = listOf(
+            CoachMessage("system", CoachPrompts.system()),
+            CoachMessage("user", CoachPrompts.chatPrompt(dossier, ply, text, history))
+        )
+        chatJob = viewModelScope.launch {
+            val result = CoachClient.complete(baseUrl, model, apiKey, messages)
+            val answer = result.fold(
+                onSuccess = { it.trim() },
+                onFailure = { "Could not get an answer: ${it.message ?: "network error"}" }
+            )
+            if (_state.value.selectedPly != ply) return@launch
+            _state.update { it.copy(chatBusy = false, chat = it.chat + CoachChatMessage(false, answer)) }
+        }
+    }
+}
