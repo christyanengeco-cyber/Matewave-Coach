@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cc.skysparkle.matewave.ai.AiDifficulty
 import cc.skysparkle.matewave.ai.ChessAI
+import cc.skysparkle.matewave.ai.MaiaAI
 import cc.skysparkle.matewave.analysis.AnalysisSettings
 import cc.skysparkle.matewave.analysis.MoveClassifier
 import cc.skysparkle.matewave.analysis.MoveMark
@@ -86,6 +87,8 @@ data class GameUiState(
 
     val gameStarted: Boolean = false,
     val aiDifficulty: AiDifficulty = AiDifficulty.MEDIUM,
+    /** Non-null when the computer opponent is the human-like Maia bot at this Elo. */
+    val maiaElo: Int? = null,
     val puzzle: Puzzle? = null,
     val puzzleMoveIndex: Int = 0,
     val puzzleSolved: Boolean = false,
@@ -216,7 +219,15 @@ class GameViewModel : ViewModel() {
         }
         val profile = ProfileStore.get()
         val opponent = when (state.mode) {
-            GameMode.VS_AI, GameMode.VS_COACH -> context.getString(
+            GameMode.VS_AI -> if (state.maiaElo != null) {
+                context.getString(R.string.game_maia_name, state.maiaElo)
+            } else {
+                context.getString(
+                    R.string.game_ai_name,
+                    context.getString(cc.skysparkle.matewave.ui.screens.difficultyName(state.aiDifficulty))
+                )
+            }
+            GameMode.VS_COACH -> context.getString(
                 R.string.game_ai_name,
                 context.getString(cc.skysparkle.matewave.ui.screens.difficultyName(state.aiDifficulty))
             )
@@ -224,7 +235,8 @@ class GameViewModel : ViewModel() {
             else -> state.opponentProfile?.name ?: context.getString(R.string.game_opponent)
         }
         val opponentRating = when (state.mode) {
-            GameMode.VS_AI, GameMode.VS_COACH -> ProfileStore.aiNominalElo(state.aiDifficulty)
+            GameMode.VS_AI -> state.maiaElo ?: ProfileStore.aiNominalElo(state.aiDifficulty)
+            GameMode.VS_COACH -> ProfileStore.aiNominalElo(state.aiDifficulty)
             GameMode.LOCAL -> null
             // Only a Lichess rating is shown for another player.
             else -> state.opponentProfile?.takeIf { it.rated }?.elo
@@ -303,6 +315,8 @@ class GameViewModel : ViewModel() {
     private val moveLog = mutableListOf<String>()
 
     private var lastVsAiSettings: Triple<AiDifficulty, PieceColor, TimeControl>? = null
+    private var lastVsAiMaiaElo: Int? = null
+    private var maiaAI: MaiaAI? = null
     private var lastVsAiRandomColor = false
     private var lastLocalTime: TimeControl? = null
     private var aiJob: Job? = null
@@ -399,6 +413,7 @@ class GameViewModel : ViewModel() {
         fenHistory.clear(); fenHistory.addAll(keys)
         moveLog.clear(); moveLog.addAll(ucis)
         lastVsAiSettings = Triple(difficulty, myColor, timeControl)
+        lastVsAiMaiaElo = saved.maiaElo
         _clockState.value = null
         _uiState.value = GameUiState(
             board = board,
@@ -407,6 +422,7 @@ class GameViewModel : ViewModel() {
             mode = GameMode.VS_AI,
             myColor = myColor,
             aiDifficulty = difficulty,
+            maiaElo = saved.maiaElo,
             gameStarted = true,
             lastMove = lastMove
         )
@@ -444,7 +460,8 @@ class GameViewModel : ViewModel() {
                 incrementSeconds = lastVsAiSettings?.third?.incrementSeconds ?: 0,
                 whiteMillis = clockState?.whiteMillis ?: -1,
                 blackMillis = clockState?.blackMillis ?: -1,
-                movesUci = if (Notation.isStandardStart(state.startBoard)) moveLog.joinToString(" ") else ""
+                movesUci = if (Notation.isStandardStart(state.startBoard)) moveLog.joinToString(" ") else "",
+                maiaElo = state.maiaElo
             )
         )
         _resumable.value = resumeInfoOf(state)
@@ -602,7 +619,7 @@ class GameViewModel : ViewModel() {
         val result = resultFor(status, newBoard, state.myColor)
         when (state.mode) {
             GameMode.VS_AI -> {
-                if (result != null) recordAiResult(state.aiDifficulty, result)
+                if (result != null) recordAiResult(state.aiDifficulty, result, state.maiaElo)
                 if (status == GameStatus.ONGOING) {
                     persistIfResumable()
                     triggerAiMoveIfNeeded()
@@ -712,9 +729,9 @@ class GameViewModel : ViewModel() {
         else -> null
     }
 
-    private fun recordAiResult(difficulty: AiDifficulty, result: Double) {
+    private fun recordAiResult(difficulty: AiDifficulty, result: Double, maiaElo: Int? = null) {
         Stats.recordResult(result)
-        ProfileStore.applyEloDelta(ProfileStore.aiNominalElo(difficulty), result)
+        ProfileStore.applyEloDelta(maiaElo ?: ProfileStore.aiNominalElo(difficulty), result)
     }
 
     // endregion
@@ -725,8 +742,9 @@ class GameViewModel : ViewModel() {
         difficulty: AiDifficulty,
         myColor: PieceColor,
         timeControl: TimeControl,
-        randomColor: Boolean = false
-    ) = startAiGame(difficulty, myColor, timeControl, randomColor, GameMode.VS_AI)
+        randomColor: Boolean = false,
+        maiaElo: Int? = null
+    ) = startAiGame(difficulty, myColor, timeControl, randomColor, GameMode.VS_AI, maiaElo)
 
     /** Vs Coach: the same game against the AI, with a short offline note after each of my moves. */
     fun startVsCoach(
@@ -741,9 +759,11 @@ class GameViewModel : ViewModel() {
         myColor: PieceColor,
         timeControl: TimeControl,
         randomColor: Boolean,
-        mode: GameMode
+        mode: GameMode,
+        maiaElo: Int? = null
     ) {
         lastVsAiRandomColor = randomColor
+        lastVsAiMaiaElo = maiaElo
         cancelAi()
         // A coach game is casual and is not saved over the resumable game against the AI.
         if (mode == GameMode.VS_AI) clearSavedGame()
@@ -756,6 +776,7 @@ class GameViewModel : ViewModel() {
             startBoard = start,
             mode = mode,
             aiDifficulty = difficulty,
+            maiaElo = maiaElo,
             myColor = myColor,
             gameStarted = true
         )
@@ -772,7 +793,7 @@ class GameViewModel : ViewModel() {
         if (_uiState.value.mode == GameMode.VS_COACH) {
             startVsCoach(settings.first, color, settings.third, randomColor = lastVsAiRandomColor)
         } else {
-            startVsAi(settings.first, color, settings.third, randomColor = lastVsAiRandomColor)
+            startVsAi(settings.first, color, settings.third, randomColor = lastVsAiRandomColor, maiaElo = lastVsAiMaiaElo)
         }
     }
 
@@ -807,11 +828,22 @@ class GameViewModel : ViewModel() {
             if (aiColor == PieceColor.WHITE) it.whiteMillis else it.blackMillis
         }
         val incrementMillis = (lastVsAiSettings?.third?.incrementSeconds ?: 0) * 1000L
+        val maiaElo = state.maiaElo
         aiJob = viewModelScope.launch {
             val move = withContext(Dispatchers.Default) {
                 // Stops thinking as soon as the game is left or the move is no longer wanted.
-                ChessAI.bestMove(
-                    boardAtStart, state.aiDifficulty, history, clockMillis, incrementMillis,
+                val human = if (maiaElo != null) {
+                    maiaOrNull()?.bestMove(
+                        boardAtStart, maiaElo,
+                        opponentElo = ProfileStore.get().elo.coerceIn(600, 2800),
+                        isCancelled = { !isActive }
+                    )
+                } else null
+                // Maia is a policy net: when it cannot run, a weak engine level keeps the game playable.
+                human ?: ChessAI.bestMove(
+                    boardAtStart,
+                    if (maiaElo != null) fallbackDifficulty(maiaElo) else state.aiDifficulty,
+                    history, clockMillis, incrementMillis,
                     isCancelled = { !isActive }
                 )
             }
@@ -820,6 +852,17 @@ class GameViewModel : ViewModel() {
                 now.status != GameStatus.ONGOING) return@launch
             if (move != null) makeMove(move)
         }
+    }
+
+    private fun maiaOrNull(): MaiaAI? = appContext?.let { context ->
+        maiaAI ?: MaiaAI(context).also { maiaAI = it }
+    }
+
+    /** Engine level used when Maia cannot run, close to the chosen Maia Elo. */
+    private fun fallbackDifficulty(maiaElo: Int): AiDifficulty = when {
+        maiaElo <= 1100 -> AiDifficulty.EASY
+        maiaElo <= 1500 -> AiDifficulty.MEDIUM
+        else -> AiDifficulty.HARD
     }
 
     // endregion
@@ -1786,7 +1829,7 @@ class GameViewModel : ViewModel() {
             }
             GameMode.VS_AI, GameMode.VS_COACH -> {
                 cancelAi()
-                recordAiResult(state.aiDifficulty, 0.0)
+                recordAiResult(state.aiDifficulty, 0.0, state.maiaElo)
                 if (state.mode == GameMode.VS_AI) clearSavedGame()
             }
             GameMode.LOCAL -> clearLocal()
@@ -2036,7 +2079,7 @@ class GameViewModel : ViewModel() {
                     flag == current.myColor -> 0.0
                     else -> 1.0
                 }
-                recordAiResult(current.aiDifficulty, result)
+                recordAiResult(current.aiDifficulty, result, current.maiaElo)
                 if (current.mode == GameMode.VS_AI) clearSavedGame()
                 _uiState.value = current.copy(
                     status = if (draw) GameStatus.TIMEOUT_DRAW else GameStatus.TIMEOUT,

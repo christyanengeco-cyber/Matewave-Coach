@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the Maia-2 human-like bot, kept in their own file to avoid merge conflicts. -->
+<resources>
+    <string name="maia_name">Human-like (Maia)</string>
+    <string name="maia_engine">Classic AI</string>
+    <string name="maia_level_label">Maia level</string>
+    <string name="maia_desc">A neural net that plays like a human, mistakes included</string>
+    <string name="maia_level_name">Maia %1$d</string>
+    <string name="game_maia_name">Maia · %1$d</string>
+</resources>

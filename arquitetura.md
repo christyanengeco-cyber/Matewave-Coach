@@ -116,7 +116,7 @@ Princípios:
 2. **Offline primeiro.** Review e templates funcionam sem chave; a chave só habilita o texto melhor e o chat.
 3. **Chave do usuário no Keystore.** Preferências guardam apenas o texto cifrado; excluído do backup.
 4. **Nada do Matewave original muda de comportamento.** Coach é um pacote novo + rotas + botões.
-5. **Sem modelo de xadrez embutido no LLM.** Para sparring/estilo humano, o candidato é Maia-2 (MIT) numa fase futura.
+5. **Sem modelo de xadrez embutido no LLM.** Para sparring/estilo humano, o oponente é Maia-2 (MIT) rodando localmente em ONNX Runtime; Stockfish continua analisando as partidas.
 
 ## Riscos conhecidos
 

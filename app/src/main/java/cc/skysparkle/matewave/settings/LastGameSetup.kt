@@ -13,6 +13,15 @@ class LastGameSetup(context: Context) {
         get() = AiDifficulty.entries.firstOrNull { it.name == prefs.getString("ai_difficulty", null) } ?: AiDifficulty.MEDIUM
         set(value) { prefs.edit().putString("ai_difficulty", value.name).apply() }
 
+    /** true when the last computer opponent was the human-like Maia bot instead of the classic levels. */
+    var maiaOpponent: Boolean
+        get() = prefs.getBoolean("maia_opponent", false)
+        set(value) { prefs.edit().putBoolean("maia_opponent", value).apply() }
+
+    var maiaElo: Int
+        get() = prefs.getInt("maia_elo", 1500)
+        set(value) { prefs.edit().putInt("maia_elo", value).apply() }
+
     /** null means a random colour. */
     var aiColor: PieceColor?
         get() = when (prefs.getString("ai_color", "W")) { "W" -> PieceColor.WHITE; "B" -> PieceColor.BLACK; else -> null }

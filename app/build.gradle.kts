@@ -136,6 +136,10 @@ dependencies {
 
     implementation(libs.zxing.core)
 
+    // Human-like Maia-2 bot (ONNX model in assets); the JVM artifact runs the same model in unit tests.
+    implementation(libs.onnxruntime.android)
+
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    testImplementation(libs.onnxruntime)
 }
