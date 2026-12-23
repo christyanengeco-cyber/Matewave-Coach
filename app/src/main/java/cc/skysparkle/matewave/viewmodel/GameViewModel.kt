@@ -887,9 +887,10 @@ class GameViewModel : ViewModel() {
         book: Boolean
     ) {
         val startBoard = _uiState.value.startBoard
+        val res = appContext?.resources
         viewModelScope.launch {
             val note = withContext(Dispatchers.Default) {
-                VsCoachFeedback.note(ply, before, move, after, mark = mark, bookMove = book)
+                VsCoachFeedback.note(ply, before, move, after, mark = mark, bookMove = book, res = res)
             }
             val current = _uiState.value
             if (current.mode != GameMode.VS_COACH || current.startBoard !== startBoard) return@launch
@@ -2241,7 +2242,7 @@ class GameViewModel : ViewModel() {
         if (mark == note.mark && bestSan == note.bestSan) return note
         return VsCoachFeedback.note(
             note.ply, board, analysisMoves[note.ply], analysisBoards[note.ply + 1],
-            mark = mark, bestSan = bestSan, bookMove = note.ply < bookPlies
+            mark = mark, bestSan = bestSan, bookMove = note.ply < bookPlies, res = appContext?.resources
         )
     }
 

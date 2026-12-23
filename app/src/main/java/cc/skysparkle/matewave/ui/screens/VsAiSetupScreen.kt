@@ -99,8 +99,10 @@ fun VsAiSetupScreen(
                             onStartLocal(localTime)
                         } else {
                             last.aiDifficulty = difficulty
-                            last.maiaOpponent = maia
-                            last.maiaElo = maiaElo
+                            if (!coach) {
+                                last.maiaOpponent = maia
+                                last.maiaElo = maiaElo
+                            }
                             last.aiColor = color
                             last.aiTime = timeControl
                             if (coach) onStartCoach(difficulty, color, timeControl) else onStart(difficulty, color, timeControl, if (maiaActive) maiaElo else null)

@@ -1,5 +1,7 @@
 package cc.skysparkle.matewave.coach
 
+import android.content.res.Resources
+import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.engine.ChessEngine
 import cc.skysparkle.matewave.engine.GameStatus
@@ -38,10 +40,15 @@ object PgnImport {
         val sans: List<String> get() = moves.map { it.san }
     }
 
-    /** Parses the first game in [text]. Throws [IllegalArgumentException] when it cannot be read. */
-    fun parse(text: String): ImportedGame {
+    /**
+     * Parses the first game in [text]. Throws [IllegalArgumentException] when it cannot be read;
+     * with [res] the message is localized, otherwise it stays English.
+     */
+    fun parse(text: String, res: Resources? = null): ImportedGame {
         val clean = text.trim().removePrefix("\uFEFF")
-        if (clean.isEmpty()) throw IllegalArgumentException("The PGN is empty.")
+        if (clean.isEmpty()) {
+            throw IllegalArgumentException(coachText(res, R.string.coach_text_pgn_empty, "The PGN is empty."))
+        }
         val headers = LinkedHashMap<String, String>()
         val moveText = StringBuilder()
         var inMoves = false
@@ -60,7 +67,11 @@ object PgnImport {
         }
 
         val startBoard = headers["FEN"]?.takeIf { it.isNotBlank() }?.let { fen ->
-            runCatching { Board.fromFen(fen) }.getOrElse { throw IllegalArgumentException("Invalid FEN header: $fen") }
+            runCatching { Board.fromFen(fen) }.getOrElse {
+                throw IllegalArgumentException(
+                    coachText(res, R.string.coach_text_pgn_invalid_fen, "Invalid FEN header: %1\$s", fen)
+                )
+            }
         } ?: Board.startPosition()
 
         val sans = ArrayList<String>()
@@ -170,7 +181,11 @@ object PgnImport {
                     val move = Notation.fromSan(board, body, legal)
                         ?: Notation.fromUci(board, body)
                         ?: throw IllegalArgumentException(
-                            "Illegal move \"$token\": no legal move matches it in the position after ${movesSummary(sans)}"
+                            coachText(
+                                res, R.string.coach_text_pgn_illegal_move,
+                                "Illegal move \"%1\$s\": no legal move matches it in the position after %2\$s",
+                                token, movesSummary(sans, res)
+                            )
                         )
                     val san = Notation.toSan(board, move, legal, withCheck = true)
                     val uci = move.toUci()
@@ -180,7 +195,9 @@ object PgnImport {
                 }
             }
         }
-        if (sans.isEmpty()) throw IllegalArgumentException("No moves found in the PGN.")
+        if (sans.isEmpty()) {
+            throw IllegalArgumentException(coachText(res, R.string.coach_text_pgn_no_moves, "No moves found in the PGN."))
+        }
         val result = resultToken ?: headers["Result"]?.takeIf { it in RESULTS } ?: "*"
         val termination = headers["Termination"]?.lowercase().orEmpty()
         val mate = legal.isEmpty()
@@ -227,8 +244,12 @@ object PgnImport {
         )
     }
 
-    private fun movesSummary(sans: List<String>): String =
-        if (sans.isEmpty()) "the start" else sans.takeLast(6).joinToString(" ")
+    private fun movesSummary(sans: List<String>, res: Resources?): String =
+        if (sans.isEmpty()) {
+            coachText(res, R.string.coach_text_pgn_start, "the start")
+        } else {
+            sans.takeLast(6).joinToString(" ")
+        }
 
     private fun unescape(value: String): String =
         value.replace("\\\"", "\"").replace("\\\\", "\\")

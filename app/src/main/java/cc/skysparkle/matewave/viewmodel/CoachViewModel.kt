@@ -17,6 +17,7 @@ import cc.skysparkle.matewave.coach.CoachSettings
 import cc.skysparkle.matewave.coach.CoachTemplates
 import cc.skysparkle.matewave.coach.PgnImport
 import cc.skysparkle.matewave.coach.local.LocalCoachModel
+import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.lichess.LichessCloud
 import cc.skysparkle.matewave.openings.OpeningBook
@@ -58,6 +59,9 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(CoachUiState())
     val state: StateFlow<CoachUiState> = _state
 
+    private fun str(id: Int, vararg args: Any): String =
+        getApplication<Application>().getString(id, *args)
+
     private var analysisJob: Job? = null
     private var aiJob: Job? = null
     private var chatJob: Job? = null
@@ -65,7 +69,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     /** Parses a pasted PGN and reviews it with Stockfish, then builds the offline comments. */
     fun importPgn(text: String) {
         if (text.isBlank()) {
-            _state.update { it.copy(error = "Paste a PGN first.") }
+            _state.update { it.copy(error = str(R.string.coach_pgn_empty)) }
             return
         }
         analysisJob?.cancel()
@@ -73,9 +77,9 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         chatJob?.cancel()
         _state.value = CoachUiState(analyzing = true)
         val imported = try {
-            PgnImport.parse(text)
+            PgnImport.parse(text, getApplication<Application>().resources)
         } catch (e: IllegalArgumentException) {
-            _state.update { it.copy(analyzing = false, error = e.message ?: "Could not read the PGN.") }
+            _state.update { it.copy(analyzing = false, error = e.message ?: str(R.string.coach_text_err_read_pgn)) }
             return
         }
         val meta = imported.meta
@@ -140,7 +144,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                _state.update { it.copy(analyzing = false, error = e.message ?: "The review could not be finished.") }
+                _state.update { it.copy(analyzing = false, error = e.message ?: str(R.string.coach_text_err_review)) }
             }
         }
     }
@@ -154,11 +158,12 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun templateComments(dossier: CoachDossier): Map<Int, String> {
         val model = localModel()
-        return dossier.moves.associate { it.ply to (model?.comment(it) ?: CoachTemplates.comment(it)) }
+        val res = getApplication<Application>().resources
+        return dossier.moves.associate { it.ply to (model?.comment(it) ?: CoachTemplates.comment(it, res)) }
     }
 
     private fun offlineSummary(dossier: CoachDossier): String =
-        localModel()?.summary(dossier) ?: CoachTemplates.summary(dossier)
+        localModel()?.summary(dossier) ?: CoachTemplates.summary(dossier, getApplication<Application>().resources)
 
     /** Asks the configured AI for a summary and per-move comments; offline comments stay if it fails. */
     fun generateWithAi() {
@@ -166,13 +171,13 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val context = getApplication<Application>()
         if (!CoachSettings.isReady(context)) {
             _state.update {
-                it.copy(aiError = "AI is off. In Coach settings, turn on AI, add your API key and check the base URL and model.")
+                it.copy(aiError = str(R.string.coach_text_err_ai_not_ready))
             }
             return
         }
         val apiKey = CoachSettings.apiKey(context)
         if (apiKey.isNullOrBlank()) {
-            _state.update { it.copy(aiError = "No API key saved. Add one in Coach settings.") }
+            _state.update { it.copy(aiError = str(R.string.coach_text_err_no_key)) }
             return
         }
         aiJob?.cancel()
@@ -185,12 +190,12 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
             CoachMessage("user", CoachPrompts.gamePrompt(dossier))
         )
         aiJob = viewModelScope.launch {
-            val result = CoachClient.complete(baseUrl, model, apiKey, messages)
+            val result = CoachClient.complete(baseUrl, model, apiKey, messages, res = context.resources)
             result.onSuccess { content ->
                 val reply = CoachPrompts.parseReply(content, allowed)
                 if (reply == null) {
                     _state.update {
-                        it.copy(generating = false, aiError = "The AI answer could not be read. Showing the offline comments.")
+                        it.copy(generating = false, aiError = str(R.string.coach_text_err_ai_reply))
                     }
                 } else {
                     _state.update { state ->
@@ -206,7 +211,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }.onFailure { e ->
-                _state.update { it.copy(generating = false, aiError = e.message ?: "Could not reach the AI service.") }
+                _state.update { it.copy(generating = false, aiError = e.message ?: str(R.string.coach_text_err_ai_unreachable)) }
             }
         }
     }
@@ -230,10 +235,10 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
             val move = dossier.moveAt(ply)
             val model = localModel()
             val answer = when {
-                move == null -> "Select a move first."
+                move == null -> context.getString(R.string.coach_text_select_move)
                 model != null -> model.chatAnswer(move)
-                else -> CoachTemplates.chatAnswer(move) +
-                    " (Offline answer. Add an API key in Coach settings to ask the AI directly.)"
+                else -> CoachTemplates.chatAnswer(move, context.resources) +
+                    " " + context.getString(R.string.coach_text_offline_suffix)
             }
             _state.update { it.copy(chat = withQuestion + CoachChatMessage(false, answer)) }
             return
@@ -241,7 +246,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val apiKey = CoachSettings.apiKey(context)
         if (apiKey.isNullOrBlank()) {
             _state.update {
-                it.copy(chat = withQuestion + CoachChatMessage(false, "No API key saved. Add one in Coach settings."))
+                it.copy(chat = withQuestion + CoachChatMessage(false, context.getString(R.string.coach_text_err_no_key)))
             }
             return
         }
@@ -255,10 +260,10 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
             CoachMessage("user", CoachPrompts.chatPrompt(dossier, ply, text, history))
         )
         chatJob = viewModelScope.launch {
-            val result = CoachClient.complete(baseUrl, model, apiKey, messages)
+            val result = CoachClient.complete(baseUrl, model, apiKey, messages, res = context.resources)
             val answer = result.fold(
                 onSuccess = { it.trim() },
-                onFailure = { "Could not get an answer: ${it.message ?: "network error"}" }
+                onFailure = { context.getString(R.string.coach_text_err_answer, it.message ?: context.getString(R.string.coach_text_err_network)) }
             )
             if (_state.value.selectedPly != ply) return@launch
             _state.update { it.copy(chatBusy = false, chat = it.chat + CoachChatMessage(false, answer)) }

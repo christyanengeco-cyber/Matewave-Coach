@@ -1,5 +1,7 @@
 package cc.skysparkle.matewave.coach
 
+import android.content.res.Resources
+import cc.skysparkle.matewave.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -27,13 +29,20 @@ object CoachClient {
         model: String,
         apiKey: String,
         messages: List<CoachMessage>,
-        temperature: Double = 0.3
+        temperature: Double = 0.3,
+        res: Resources? = null
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            require(apiKey.isNotBlank()) { "Add your API key in Coach settings first." }
-            require(model.isNotBlank()) { "Set a model name in Coach settings first." }
+            require(apiKey.isNotBlank()) {
+                coachText(res, R.string.coach_text_api_key_missing, "Add your API key in Coach settings first.")
+            }
+            require(model.isNotBlank()) {
+                coachText(res, R.string.coach_text_model_missing, "Set a model name in Coach settings first.")
+            }
             val url = endpoint(baseUrl)
-            require(url.startsWith("https://")) { "The base URL must start with https://" }
+            require(url.startsWith("https://")) {
+                coachText(res, R.string.coach_text_https_required, "The base URL must start with https://")
+            }
 
             val body = JSONObject().apply {
                 put("model", model.trim())
@@ -67,12 +76,16 @@ object CoachClient {
                     val detail = runCatching {
                         JSONObject(text).optJSONObject("error")?.optString("message")
                     }.getOrNull()?.takeIf { it.isNotBlank() }
-                    throw IllegalStateException(detail?.take(300) ?: "The API answered with HTTP $code.")
+                    throw IllegalStateException(
+                        detail?.take(300) ?: coachText(res, R.string.coach_text_http_error, "The API answered with HTTP %1\$d.", code)
+                    )
                 }
                 val content = JSONObject(text)
                     .optJSONArray("choices")?.optJSONObject(0)
                     ?.optJSONObject("message")?.optString("content").orEmpty()
-                if (content.isBlank()) throw IllegalStateException("The API returned an empty answer.")
+                if (content.isBlank()) {
+                    throw IllegalStateException(coachText(res, R.string.coach_text_empty_answer, "The API returned an empty answer."))
+                }
                 content
             } finally {
                 connection.disconnect()

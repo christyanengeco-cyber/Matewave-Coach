@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vscoach_title">Contra o treinador</string>
+    <string name="vscoach_menu_subtitle">Jogue com uma dica após cada lance</string>
+    <string name="vscoach_tab">Treinador</string>
+    <string name="vscoach_description">O computador joga normalmente. Depois de cada lance seu, o treinador escreve uma nota curta sobre ele, offline e sem parar o relógio.</string>
+    <string name="vscoach_play_summary">Jogar contra o treinador · %1$s · %2$s</string>
+    <string name="vscoach_note_dismiss">Fechar a nota do treinador</string>
+</resources>

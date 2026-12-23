@@ -59,6 +59,7 @@ fun SettingsScreen(
     onOpenLicenses: () -> Unit,
     onOpenShare: () -> Unit,
     onOpenGuide: () -> Unit,
+    onOpenFeatures: () -> Unit = {},
     onOpenLichess: () -> Unit = {},
     onOpenEBoard: () -> Unit = {},
     onOpenCoach: () -> Unit = {}
@@ -195,6 +196,14 @@ fun SettingsScreen(
                 icon = R.drawable.ic_policy,
                 chevron = true,
                 onClick = { cc.skysparkle.matewave.settings.AppLinks.open(context, cc.skysparkle.matewave.settings.AppLinks.PRIVACY_POLICY) }
+            )
+            ListDivider()
+            ListRow(
+                title = stringResource(R.string.features_menu),
+                subtitle = stringResource(R.string.features_menu_subtitle),
+                icon = R.drawable.ic_study,
+                chevron = true,
+                onClick = onOpenFeatures
             )
             ListDivider()
             ListRow(

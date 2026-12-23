@@ -28,6 +28,8 @@ import java.util.Random
 class MaiaAI(private val context: Context) {
     @Volatile private var session: OrtSession? = null
     @Volatile private var vocab: Map<String, Int>? = null
+    /** Set when the model could not be loaded, so it is not read again on every move. */
+    @Volatile private var failed = false
 
     private fun session(): OrtSession {
         session?.let { return it }
@@ -68,12 +70,12 @@ class MaiaAI(private val context: Context) {
     ): Move? {
         val legal = ChessEngine.legalMoves(board)
         if (legal.size <= 1) return legal.firstOrNull()
-        if (isCancelled()) return null
+        if (isCancelled() || failed) return null
         return runCatching {
             val probabilities = maiaMoveProbabilities(session(), vocab(), board, elo, opponentElo)
                 ?: return null
             MaiaPolicy.sample(probabilities, random)
-        }.getOrNull()
+        }.onFailure { failed = true }.getOrNull()
     }
 
     private companion object {

@@ -1,5 +1,7 @@
 package cc.skysparkle.matewave.coach
 
+import android.content.res.Resources
+import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.analysis.MoveMark
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.engine.ChessEngine
@@ -22,7 +24,8 @@ data class VsCoachNote(
 /**
  * Offline coach of the "Vs Coach" mode: a one-line comment written only from facts of the position,
  * plus the Stockfish mark when the background analysis already has it. It never searches, so the
- * game always goes on whether or not a note is produced.
+ * game always goes on whether or not a note is produced. With [Resources] the note is localized;
+ * without them it stays English.
  */
 object VsCoachFeedback {
 
@@ -33,7 +36,8 @@ object VsCoachFeedback {
         after: Board,
         mark: MoveMark? = null,
         bestSan: String? = null,
-        bookMove: Boolean = false
+        bookMove: Boolean = false,
+        res: Resources? = null
     ): VsCoachNote {
         val san = Notation.toSan(before, move)
         val captured = before.squares[move.to]
@@ -42,20 +46,32 @@ object VsCoachFeedback {
         val check = !mate && ChessEngine.isInCheck(after, after.sideToMove)
 
         val verdict = when {
-            mate -> "Checkmate with $san. Well finished!"
-            mark != null -> markText(mark, san, bestSan)
-            bookMove -> "$san is opening theory: develop your pieces and fight for the centre."
-            captured != null || move.isEnPassant -> "$san wins ${article(captured?.type ?: PieceType.PAWN)}."
-            move.promotion != null -> "$san promotes: a new piece decides the endgame."
-            move.isCastleKingSide || move.isCastleQueenSide -> "$san castles: the king is safer and the rook joins."
-            check -> "$san gives check: look for the follow-up."
-            else -> quietText(ply)
+            mate -> coachText(res, R.string.coach_text_vs_checkmate, "Checkmate with %1\$s. Well finished!", san)
+            mark != null -> markText(mark, san, bestSan, res)
+            bookMove -> coachText(
+                res, R.string.coach_text_vs_book,
+                "%1\$s is opening theory: develop your pieces and fight for the centre.", san
+            )
+            captured != null || move.isEnPassant -> coachText(
+                res, R.string.coach_text_vs_capture, "%1\$s wins %2\$s.",
+                san, article(captured?.type ?: PieceType.PAWN, res)
+            )
+            move.promotion != null -> coachText(
+                res, R.string.coach_text_vs_promotion, "%1\$s promotes: a new piece decides the endgame.", san
+            )
+            move.isCastleKingSide || move.isCastleQueenSide -> coachText(
+                res, R.string.coach_text_vs_castle, "%1\$s castles: the king is safer and the rook joins.", san
+            )
+            check -> coachText(res, R.string.coach_text_vs_check, "%1\$s gives check: look for the follow-up.", san)
+            else -> quietText(ply, res)
         }
 
         // A sacrifice marked as best by the engine is not "hanging" anything: no warning then.
         val goodMark = mark != null && mark !in CoachMove.BAD_MARKS
         val warning = if (mate || goodMark) "" else bestOpponentCapture(after)?.let { (reply, net) ->
-            if (net >= 3) " Watch out: ${Notation.toSan(after, reply)} can win material." else ""
+            if (net >= 3) {
+                coachText(res, R.string.coach_text_vs_warning, " Watch out: %1\$s can win material.", Notation.toSan(after, reply))
+            } else ""
         } ?: ""
 
         return VsCoachNote(ply, verdict + warning, mark, bestSan)
@@ -80,29 +96,47 @@ object VsCoachFeedback {
         return best
     }
 
-    private fun markText(mark: MoveMark, san: String, bestSan: String?): String {
-        val better = if (bestSan != null) " $bestSan was stronger." else ""
+    private fun markText(mark: MoveMark, san: String, bestSan: String?, res: Resources?): String {
+        val better = if (bestSan != null) {
+            coachText(res, R.string.coach_text_vs_better, " %1\$s was stronger.", bestSan)
+        } else ""
         return when (mark) {
-            MoveMark.BRILLIANT -> "$san is brilliant: a sacrifice that keeps the win."
-            MoveMark.GREAT -> "$san is great: the only move that keeps the advantage."
-            MoveMark.BEST -> "$san is the engine's best move."
-            MoveMark.EXCELLENT -> "$san is excellent."
-            MoveMark.GOOD -> "$san is a good move."
-            MoveMark.BOOK -> "$san is opening theory."
-            MoveMark.INACCURACY -> "$san is an inaccuracy.$better"
-            MoveMark.MISTAKE -> "$san is a mistake.$better"
-            MoveMark.MISS -> "$san misses a chance.$better"
-            MoveMark.BLUNDER -> "$san is a blunder.$better"
+            MoveMark.BRILLIANT -> coachText(
+                res, R.string.coach_text_vs_mark_brilliant, "%1\$s is brilliant: a sacrifice that keeps the win.", san
+            )
+            MoveMark.GREAT -> coachText(
+                res, R.string.coach_text_vs_mark_great, "%1\$s is great: the only move that keeps the advantage.", san
+            )
+            MoveMark.BEST -> coachText(res, R.string.coach_text_vs_mark_best, "%1\$s is the engine's best move.", san)
+            MoveMark.EXCELLENT -> coachText(res, R.string.coach_text_vs_mark_excellent, "%1\$s is excellent.", san)
+            MoveMark.GOOD -> coachText(res, R.string.coach_text_vs_mark_good, "%1\$s is a good move.", san)
+            MoveMark.BOOK -> coachText(res, R.string.coach_text_vs_mark_book, "%1\$s is opening theory.", san)
+            MoveMark.INACCURACY -> coachText(
+                res, R.string.coach_text_vs_mark_inaccuracy, "%1\$s is an inaccuracy.%2\$s", san, better
+            )
+            MoveMark.MISTAKE -> coachText(res, R.string.coach_text_vs_mark_mistake, "%1\$s is a mistake.%2\$s", san, better)
+            MoveMark.MISS -> coachText(res, R.string.coach_text_vs_mark_miss, "%1\$s misses a chance.%2\$s", san, better)
+            MoveMark.BLUNDER -> coachText(res, R.string.coach_text_vs_mark_blunder, "%1\$s is a blunder.%2\$s", san, better)
         }
     }
 
-    private fun quietText(ply: Int): String = when (ply % 3) {
-        0 -> "Quiet move. Ask what your opponent threatens now."
-        1 -> "A calm move: improve your least active piece."
-        else -> "Solid. Keep your king safe and your pieces coordinated."
+    private fun quietText(ply: Int, res: Resources?): String = when (ply % 3) {
+        0 -> coachText(res, R.string.coach_text_vs_quiet_0, "Quiet move. Ask what your opponent threatens now.")
+        1 -> coachText(res, R.string.coach_text_vs_quiet_1, "A calm move: improve your least active piece.")
+        else -> coachText(res, R.string.coach_text_vs_quiet_2, "Solid. Keep your king safe and your pieces coordinated.")
     }
 
-    private fun article(type: PieceType): String = "a ${pieceName(type)}"
+    private fun article(type: PieceType, res: Resources?): String =
+        res?.getString(pieceRes(type)) ?: "a ${pieceName(type)}"
+
+    private fun pieceRes(type: PieceType): Int = when (type) {
+        PieceType.PAWN -> R.string.coach_text_piece_pawn
+        PieceType.KNIGHT -> R.string.coach_text_piece_knight
+        PieceType.BISHOP -> R.string.coach_text_piece_bishop
+        PieceType.ROOK -> R.string.coach_text_piece_rook
+        PieceType.QUEEN -> R.string.coach_text_piece_queen
+        PieceType.KING -> R.string.coach_text_piece_king
+    }
 
     private fun pieceName(type: PieceType): String = when (type) {
         PieceType.PAWN -> "pawn"

@@ -32,6 +32,7 @@ import cc.skysparkle.matewave.ui.components.GlassButton
 import cc.skysparkle.matewave.ui.components.GlassCard
 import cc.skysparkle.matewave.ui.components.GlassOutlinedButton
 import cc.skysparkle.matewave.ui.components.GlassProgress
+import cc.skysparkle.matewave.ui.components.localLabel
 import cc.skysparkle.matewave.ui.theme.ChessGreen
 import cc.skysparkle.matewave.ui.theme.OnAccent
 import cc.skysparkle.matewave.ui.theme.ink
@@ -162,7 +163,7 @@ fun ArenaScreen(viewModel: ArenaViewModel, onBack: () -> Unit) {
                     )
                     if (card.theme != CoachTheme.POSITIONAL && card.theme != CoachTheme.OPENING) {
                         Text(
-                            stringResource(R.string.arena_theme, card.theme.label),
+                            stringResource(R.string.arena_theme, card.theme.localLabel()),
                             color = ink.copy(alpha = 0.65f),
                             style = MaterialTheme.typography.bodySmall
                         )

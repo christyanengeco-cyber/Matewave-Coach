@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="maia_name">Humano (Maia)</string>
+    <string name="maia_engine">IA clássica</string>
+    <string name="maia_level_label">Nível da Maia</string>
+    <string name="maia_desc">Uma rede neural que joga como um humano, erros incluídos</string>
+    <string name="maia_level_name">Maia %1$d</string>
+    <string name="game_maia_name">Maia · %1$d</string>
+</resources>

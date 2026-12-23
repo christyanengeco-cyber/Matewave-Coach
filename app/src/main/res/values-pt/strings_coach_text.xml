@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brazilian Portuguese texts of the offline coach (comments, summaries, Vs Coach notes). -->
+<resources>
+    <!-- Enum labels -->
+    <string name="coach_text_phase_opening">abertura</string>
+    <string name="coach_text_phase_middlegame">meio-jogo</string>
+    <string name="coach_text_phase_endgame">final</string>
+
+    <string name="coach_text_theme_book">abertura teórica</string>
+    <string name="coach_text_theme_opening">desenvolvimento na abertura</string>
+    <string name="coach_text_theme_missed_mate">mate perdido</string>
+    <string name="coach_text_theme_allowed_mate">mate permitido</string>
+    <string name="coach_text_theme_missed_win">vitória perdida</string>
+    <string name="coach_text_theme_hanging_piece">peça pendurada</string>
+    <string name="coach_text_theme_bad_trade">troca ruim</string>
+    <string name="coach_text_theme_fork">garfo</string>
+    <string name="coach_text_theme_check">xeque</string>
+    <string name="coach_text_theme_capture">captura</string>
+    <string name="coach_text_theme_promotion">promoção</string>
+    <string name="coach_text_theme_endgame">técnica de final</string>
+    <string name="coach_text_theme_positional">jogo posicional</string>
+
+    <string name="coach_text_cause_missed_mate">perdeu um mate forçado</string>
+    <string name="coach_text_cause_left_piece_hanging">deixou uma peça onde podia ser capturada</string>
+    <string name="coach_text_cause_bad_trade">fez uma troca ruim</string>
+    <string name="coach_text_cause_missed_threat">não viu a ameaça do adversário</string>
+    <string name="coach_text_cause_missed_win">não converteu uma posição vencedora</string>
+    <string name="coach_text_cause_overlooked_better_move">não viu um lance melhor</string>
+
+    <!-- Mark names -->
+    <string name="coach_text_mark_brilliant">Brilhante</string>
+    <string name="coach_text_mark_great">Grande lance</string>
+    <string name="coach_text_mark_best">Melhor lance</string>
+    <string name="coach_text_mark_excellent">Excelente</string>
+    <string name="coach_text_mark_good">Bom lance</string>
+    <string name="coach_text_mark_book">Lance de livro</string>
+    <string name="coach_text_mark_inaccuracy">Imprecisão</string>
+    <string name="coach_text_mark_mistake">Erro</string>
+    <string name="coach_text_mark_miss">Omissão</string>
+    <string name="coach_text_mark_blunder">Erro grave</string>
+    <string name="coach_text_mark_unscored">Não avaliado</string>
+
+    <string name="coach_text_side_white">Brancas</string>
+    <string name="coach_text_side_black">Pretas</string>
+
+    <!-- Template comments -->
+    <string name="coach_text_comment_unscored">%1$s ainda não foi avaliado pelo motor.</string>
+    <string name="coach_text_comment_book">%1$s é abertura teórica.</string>
+    <string name="coach_text_comment_best">%1$s é o melhor lance.</string>
+    <string name="coach_text_comment_excellent">%1$s é excelente</string>
+    <string name="coach_text_comment_good">%1$s é um bom lance</string>
+    <string name="coach_text_comment_brilliant">%1$s é um lance brilhante: um sacrifício que mantém as chances de vitória.</string>
+    <string name="coach_text_comment_great">%1$s é um grande lance: o único que mantém a vantagem.</string>
+    <string name="coach_text_comment_inaccuracy">%1$s é uma imprecisão</string>
+    <string name="coach_text_comment_mistake">%1$s é um erro</string>
+    <string name="coach_text_comment_miss">%1$s perde uma oportunidade</string>
+    <string name="coach_text_comment_blunder">%1$s é um erro grave</string>
+
+    <string name="coach_text_loss_note">\u0020(abre mão de cerca de %1$s%% das chances de vitória)</string>
+    <string name="coach_text_best_note">\u0020%1$s era o lance a jogar.</string>
+
+    <string name="coach_text_cause_note_missed_mate">\u0020Havia um mate forçado.</string>
+    <string name="coach_text_cause_note_left_piece_hanging">\u0020Deixa uma peça onde o adversário pode capturá-la.</string>
+    <string name="coach_text_cause_note_bad_trade">\u0020A troca é ruim: o adversário ganha material.</string>
+    <string name="coach_text_cause_note_missed_threat">\u0020Não vê a ameaça do adversário.</string>
+    <string name="coach_text_cause_note_missed_win">\u0020Deixa escapar uma posição vencedora.</string>
+
+    <string name="coach_text_theme_note_fork">\u0020Cria um garfo.</string>
+    <string name="coach_text_theme_note_check">\u0020Dá xeque.</string>
+    <string name="coach_text_theme_note_promotion">\u0020Promove um peão.</string>
+    <string name="coach_text_theme_note_capture">\u0020Ganha material.</string>
+
+    <!-- Summary -->
+    <string name="coach_text_summary_intro">%1$s contra %2$s (%3$s).</string>
+    <string name="coach_text_summary_accuracy">\u0020Precisão: %1$s.</string>
+    <string name="coach_text_summary_counts">\u0020Os dois lados: %1$s.</string>
+    <string name="coach_text_summary_key_moments">\u0020Momentos-chave: %1$s.</string>
+    <string name="coach_text_summary_no_mistakes">\u0020Nenhum erro grave se destacou.</string>
+
+    <plurals name="coach_text_blunders">
+        <item quantity="one">%d erro grave</item>
+        <item quantity="other">%d erros graves</item>
+    </plurals>
+    <plurals name="coach_text_misses">
+        <item quantity="one">%d oportunidade perdida</item>
+        <item quantity="other">%d oportunidades perdidas</item>
+    </plurals>
+    <plurals name="coach_text_mistakes">
+        <item quantity="one">%d erro</item>
+        <item quantity="other">%d erros</item>
+    </plurals>
+    <plurals name="coach_text_inaccuracies">
+        <item quantity="one">%d imprecisão</item>
+        <item quantity="other">%d imprecisões</item>
+    </plurals>
+    <plurals name="coach_text_bright">
+        <item quantity="one">%d lance ótimo ou brilhante</item>
+        <item quantity="other">%d lances ótimos ou brilhantes</item>
+    </plurals>
+
+    <!-- Chat -->
+    <string name="coach_text_chat_cause">Causa provável: %1$s.</string>
+    <string name="coach_text_chat_theme">Tema: %1$s.</string>
+    <string name="coach_text_chat_engine_agrees">O motor concorda que foi o lance mais forte.</string>
+
+    <!-- Vs Coach notes -->
+    <string name="coach_text_vs_checkmate">Xeque-mate com %1$s. Bem finalizado!</string>
+    <string name="coach_text_vs_book">%1$s é abertura teórica: desenvolva as peças e dispute o centro.</string>
+    <string name="coach_text_vs_capture">%1$s ganha %2$s.</string>
+    <string name="coach_text_vs_promotion">%1$s promove: uma nova peça decide o final.</string>
+    <string name="coach_text_vs_castle">%1$s roca: o rei fica mais seguro e a torre entra.</string>
+    <string name="coach_text_vs_check">%1$s dá xeque: procure a continuação.</string>
+    <string name="coach_text_vs_quiet_0">Lance calmo. Pergunte o que o adversário ameaça agora.</string>
+    <string name="coach_text_vs_quiet_1">Um lance tranquilo: melhore sua peça menos ativa.</string>
+    <string name="coach_text_vs_quiet_2">Sólido. Mantenha o rei seguro e as peças coordenadas.</string>
+    <string name="coach_text_vs_warning">\u0020Atenção: %1$s pode ganhar material.</string>
+    <string name="coach_text_vs_better">\u0020%1$s era mais forte.</string>
+
+    <string name="coach_text_vs_mark_brilliant">%1$s é brilhante: um sacrifício que mantém a vitória.</string>
+    <string name="coach_text_vs_mark_great">%1$s é ótimo: o único lance que mantém a vantagem.</string>
+    <string name="coach_text_vs_mark_best">%1$s é o melhor lance do motor.</string>
+    <string name="coach_text_vs_mark_excellent">%1$s é excelente.</string>
+    <string name="coach_text_vs_mark_good">%1$s é um bom lance.</string>
+    <string name="coach_text_vs_mark_book">%1$s é abertura teórica.</string>
+    <string name="coach_text_vs_mark_inaccuracy">%1$s é uma imprecisão.%2$s</string>
+    <string name="coach_text_vs_mark_mistake">%1$s é um erro.%2$s</string>
+    <string name="coach_text_vs_mark_miss">%1$s perde uma oportunidade.%2$s</string>
+    <string name="coach_text_vs_mark_blunder">%1$s é um erro grave.%2$s</string>
+
+    <string name="coach_text_piece_pawn">um peão</string>
+    <string name="coach_text_piece_knight">um cavalo</string>
+    <string name="coach_text_piece_bishop">um bispo</string>
+    <string name="coach_text_piece_rook">uma torre</string>
+    <string name="coach_text_piece_queen">uma dama</string>
+    <string name="coach_text_piece_king">um rei</string>
+
+    <!-- PGN import errors -->
+    <string name="coach_text_pgn_empty">O PGN está vazio.</string>
+    <string name="coach_text_pgn_invalid_fen">Cabeçalho FEN inválido: %1$s</string>
+    <string name="coach_text_pgn_illegal_move">Lance ilegal \"%1$s\": nenhum lance legal corresponde na posição após %2$s</string>
+    <string name="coach_text_pgn_no_moves">Nenhum lance encontrado no PGN.</string>
+    <string name="coach_text_pgn_start">o início</string>
+
+    <!-- AI client errors -->
+    <string name="coach_text_api_key_missing">Adicione sua chave de API nas configurações do Coach primeiro.</string>
+    <string name="coach_text_model_missing">Defina o nome do modelo nas configurações do Coach primeiro.</string>
+    <string name="coach_text_https_required">A URL base precisa começar com https://</string>
+    <string name="coach_text_http_error">A API respondeu com HTTP %1$d.</string>
+    <string name="coach_text_empty_answer">A API retornou uma resposta vazia.</string>
+
+    <!-- Coach screen messages -->
+    <string name="coach_text_err_read_pgn">Não foi possível ler o PGN.</string>
+    <string name="coach_text_err_review">Não foi possível concluir a análise.</string>
+    <string name="coach_text_err_ai_not_ready">A IA está desligada. Nas configurações do Coach, ligue a IA, adicione sua chave de API e confira a URL base e o modelo.</string>
+    <string name="coach_text_err_no_key">Nenhuma chave de API salva. Adicione uma nas configurações do Coach.</string>
+    <string name="coach_text_err_ai_reply">Não foi possível ler a resposta da IA. Mostrando os comentários offline.</string>
+    <string name="coach_text_err_ai_unreachable">Não foi possível falar com o serviço de IA.</string>
+    <string name="coach_text_err_answer">Não foi possível obter uma resposta: %1$s</string>
+    <string name="coach_text_err_network">erro de rede</string>
+    <string name="coach_text_select_move">Selecione um lance primeiro.</string>
+    <string name="coach_text_offline_suffix">(Resposta offline. Adicione uma chave de API nas configurações do Coach para perguntar à IA diretamente.)</string>
+</resources>

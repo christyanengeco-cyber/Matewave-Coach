@@ -268,7 +268,8 @@ fun CoachSettingsScreen(onBack: () -> Unit) {
                                 model = name,
                                 apiKey = key,
                                 messages = listOf(CoachMessage("user", "Reply with the single word: OK")),
-                                temperature = 0.0
+                                temperature = 0.0,
+                                res = context.resources
                             )
                             testing = false
                             result.onSuccess {

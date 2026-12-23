@@ -849,4 +849,34 @@
     <string name="arena_done_text">You solved %1$d of %2$d on the first try. Missed moves come back for review.</string>
     <string name="arena_reload">Train more</string>
     <string name="arena_train_mistakes">Train my mistakes</string>
+
+    <!-- Features reference -->
+    <string name="features_title">What the app can do</string>
+    <string name="features_menu">Features guide</string>
+    <string name="features_menu_subtitle">Every feature and what to tap</string>
+    <string name="features_intro">Everything Matewave can do and where to find it. No account or internet is needed for any of the offline parts.</string>
+    <string name="features_play_title">Start a game</string>
+    <string name="features_play_body">Tap \"Play it\" on the home screen: Vs AI (against the computer or a friend on this phone) or Vs a friend (nearby). Finished games are saved in My games with the review and rating change.</string>
+    <string name="features_ai_title">Playing the computer</string>
+    <string name="features_ai_body">In Vs AI choose the opponent: Classic AI with four levels, or Human-like (Maia) at 1100, 1500 or 1900 Elo, which plays like a person instead of the engine. Then pick your color and the time control.</string>
+    <string name="features_vscoach_title">Vs Coach</string>
+    <string name="features_vscoach_body">A normal game against the computer with a short note after each of your moves: what worked, what was weak and the better move. The note is offline and never blocks the clock.</string>
+    <string name="features_friends_title">Playing a friend nearby</string>
+    <string name="features_friends_body">Two players on one phone, or over Bluetooth / Wi-Fi nearby with the same app on both phones. Nearby players can also watch your games.</string>
+    <string name="features_lichess_title">Lichess</string>
+    <string name="features_lichess_body">Sign in in Account to play online, keep your ratings, find friends and follow games. Everything else keeps working without internet.</string>
+    <string name="features_puzzles_title">Puzzles</string>
+    <string name="features_puzzles_body">Tactics matched to your level, from the home screen. Solving them raises your level, so the puzzles and opponents get harder.</string>
+    <string name="features_learn_title">Learn</string>
+    <string name="features_learn_body">Lessons and openings along a learning path, with reminders when it is time to review what you learned.</string>
+    <string name="features_coach_title">Coach</string>
+    <string name="features_coach_body">Import any game: paste a PGN or open a file. Stockfish checks every move on the phone and the Coach explains accuracy, mistakes and the best move in plain words. Ask about any move in the chat. The AI part is optional: add a TokenHarbor key in Coach settings for longer answers; without it the comments still work offline.</string>
+    <string name="features_arena_title">Training arena</string>
+    <string name="features_arena_body">Drills built from the mistakes in your analyzed games. Open the Coach on a game and tap \"Train my mistakes\", or use the home card. Correct answers come back later and missed ones come back sooner.</string>
+    <string name="features_eboard_title">Electronic boards</string>
+    <string name="features_eboard_body">Connect a Chessnut, Millennium or DGT Pegasus board in Settings to play on a real board.</string>
+    <string name="features_look_title">Look and sound</string>
+    <string name="features_look_body">Appearance changes app colors, board, pieces and analysis display. Sounds, music and vibration are in Settings too.</string>
+    <string name="features_more_title">Data and privacy</string>
+    <string name="features_more_body">Backup and restore your data, share the app with a friend, check permissions and licenses, all in Settings. Your games stay on the phone; only the Coach sends anything, and only when you ask the AI.</string>
 </resources>

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English defaults for the offline coach texts (comments, summaries, Vs Coach notes).
+     The English fallback also lives in Kotlin so prompts and JVM tests run without resources. -->
+<resources>
+    <!-- Enum labels -->
+    <string name="coach_text_phase_opening">opening</string>
+    <string name="coach_text_phase_middlegame">middlegame</string>
+    <string name="coach_text_phase_endgame">endgame</string>
+
+    <string name="coach_text_theme_book">opening theory</string>
+    <string name="coach_text_theme_opening">opening development</string>
+    <string name="coach_text_theme_missed_mate">missed mate</string>
+    <string name="coach_text_theme_allowed_mate">allowed mate</string>
+    <string name="coach_text_theme_missed_win">missed win</string>
+    <string name="coach_text_theme_hanging_piece">hanging piece</string>
+    <string name="coach_text_theme_bad_trade">bad exchange</string>
+    <string name="coach_text_theme_fork">fork</string>
+    <string name="coach_text_theme_check">check</string>
+    <string name="coach_text_theme_capture">capture</string>
+    <string name="coach_text_theme_promotion">promotion</string>
+    <string name="coach_text_theme_endgame">endgame technique</string>
+    <string name="coach_text_theme_positional">positional play</string>
+
+    <string name="coach_text_cause_missed_mate">missed a forced mate</string>
+    <string name="coach_text_cause_left_piece_hanging">left a piece where it could be taken</string>
+    <string name="coach_text_cause_bad_trade">made a bad exchange</string>
+    <string name="coach_text_cause_missed_threat">overlooked the opponent\'s threat</string>
+    <string name="coach_text_cause_missed_win">did not convert a winning position</string>
+    <string name="coach_text_cause_overlooked_better_move">overlooked a better move</string>
+
+    <!-- Mark names -->
+    <string name="coach_text_mark_brilliant">Brilliant</string>
+    <string name="coach_text_mark_great">Great move</string>
+    <string name="coach_text_mark_best">Best move</string>
+    <string name="coach_text_mark_excellent">Excellent</string>
+    <string name="coach_text_mark_good">Good</string>
+    <string name="coach_text_mark_book">Book move</string>
+    <string name="coach_text_mark_inaccuracy">Inaccuracy</string>
+    <string name="coach_text_mark_mistake">Mistake</string>
+    <string name="coach_text_mark_miss">Miss</string>
+    <string name="coach_text_mark_blunder">Blunder</string>
+    <string name="coach_text_mark_unscored">Not scored</string>
+
+    <string name="coach_text_side_white">White</string>
+    <string name="coach_text_side_black">Black</string>
+
+    <!-- Template comments -->
+    <string name="coach_text_comment_unscored">%1$s has not been scored by the engine yet.</string>
+    <string name="coach_text_comment_book">%1$s is opening theory.</string>
+    <string name="coach_text_comment_best">%1$s is the best move.</string>
+    <string name="coach_text_comment_excellent">%1$s is excellent</string>
+    <string name="coach_text_comment_good">%1$s is a good move</string>
+    <string name="coach_text_comment_brilliant">%1$s is a brilliant move: a sacrifice that keeps the winning chances.</string>
+    <string name="coach_text_comment_great">%1$s is a great move: the only move that keeps the advantage.</string>
+    <string name="coach_text_comment_inaccuracy">%1$s is an inaccuracy</string>
+    <string name="coach_text_comment_mistake">%1$s is a mistake</string>
+    <string name="coach_text_comment_miss">%1$s misses a chance</string>
+    <string name="coach_text_comment_blunder">%1$s is a blunder</string>
+
+    <string name="coach_text_loss_note">\u0020(it gives up about %1$s%% of the winning chances)</string>
+    <string name="coach_text_best_note">\u0020%1$s was the move to play.</string>
+
+    <string name="coach_text_cause_note_missed_mate">\u0020A forced mate was available.</string>
+    <string name="coach_text_cause_note_left_piece_hanging">\u0020It leaves a piece where the opponent can take it.</string>
+    <string name="coach_text_cause_note_bad_trade">\u0020The exchange is bad: the opponent can win material.</string>
+    <string name="coach_text_cause_note_missed_threat">\u0020It overlooks the opponent\'s threat.</string>
+    <string name="coach_text_cause_note_missed_win">\u0020It lets a winning position slip.</string>
+
+    <string name="coach_text_theme_note_fork">\u0020It makes a fork.</string>
+    <string name="coach_text_theme_note_check">\u0020It gives check.</string>
+    <string name="coach_text_theme_note_promotion">\u0020It promotes a pawn.</string>
+    <string name="coach_text_theme_note_capture">\u0020It wins material.</string>
+
+    <!-- Summary -->
+    <string name="coach_text_summary_intro">%1$s vs %2$s (%3$s).</string>
+    <string name="coach_text_summary_accuracy">\u0020Accuracy: %1$s.</string>
+    <string name="coach_text_summary_counts">\u0020Both sides: %1$s.</string>
+    <string name="coach_text_summary_key_moments">\u0020Key moments: %1$s.</string>
+    <string name="coach_text_summary_no_mistakes">\u0020No major mistakes stood out.</string>
+
+    <plurals name="coach_text_blunders">
+        <item quantity="one">%d blunder</item>
+        <item quantity="other">%d blunders</item>
+    </plurals>
+    <plurals name="coach_text_misses">
+        <item quantity="one">%d missed chance</item>
+        <item quantity="other">%d missed chances</item>
+    </plurals>
+    <plurals name="coach_text_mistakes">
+        <item quantity="one">%d mistake</item>
+        <item quantity="other">%d mistakes</item>
+    </plurals>
+    <plurals name="coach_text_inaccuracies">
+        <item quantity="one">%d inaccuracy</item>
+        <item quantity="other">%d inaccuracies</item>
+    </plurals>
+    <plurals name="coach_text_bright">
+        <item quantity="one">%d great or brilliant move</item>
+        <item quantity="other">%d great or brilliant moves</item>
+    </plurals>
+
+    <!-- Chat -->
+    <string name="coach_text_chat_cause">Likely cause: %1$s.</string>
+    <string name="coach_text_chat_theme">Theme: %1$s.</string>
+    <string name="coach_text_chat_engine_agrees">The engine agrees this was the strongest move.</string>
+
+    <!-- Vs Coach notes -->
+    <string name="coach_text_vs_checkmate">Checkmate with %1$s. Well finished!</string>
+    <string name="coach_text_vs_book">%1$s is opening theory: develop your pieces and fight for the centre.</string>
+    <string name="coach_text_vs_capture">%1$s wins %2$s.</string>
+    <string name="coach_text_vs_promotion">%1$s promotes: a new piece decides the endgame.</string>
+    <string name="coach_text_vs_castle">%1$s castles: the king is safer and the rook joins.</string>
+    <string name="coach_text_vs_check">%1$s gives check: look for the follow-up.</string>
+    <string name="coach_text_vs_quiet_0">Quiet move. Ask what your opponent threatens now.</string>
+    <string name="coach_text_vs_quiet_1">A calm move: improve your least active piece.</string>
+    <string name="coach_text_vs_quiet_2">Solid. Keep your king safe and your pieces coordinated.</string>
+    <string name="coach_text_vs_warning">\u0020Watch out: %1$s can win material.</string>
+    <string name="coach_text_vs_better">\u0020%1$s was stronger.</string>
+
+    <string name="coach_text_vs_mark_brilliant">%1$s is brilliant: a sacrifice that keeps the win.</string>
+    <string name="coach_text_vs_mark_great">%1$s is great: the only move that keeps the advantage.</string>
+    <string name="coach_text_vs_mark_best">%1$s is the engine\'s best move.</string>
+    <string name="coach_text_vs_mark_excellent">%1$s is excellent.</string>
+    <string name="coach_text_vs_mark_good">%1$s is a good move.</string>
+    <string name="coach_text_vs_mark_book">%1$s is opening theory.</string>
+    <string name="coach_text_vs_mark_inaccuracy">%1$s is an inaccuracy.%2$s</string>
+    <string name="coach_text_vs_mark_mistake">%1$s is a mistake.%2$s</string>
+    <string name="coach_text_vs_mark_miss">%1$s misses a chance.%2$s</string>
+    <string name="coach_text_vs_mark_blunder">%1$s is a blunder.%2$s</string>
+
+    <string name="coach_text_piece_pawn">a pawn</string>
+    <string name="coach_text_piece_knight">a knight</string>
+    <string name="coach_text_piece_bishop">a bishop</string>
+    <string name="coach_text_piece_rook">a rook</string>
+    <string name="coach_text_piece_queen">a queen</string>
+    <string name="coach_text_piece_king">a king</string>
+
+    <!-- PGN import errors -->
+    <string name="coach_text_pgn_empty">The PGN is empty.</string>
+    <string name="coach_text_pgn_invalid_fen">Invalid FEN header: %1$s</string>
+    <string name="coach_text_pgn_illegal_move">Illegal move \"%1$s\": no legal move matches it in the position after %2$s</string>
+    <string name="coach_text_pgn_no_moves">No moves found in the PGN.</string>
+    <string name="coach_text_pgn_start">the start</string>
+
+    <!-- AI client errors -->
+    <string name="coach_text_api_key_missing">Add your API key in Coach settings first.</string>
+    <string name="coach_text_model_missing">Set a model name in Coach settings first.</string>
+    <string name="coach_text_https_required">The base URL must start with https://</string>
+    <string name="coach_text_http_error">The API answered with HTTP %1$d.</string>
+    <string name="coach_text_empty_answer">The API returned an empty answer.</string>
+
+    <!-- Coach screen messages -->
+    <string name="coach_text_err_read_pgn">Could not read the PGN.</string>
+    <string name="coach_text_err_review">The review could not be finished.</string>
+    <string name="coach_text_err_ai_not_ready">AI is off. In Coach settings, turn on AI, add your API key and check the base URL and model.</string>
+    <string name="coach_text_err_no_key">No API key saved. Add one in Coach settings.</string>
+    <string name="coach_text_err_ai_reply">The AI answer could not be read. Showing the offline comments.</string>
+    <string name="coach_text_err_ai_unreachable">Could not reach the AI service.</string>
+    <string name="coach_text_err_answer">Could not get an answer: %1$s</string>
+    <string name="coach_text_err_network">network error</string>
+    <string name="coach_text_select_move">Select a move first.</string>
+    <string name="coach_text_offline_suffix">(Offline answer. Add an API key in Coach settings to ask the AI directly.)</string>
+</resources>

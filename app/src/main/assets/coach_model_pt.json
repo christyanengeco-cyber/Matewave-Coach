@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "move_notes": {
+    "UNSCORED": [
+      "{label} ainda não foi avaliado pelo motor."
+    ],
+    "BOOK": [
+      "{label} é abertura teórica.{themePhrase}",
+      "{label} segue lances de livro conhecidos."
+    ],
+    "BEST": [
+      "{label} é o melhor lance.{themePhrase}",
+      "{label} é exatamente o que a posição pede.{themePhrase}",
+      "{label} é o lance mais forte aqui.{themePhrase}"
+    ],
+    "EXCELLENT": [
+      "{label} é excelente.{lossPhrase}{bestPhrase}",
+      "{label} mantém quase toda a vantagem.{lossPhrase}{bestPhrase}"
+    ],
+    "GOOD": [
+      "{label} é um bom lance.{lossPhrase}{bestPhrase}",
+      "{label} é sólido.{lossPhrase}{bestPhrase}"
+    ],
+    "BRILLIANT": [
+      "{label} é um lance brilhante: um sacrifício que mantém as chances de vitória.{themePhrase}",
+      "{label} é brilhante! Entrega material, mas mantém a vantagem.{themePhrase}"
+    ],
+    "GREAT": [
+      "{label} é um grande lance: o único que mantém a vantagem.{themePhrase}",
+      "{label} é um grande achado. Foi o lance que segurou tudo.{themePhrase}"
+    ],
+    "INACCURACY": [
+      "{label} é uma pequena imprecisão.{lossPhrase}{causePhrase}{bestPhrase}",
+      "{label} afrouxa um pouco a posição.{lossPhrase}{causePhrase}{bestPhrase}"
+    ],
+    "MISTAKE": [
+      "{label} é um erro.{lossPhrase}{causePhrase}{bestPhrase}",
+      "{label} custa terreno de verdade.{lossPhrase}{causePhrase}{bestPhrase}",
+      "Havia um plano melhor que {san}: é um erro.{lossPhrase}{causePhrase}{bestPhrase}"
+    ],
+    "MISS": [
+      "{label} perde uma oportunidade.{lossPhrase}{causePhrase}{bestPhrase}",
+      "{label} deixa uma chance passar.{lossPhrase}{causePhrase}{bestPhrase}"
+    ],
+    "BLUNDER": [
+      "{label} é um erro grave.{lossPhrase}{causePhrase}{bestPhrase}",
+      "{label} derruba a posição.{causePhrase}{bestPhrase}{lossPhrase}",
+      "{san} é um erro grave e custoso.{lossPhrase}{bestPhrase}{causePhrase}"
+    ]
+  },
+  "phrases": {
+    "loss": " Abre mão de cerca de {loss}% das chances de vitória.",
+    "best": " {best} era o lance a jogar.",
+    "cause_missed_mate": " Havia um mate forçado no tabuleiro.",
+    "cause_left_piece_hanging": " Uma peça fica onde o adversário pode capturá-la.",
+    "cause_bad_trade": " A troca favorece o adversário.",
+    "cause_missed_threat": " A ameaça do adversário passou despercebida.",
+    "cause_missed_win": " Uma posição vencedora escapou.",
+    "cause_overlooked_better_move": " Havia um lance mais forte.",
+    "theme_missed_mate": " Procure primeiro xeques e capturas forçados.",
+    "theme_allowed_mate": " Cuidado com ameaças de mate em volta do rei.",
+    "theme_hanging_piece": " Veja o que está defendido antes de avançar.",
+    "theme_bad_trade": " Conte o material antes de trocar.",
+    "theme_missed_win": " Mantenha a iniciativa quando estiver à frente.",
+    "theme_fork": " Cria um garfo.",
+    "theme_check": " Dá xeque.",
+    "theme_promotion": " Promove um peão.",
+    "theme_capture": " Ganha material.",
+    "theme_endgame": " A técnica de final importa aqui.",
+    "theme_opening": " Um lance normal na abertura.",
+    "theme_book": " Um lance de livro conhecido.",
+    "theme_positional": " Um lance posicional tranquilo."
+  },
+  "summary": {
+    "intro": "{white} contra {black} terminou {result}.",
+    "accuracy": " Precisão: {accuracy}.",
+    "counts": " Os dois lados: {counts}.",
+    "key_moments": " Momentos-chave: {moments}.",
+    "no_mistakes": " Nenhum erro grave se destacou.",
+    "lessons": {
+      "BLUNDER": " Lição: vá devagar antes de capturas e xeques.",
+      "MISS": " Lição: quando estiver ganhando, procure a finalização mais limpa.",
+      "MISTAKE": " Lição: veja o que o adversário ameaça depois de cada lance.",
+      "INACCURACY": " Lição: pequenos deslizes somam; compare os lances candidatos.",
+      "GENERAL": " Lição: revise seus lances calmos com o mesmo cuidado que seus ataques."
+    }
+  },
+  "chat": {
+    "lead": [
+      "Sobre {label}: {comment}",
+      "Analisando {label}: {comment}"
+    ],
+    "cause": " Causa provável: {cause}.",
+    "theme": " Tema: {theme}.",
+    "engine_agrees": " O motor concorda que foi o lance mais forte.",
+    "offline_note": " (Modelo local do coach. Adicione uma chave de API nas configurações do Coach para respostas mais longas.)"
+  }
+}

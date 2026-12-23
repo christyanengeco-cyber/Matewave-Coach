@@ -78,8 +78,14 @@ object GameSaveStore {
             )
         }
 
-        // Saves from older versions are not carried over.
+        // v4 only added the Maia Elo column: a save from v3 is upgraded in place instead of lost.
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            if (oldVersion == 3) {
+                val added = runCatching {
+                    db.execSQL("ALTER TABLE $TABLE ADD COLUMN maia_elo INTEGER NOT NULL DEFAULT -1")
+                }.isSuccess
+                if (added) return
+            }
             db.execSQL("DROP TABLE IF EXISTS $TABLE")
             onCreate(db)
         }

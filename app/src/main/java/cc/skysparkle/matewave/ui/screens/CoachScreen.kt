@@ -46,13 +46,13 @@ import cc.skysparkle.matewave.analysis.MoveMark
 import cc.skysparkle.matewave.coach.CoachChatMessage
 import cc.skysparkle.matewave.coach.CoachDossier
 import cc.skysparkle.matewave.coach.CoachMove
-import cc.skysparkle.matewave.coach.CoachTemplates
 import cc.skysparkle.matewave.engine.PieceColor
 import cc.skysparkle.matewave.ui.components.AppIcon
 import cc.skysparkle.matewave.ui.components.GlassButton
 import cc.skysparkle.matewave.ui.components.GlassCard
 import cc.skysparkle.matewave.ui.components.GlassOutlinedButton
 import cc.skysparkle.matewave.ui.components.GlassScaffold
+import cc.skysparkle.matewave.ui.components.localName
 import cc.skysparkle.matewave.ui.theme.ChessGreen
 import cc.skysparkle.matewave.ui.theme.DisplayFont
 import cc.skysparkle.matewave.ui.theme.OnAccent
@@ -414,7 +414,7 @@ private fun MoveRow(move: CoachMove, comment: String?, selected: Boolean, onClic
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    CoachTemplates.markName(mark),
+                    mark.localName(),
                     color = if (mark != null) coachMarkColor(mark) else ink.copy(alpha = 0.5f),
                     style = MaterialTheme.typography.labelSmall
                 )

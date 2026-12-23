@@ -1,5 +1,7 @@
 package cc.skysparkle.matewave.coach
 
+import androidx.annotation.StringRes
+import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.analysis.MoveMark
 import cc.skysparkle.matewave.engine.GameStatus
 import cc.skysparkle.matewave.engine.PieceColor
@@ -7,37 +9,37 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Which part of the game a move belongs to. */
-enum class GamePhase(val label: String) {
-    OPENING("opening"),
-    MIDDLEGAME("middlegame"),
-    ENDGAME("endgame")
+enum class GamePhase(val label: String, @StringRes val labelRes: Int) {
+    OPENING("opening", R.string.coach_text_phase_opening),
+    MIDDLEGAME("middlegame", R.string.coach_text_phase_middlegame),
+    ENDGAME("endgame", R.string.coach_text_phase_endgame)
 }
 
 /** Tactical or strategic idea the engine facts point to; a hint for the coach, never a calculation. */
-enum class CoachTheme(val label: String) {
-    BOOK("opening theory"),
-    OPENING("opening development"),
-    MISSED_MATE("missed mate"),
-    ALLOWED_MATE("allowed mate"),
-    MISSED_WIN("missed win"),
-    HANGING_PIECE("hanging piece"),
-    BAD_TRADE("bad exchange"),
-    FORK("fork"),
-    CHECK("check"),
-    CAPTURE("capture"),
-    PROMOTION("promotion"),
-    ENDGAME("endgame technique"),
-    POSITIONAL("positional play")
+enum class CoachTheme(val label: String, @StringRes val labelRes: Int) {
+    BOOK("opening theory", R.string.coach_text_theme_book),
+    OPENING("opening development", R.string.coach_text_theme_opening),
+    MISSED_MATE("missed mate", R.string.coach_text_theme_missed_mate),
+    ALLOWED_MATE("allowed mate", R.string.coach_text_theme_allowed_mate),
+    MISSED_WIN("missed win", R.string.coach_text_theme_missed_win),
+    HANGING_PIECE("hanging piece", R.string.coach_text_theme_hanging_piece),
+    BAD_TRADE("bad exchange", R.string.coach_text_theme_bad_trade),
+    FORK("fork", R.string.coach_text_theme_fork),
+    CHECK("check", R.string.coach_text_theme_check),
+    CAPTURE("capture", R.string.coach_text_theme_capture),
+    PROMOTION("promotion", R.string.coach_text_theme_promotion),
+    ENDGAME("endgame technique", R.string.coach_text_theme_endgame),
+    POSITIONAL("positional play", R.string.coach_text_theme_positional)
 }
 
 /** Likely cause of a bad move, from the facts of the position. */
-enum class CoachCause(val label: String) {
-    MISSED_MATE("missed a forced mate"),
-    LEFT_PIECE_HANGING("left a piece where it could be taken"),
-    BAD_TRADE("made a bad exchange"),
-    MISSED_THREAT("overlooked the opponent's threat"),
-    MISSED_WIN("did not convert a winning position"),
-    OVERLOOKED_BETTER_MOVE("overlooked a better move")
+enum class CoachCause(val label: String, @StringRes val labelRes: Int) {
+    MISSED_MATE("missed a forced mate", R.string.coach_text_cause_missed_mate),
+    LEFT_PIECE_HANGING("left a piece where it could be taken", R.string.coach_text_cause_left_piece_hanging),
+    BAD_TRADE("made a bad exchange", R.string.coach_text_cause_bad_trade),
+    MISSED_THREAT("overlooked the opponent's threat", R.string.coach_text_cause_missed_threat),
+    MISSED_WIN("did not convert a winning position", R.string.coach_text_cause_missed_win),
+    OVERLOOKED_BETTER_MOVE("overlooked a better move", R.string.coach_text_cause_overlooked_better_move)
 }
 
 /** Header information of a game, from PGN headers or the live game. */

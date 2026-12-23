@@ -318,12 +318,17 @@ private fun AppNavHost() {
                 onOpenEBoard = { navController.navigate("eboard") },
                 onOpenCoach = { navController.navigate("coachSettings") },
                 onOpenShare = { navController.navigate("shareApk") },
+                onOpenFeatures = { navController.navigate("features") },
                 onOpenGuide = { navController.navigate("guide") }
             )
         }
 
         composable("shareApk") {
             ShareApkScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable("features") {
+            cc.skysparkle.matewave.ui.screens.FeaturesScreen(onBack = { navController.popBackStack() })
         }
 
         composable("licenses") {

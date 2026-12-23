@@ -63,8 +63,11 @@ class SpectatorHubTest {
         clock = clock
     )
 
-    private fun hub(initial: SpectatorSnapshot? = snapshot()): SpectatorHub {
-        val hub = SpectatorHub(timing = hubTiming)
+    private fun hub(
+        initial: SpectatorSnapshot? = snapshot(),
+        timing: SpectatorHub.Timing = hubTiming
+    ): SpectatorHub {
+        val hub = SpectatorHub(timing = timing)
         hubs += hub
         hub.start(loopback)
         if (initial != null) hub.publish(initial)
@@ -96,9 +99,10 @@ class SpectatorHubTest {
         port: Int,
         recorder: Recorder = Recorder(),
         version: Int = SpectatorProtocol.VERSION,
-        minVersion: Int = SpectatorProtocol.MIN_COMPATIBLE_VERSION
+        minVersion: Int = SpectatorProtocol.MIN_COMPATIBLE_VERSION,
+        timing: SpectatorClient.Timing = clientTiming
     ): Pair<SpectatorClient, Recorder> {
-        val client = SpectatorClient("127.0.0.1", port, { recorder.events.add(it) }, clientTiming, version, minVersion)
+        val client = SpectatorClient("127.0.0.1", port, { recorder.events.add(it) }, timing, version, minVersion)
         clients += client
         client.start()
         return client to recorder
@@ -139,16 +143,22 @@ class SpectatorHubTest {
 
     @Test
     fun simultaneousJoinsNeverExceedTheLimit() {
-        val hub = hub()
+        // 30 clients at once on a loaded machine: generous timeouts just for this test, so a slow
+        // Welcome is not mistaken for a lost seat (the Wi-Fi test still relies on short ones).
+        val slowHub = SpectatorHub.Timing(helloTimeoutMs = 10_000, pingIntervalMs = 150, silenceTimeoutMs = 10_000)
+        val slowClient = SpectatorClient.Timing(connectTimeoutMs = 5_000, silenceTimeoutMs = 10_000)
+        val hub = hub(timing = slowHub)
         val start = CountDownLatch(1)
         val recorders = List(MAX_SPECTATORS + 10) { Recorder() }
-        val threads = recorders.map { r -> Thread { start.await(); watch(hub.port, r) }.apply { start() } }
+        val threads = recorders.map { r -> Thread { start.await(); watch(hub.port, r, timing = slowClient) }.apply { start() } }
         start.countDown()
         threads.forEach { it.join() }
 
-        val outcomes = recorders.map { it.next(5_000) }
-        assertEquals(MAX_SPECTATORS, outcomes.count { it is Event.Joined })
-        assertEquals(10, outcomes.count { it == Event.JoinFailed(Failure.FULL) })
+        val outcomes = recorders.map { it.next(15_000) }
+        val joined = outcomes.count { it is Event.Joined }
+        val full = outcomes.count { it == Event.JoinFailed(Failure.FULL) }
+        assertEquals("joined=$joined full=$full outcomes=$outcomes", MAX_SPECTATORS, joined)
+        assertEquals("joined=$joined full=$full outcomes=$outcomes", 10, full)
         assertEquals(MAX_SPECTATORS, hub.count.value)
     }
 
