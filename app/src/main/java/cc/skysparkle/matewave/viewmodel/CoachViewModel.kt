@@ -16,6 +16,7 @@ import cc.skysparkle.matewave.coach.CoachPrompts
 import cc.skysparkle.matewave.coach.CoachSettings
 import cc.skysparkle.matewave.coach.CoachTemplates
 import cc.skysparkle.matewave.coach.PgnImport
+import cc.skysparkle.matewave.coach.local.LocalCoachModel
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.lichess.LichessCloud
 import cc.skysparkle.matewave.openings.OpeningBook
@@ -38,6 +39,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val dossier: CoachDossier? = null,
         val error: String? = null,
         val comments: Map<Int, String> = emptyMap(),
+        val offlineSummary: String = "",
         val aiSummary: String? = null,
         val generating: Boolean = false,
         val aiUsed: Boolean = false,
@@ -48,6 +50,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         val summary: String
             get() = aiSummary?.takeIf { it.isNotBlank() }
+                ?: offlineSummary.takeIf { it.isNotBlank() }
                 ?: dossier?.let { CoachTemplates.summary(it) }
                 ?: ""
     }
@@ -100,7 +103,8 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
             progress = 1f,
             review = review,
             dossier = dossier,
-            comments = templateComments(dossier)
+            comments = templateComments(dossier),
+            offlineSummary = offlineSummary(dossier)
         )
     }
 
@@ -126,7 +130,8 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                                 progress = 1f,
                                 review = review,
                                 dossier = dossier,
-                                comments = templateComments(dossier)
+                                comments = templateComments(dossier),
+                                offlineSummary = offlineSummary(dossier)
                             )
                         }
                     } else {
@@ -140,8 +145,20 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun templateComments(dossier: CoachDossier): Map<Int, String> =
-        dossier.moves.associate { it.ply to CoachTemplates.comment(it) }
+    private var localModel: LocalCoachModel? = null
+
+    private fun localModel(): LocalCoachModel? {
+        localModel?.let { return it }
+        return LocalCoachModel.fromAsset(getApplication())?.also { localModel = it }
+    }
+
+    private fun templateComments(dossier: CoachDossier): Map<Int, String> {
+        val model = localModel()
+        return dossier.moves.associate { it.ply to (model?.comment(it) ?: CoachTemplates.comment(it)) }
+    }
+
+    private fun offlineSummary(dossier: CoachDossier): String =
+        localModel()?.summary(dossier) ?: CoachTemplates.summary(dossier)
 
     /** Asks the configured AI for a summary and per-move comments; offline comments stay if it fails. */
     fun generateWithAi() {
@@ -211,8 +228,13 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val withQuestion = state.chat + CoachChatMessage(true, text)
         if (!CoachSettings.isReady(context)) {
             val move = dossier.moveAt(ply)
-            val answer = (move?.let { CoachTemplates.chatAnswer(it) } ?: "Select a move first.") +
-                " (Offline answer. Add an API key in Coach settings to ask the AI directly.)"
+            val model = localModel()
+            val answer = when {
+                move == null -> "Select a move first."
+                model != null -> model.chatAnswer(move)
+                else -> CoachTemplates.chatAnswer(move) +
+                    " (Offline answer. Add an API key in Coach settings to ask the AI directly.)"
+            }
             _state.update { it.copy(chat = withQuestion + CoachChatMessage(false, answer)) }
             return
         }

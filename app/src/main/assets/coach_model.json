@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "move_notes": {
+    "UNSCORED": [
+      "{label} has not been scored by the engine yet."
+    ],
+    "BOOK": [
+      "{label} is opening theory.{themePhrase}",
+      "{label} follows known book moves."
+    ],
+    "BEST": [
+      "{label} is the best move.{themePhrase}",
+      "{label} is exactly what the position asks for.{themePhrase}",
+      "{label} is the strongest move here.{themePhrase}"
+    ],
+    "EXCELLENT": [
+      "{label} is excellent.{lossPhrase}{bestPhrase}",
+      "{label} keeps almost all of the advantage.{lossPhrase}{bestPhrase}"
+    ],
+    "GOOD": [
+      "{label} is a good move.{lossPhrase}{bestPhrase}",
+      "{label} is solid.{lossPhrase}{bestPhrase}"
+    ],
+    "BRILLIANT": [
+      "{label} is a brilliant move: a sacrifice that keeps the winning chances.{themePhrase}",
+      "{label} is brilliant! It gives material but keeps the advantage.{themePhrase}"
+    ],
+    "GREAT": [
+      "{label} is a great move: the only move that keeps the advantage.{themePhrase}",
+      "{label} is a great find. It was the one move that holds everything together.{themePhrase}"
+    ],
+    "INACCURACY": [
+      "{label} is a small inaccuracy.{lossPhrase}{causePhrase}{bestPhrase}",
+      "{label} loosens the position a little.{lossPhrase}{causePhrase}{bestPhrase}"
+    ],
+    "MISTAKE": [
+      "{label} is a mistake.{lossPhrase}{causePhrase}{bestPhrase}",
+      "{label} costs real ground.{lossPhrase}{causePhrase}{bestPhrase}",
+      "There was a better plan than {san}: it is a mistake.{lossPhrase}{causePhrase}{bestPhrase}"
+    ],
+    "MISS": [
+      "{label} misses a chance.{lossPhrase}{causePhrase}{bestPhrase}",
+      "{label} lets an opportunity go by.{lossPhrase}{causePhrase}{bestPhrase}"
+    ],
+    "BLUNDER": [
+      "{label} is a blunder.{lossPhrase}{causePhrase}{bestPhrase}",
+      "{label} drops the position.{causePhrase}{bestPhrase}{lossPhrase}",
+      "{san} is a costly blunder.{lossPhrase}{bestPhrase}{causePhrase}"
+    ]
+  },
+  "phrases": {
+    "loss": " It gives up about {loss}% of the winning chances.",
+    "best": " {best} was the move to play.",
+    "cause_missed_mate": " A forced mate was on the board.",
+    "cause_left_piece_hanging": " A piece is left where the opponent can take it.",
+    "cause_bad_trade": " The exchange favors the opponent.",
+    "cause_missed_threat": " The opponent's threat was overlooked.",
+    "cause_missed_win": " A winning position slipped away.",
+    "cause_overlooked_better_move": " There was a stronger move.",
+    "theme_missed_mate": " Look for forcing checks and captures first.",
+    "theme_allowed_mate": " Watch out for mating threats around the king.",
+    "theme_hanging_piece": " Check what is defended before moving on.",
+    "theme_bad_trade": " Count the material before trading.",
+    "theme_missed_win": " Keep the initiative when you are ahead.",
+    "theme_fork": " It creates a fork.",
+    "theme_check": " It gives check.",
+    "theme_promotion": " It promotes a pawn.",
+    "theme_capture": " It wins material.",
+    "theme_endgame": " Endgame technique matters here.",
+    "theme_opening": " A normal move in the opening.",
+    "theme_book": " A known book move.",
+    "theme_positional": " A quiet positional move."
+  },
+  "summary": {
+    "intro": "{white} vs {black} ended {result}.",
+    "accuracy": " Accuracy: {accuracy}.",
+    "counts": " Both sides: {counts}.",
+    "key_moments": " Key moments: {moments}.",
+    "no_mistakes": " No major mistakes stood out.",
+    "lessons": {
+      "BLUNDER": " Lesson: slow down before captures and checks.",
+      "MISS": " Lesson: when you are winning, look for the cleanest finish.",
+      "MISTAKE": " Lesson: check what your opponent threatens after every move.",
+      "INACCURACY": " Lesson: small slips add up; compare candidate moves.",
+      "GENERAL": " Lesson: review your quiet moves as carefully as your attacks."
+    }
+  },
+  "chat": {
+    "lead": [
+      "About {label}: {comment}",
+      "Looking at {label}: {comment}"
+    ],
+    "cause": " Likely cause: {cause}.",
+    "theme": " Theme: {theme}.",
+    "engine_agrees": " The engine agrees this was the strongest move.",
+    "offline_note": " (Local coach model. Add an API key in Coach settings for longer answers.)"
+  }
+}
