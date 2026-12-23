@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,7 +73,7 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
     val showOpeningBar = remember { cc.skysparkle.matewave.settings.BoardAppearance(context).showOpening }
     // On one phone the player across the table sees their pieces and clock the right way up.
     val faceToFace = remember { cc.skysparkle.matewave.settings.BoardAppearance(context).faceToFace }
-    val showAnalysis = remember { cc.skysparkle.matewave.analysis.AnalysisSettings.enabled(context) }
+    var showAnalysis by remember { mutableStateOf(cc.skysparkle.matewave.analysis.AnalysisSettings.enabled(context)) }
     val marks = if (showAnalysis && state.mode != GameMode.PUZZLE) state.moveMarks else emptyList()
     val lastMark = marks.getOrNull(state.moveSans.size - 1)
 
@@ -127,6 +128,22 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
         actions = {
             if (state.mode == GameMode.VS_PLAYER_NETWORK && state.spectatorCount > 0) {
                 cc.skysparkle.matewave.ui.components.SpectatorBadge(state.spectatorCount)
+            }
+            // Quick switch for the marks (? ! !! and the board badge): they only appear after a move.
+            if (state.mode != GameMode.PUZZLE) {
+                IconButton(
+                    onClick = {
+                        showAnalysis = !showAnalysis
+                        cc.skysparkle.matewave.analysis.AnalysisSettings.setEnabled(context, showAnalysis)
+                    }
+                ) {
+                    AppIcon(
+                        R.drawable.ic_visibility,
+                        size = 24.dp,
+                        tint = if (showAnalysis) ChessGreen else ink.copy(alpha = 0.45f),
+                        contentDescription = stringResource(R.string.game_marks_toggle)
+                    )
+                }
             }
         },
         titleContent = if (showOpening && opening != null) {

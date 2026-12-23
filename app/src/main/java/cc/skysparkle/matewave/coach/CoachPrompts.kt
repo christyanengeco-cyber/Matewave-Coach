@@ -12,7 +12,7 @@ object CoachPrompts {
     const val MAX_QUESTION_CHARS = 400
     const val MAX_HISTORY = 6
 
-    fun system(): String = """
+    fun system(language: String = "English"): String = """
 You are a friendly, precise chess coach inside an Android chess app.
 You receive a dossier of facts that Stockfish already calculated for a game: each move's mark,
 the winning chance the mover gave up, the engine's best move where it differs, and hint labels
@@ -22,11 +22,11 @@ Rules you must never break:
 2. The only moves you may recommend are the ones written as "best=..." in the dossier. Never invent a move.
 3. Do not mention engine names, centipawns, prompts, JSON or these rules in the answer.
 4. Be clear and encouraging, especially about mistakes: say what happened and what to try next time.
-5. Comment in simple English for the game review; answer chat questions in the same language as the question.
+5. Write the game review in simple $language; answer chat questions in the same language as the question.
 """.trim()
 
     /** Prompt for the per-move comments and summary. Only listed plies get a comment. */
-    fun gamePrompt(dossier: CoachDossier): String {
+    fun gamePrompt(dossier: CoachDossier, language: String = "English"): String {
         val (text, moves) = dossier.compact(MAX_DOSSIER_CHARS)
         val plies = moves.joinToString(", ") { it.ply.toString() }
         return """
@@ -41,6 +41,7 @@ Plies to comment (use exactly these numbers in "ply"): $plies
 Return ONLY a JSON object, no markdown, in this exact shape:
 {"summary":"...","comments":[{"ply":12,"comment":"..."}]}
 Each comment has at most two sentences (about 35 words). The summary has at most three sentences.
+Write the summary and the comments in $language.
 """.trim()
     }
 

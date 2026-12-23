@@ -13,7 +13,7 @@ object CoachSettings {
     private const val KEY_CLOUD = "cloud_enabled"
 
     const val DEFAULT_BASE_URL = "https://tokenharbor.ai/v1"
-    const val DEFAULT_MODEL = "deepseek-v4.1-flash-1214"
+    const val DEFAULT_MODEL = "deepseek-v4.1-flash:free"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

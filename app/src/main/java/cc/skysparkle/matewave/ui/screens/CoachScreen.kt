@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cc.skysparkle.matewave.R
+import cc.skysparkle.matewave.coach.CoachSettings
 import cc.skysparkle.matewave.analysis.MoveMark
 import cc.skysparkle.matewave.coach.CoachChatMessage
 import cc.skysparkle.matewave.coach.CoachDossier
@@ -75,6 +76,7 @@ fun CoachScreen(
     onTrainMistakes: (cc.skysparkle.matewave.analysis.GameReview) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
     var pgn by rememberSaveable { mutableStateOf("") }
     val dossier = state.dossier
 
@@ -133,11 +135,13 @@ fun CoachScreen(
         state.aiError?.let { message ->
             Text(message, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall)
         }
-        Text(
-            stringResource(R.string.coach_ai_off),
-            color = ink.copy(alpha = 0.45f),
-            style = MaterialTheme.typography.bodySmall
-        )
+        if (!CoachSettings.isReady(context)) {
+            Text(
+                stringResource(R.string.coach_ai_off),
+                color = ink.copy(alpha = 0.45f),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         GlassOutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
             AppIcon(R.drawable.ic_key, size = 18.dp, tint = ink)
             Spacer(Modifier.width(8.dp))

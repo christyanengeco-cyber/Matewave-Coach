@@ -817,6 +817,7 @@
     <string name="arena_done_text">Você acertou %1$d de %2$d na primeira tentativa. Os lances perdidos voltam para revisão.</string>
     <string name="arena_reload">Treinar mais</string>
     <string name="arena_train_mistakes">Treinar meus erros</string>
+    <string name="game_marks_toggle">Marcações dos lances</string>
     <string name="features_title">O que o app faz</string>
     <string name="features_menu">Guia de recursos</string>
     <string name="features_menu_subtitle">Cada recurso e o que tocar</string>

@@ -62,6 +62,14 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     private fun str(id: Int, vararg args: Any): String =
         getApplication<Application>().getString(id, *args)
 
+    /** Language name for the AI answers, e.g. "Portuguese" on a Portuguese phone. */
+    private fun answerLanguage(): String {
+        val tag = getApplication<Application>().resources.configuration.locales[0]
+        return runCatching {
+            java.util.Locale.forLanguageTag(tag.language).getDisplayLanguage(java.util.Locale.ENGLISH)
+        }.getOrDefault("English").takeIf { it.isNotBlank() } ?: "English"
+    }
+
     private var analysisJob: Job? = null
     private var aiJob: Job? = null
     private var chatJob: Job? = null
@@ -186,8 +194,8 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val model = CoachSettings.model(context)
         val allowed = dossier.promptMoves(CoachPrompts.MAX_DOSSIER_CHARS).map { it.ply }.toSet()
         val messages = listOf(
-            CoachMessage("system", CoachPrompts.system()),
-            CoachMessage("user", CoachPrompts.gamePrompt(dossier))
+            CoachMessage("system", CoachPrompts.system(answerLanguage())),
+            CoachMessage("user", CoachPrompts.gamePrompt(dossier, answerLanguage()))
         )
         aiJob = viewModelScope.launch {
             val result = CoachClient.complete(baseUrl, model, apiKey, messages, res = context.resources)
@@ -256,7 +264,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val model = CoachSettings.model(context)
         val history = state.chat
         val messages = listOf(
-            CoachMessage("system", CoachPrompts.system()),
+            CoachMessage("system", CoachPrompts.system(answerLanguage())),
             CoachMessage("user", CoachPrompts.chatPrompt(dossier, ply, text, history))
         )
         chatJob = viewModelScope.launch {
