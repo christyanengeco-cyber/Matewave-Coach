@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vscoach_title">Vs Coach</string>
+    <string name="vscoach_menu_subtitle">Play with a tip after each move</string>
+    <string name="vscoach_tab">Coach</string>
+    <string name="vscoach_description">The computer plays normally. After each of your moves the coach writes a short note about it, offline and without stopping the clock.</string>
+    <string name="vscoach_play_summary">Play vs Coach · %1$s · %2$s</string>
+    <string name="vscoach_note_dismiss">Dismiss the coach note</string>
+</resources>

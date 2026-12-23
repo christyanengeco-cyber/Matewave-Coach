@@ -13,6 +13,8 @@ import cc.skysparkle.matewave.audio.SoundManager
 import cc.skysparkle.matewave.clock.ClockState
 import cc.skysparkle.matewave.clock.GameClock
 import cc.skysparkle.matewave.clock.TimeControl
+import cc.skysparkle.matewave.coach.VsCoachFeedback
+import cc.skysparkle.matewave.coach.VsCoachNote
 import cc.skysparkle.matewave.data.FriendsStore
 import cc.skysparkle.matewave.data.GameSaveStore
 import cc.skysparkle.matewave.data.LocalGameStore
@@ -67,8 +69,8 @@ import kotlinx.coroutines.withContext
 
 enum class HandshakeState { DISCONNECTED, TRANSPORT_CONNECTED, AUTHENTICATING, PLAYING }
 
-/** LOCAL: two players taking turns on this device. */
-enum class GameMode { VS_AI, PUZZLE, VS_PLAYER_NETWORK, LOCAL }
+/** LOCAL: two players taking turns on this device. VS_COACH: against the AI, with a tip after each of my moves. */
+enum class GameMode { VS_AI, PUZZLE, VS_PLAYER_NETWORK, LOCAL, VS_COACH }
 
 data class GameUiState(
     val board: Board = Board.startPosition(),
@@ -127,7 +129,10 @@ data class GameUiState(
     val spectatorCount: Int = 0,
 
     /** Stockfish's mark for each of [moveSans], null until that move is analysed. */
-    val moveMarks: List<MoveMark?> = emptyList()
+    val moveMarks: List<MoveMark?> = emptyList(),
+
+    /** The coach's note about my last move in [GameMode.VS_COACH]; upgraded when the analysis scores it. */
+    val coachNote: VsCoachNote? = null
 )
 
 data class PendingPromotion(val from: Int, val to: Int)
@@ -211,7 +216,7 @@ class GameViewModel : ViewModel() {
         }
         val profile = ProfileStore.get()
         val opponent = when (state.mode) {
-            GameMode.VS_AI -> context.getString(
+            GameMode.VS_AI, GameMode.VS_COACH -> context.getString(
                 R.string.game_ai_name,
                 context.getString(cc.skysparkle.matewave.ui.screens.difficultyName(state.aiDifficulty))
             )
@@ -219,7 +224,7 @@ class GameViewModel : ViewModel() {
             else -> state.opponentProfile?.name ?: context.getString(R.string.game_opponent)
         }
         val opponentRating = when (state.mode) {
-            GameMode.VS_AI -> ProfileStore.aiNominalElo(state.aiDifficulty)
+            GameMode.VS_AI, GameMode.VS_COACH -> ProfileStore.aiNominalElo(state.aiDifficulty)
             GameMode.LOCAL -> null
             // Only a Lichess rating is shown for another player.
             else -> state.opponentProfile?.takeIf { it.rated }?.elo
@@ -233,7 +238,7 @@ class GameViewModel : ViewModel() {
         val entry = cc.skysparkle.matewave.data.HistoryEntry(
             id = "local:" + System.currentTimeMillis(),
             source = when (state.mode) {
-                GameMode.VS_AI -> cc.skysparkle.matewave.data.GameSource.AI
+                GameMode.VS_AI, GameMode.VS_COACH -> cc.skysparkle.matewave.data.GameSource.AI
                 GameMode.LOCAL -> cc.skysparkle.matewave.data.GameSource.LOCAL
                 else -> cc.skysparkle.matewave.data.GameSource.NEARBY
             },
@@ -257,7 +262,7 @@ class GameViewModel : ViewModel() {
     private fun lastTimeLabel(): String? {
         val tc = when (_uiState.value.mode) {
             GameMode.LOCAL -> lastLocalTime
-            GameMode.VS_AI -> lastVsAiSettings?.third
+            GameMode.VS_AI, GameMode.VS_COACH -> lastVsAiSettings?.third
             else -> lastNetworkTimeControl
         } ?: return null
         if (tc.initialSeconds == Int.MAX_VALUE) return null
@@ -618,11 +623,21 @@ class GameViewModel : ViewModel() {
                 }
                 if (result != null) applyNetworkResultElo(result)
             }
+            GameMode.VS_COACH -> {
+                if (result != null) recordAiResult(state.aiDifficulty, result)
+                if (movedSide == state.myColor) {
+                    val ply = state.moveSans.size
+                    val book = Notation.isStandardStart(state.startBoard) &&
+                        cc.skysparkle.matewave.openings.OpeningBook.bookDepth(state.moveSans + san) > ply
+                    requestCoachNote(state.board, move, newBoard, ply, state.moveMarks.getOrNull(ply), book)
+                }
+                if (status == GameStatus.ONGOING) triggerAiMoveIfNeeded()
+            }
         }
 
         // The opponent has moved: a premove set meanwhile is played now.
         if (status == GameStatus.ONGOING && movedSide != state.myColor &&
-            (state.mode == GameMode.VS_AI || state.mode == GameMode.VS_PLAYER_NETWORK)
+            (state.mode == GameMode.VS_AI || state.mode == GameMode.VS_COACH || state.mode == GameMode.VS_PLAYER_NETWORK)
         ) {
             playPremove()
         }
@@ -634,7 +649,7 @@ class GameViewModel : ViewModel() {
         val context = appContext ?: return false
         if (!cc.skysparkle.matewave.settings.BoardAppearance(context).premoves) return false
         return when (state.mode) {
-            GameMode.VS_AI -> true
+            GameMode.VS_AI, GameMode.VS_COACH -> true
             GameMode.VS_PLAYER_NETWORK -> canSendGameMessages()
             else -> false
         }
@@ -711,10 +726,27 @@ class GameViewModel : ViewModel() {
         myColor: PieceColor,
         timeControl: TimeControl,
         randomColor: Boolean = false
+    ) = startAiGame(difficulty, myColor, timeControl, randomColor, GameMode.VS_AI)
+
+    /** Vs Coach: the same game against the AI, with a short offline note after each of my moves. */
+    fun startVsCoach(
+        difficulty: AiDifficulty,
+        myColor: PieceColor,
+        timeControl: TimeControl,
+        randomColor: Boolean = false
+    ) = startAiGame(difficulty, myColor, timeControl, randomColor, GameMode.VS_COACH)
+
+    private fun startAiGame(
+        difficulty: AiDifficulty,
+        myColor: PieceColor,
+        timeControl: TimeControl,
+        randomColor: Boolean,
+        mode: GameMode
     ) {
         lastVsAiRandomColor = randomColor
         cancelAi()
-        clearSavedGame()
+        // A coach game is casual and is not saved over the resumable game against the AI.
+        if (mode == GameMode.VS_AI) clearSavedGame()
         val start = Board.startPosition()
         resetHistory(start)
         lastVsAiSettings = Triple(difficulty, myColor, timeControl)
@@ -722,7 +754,7 @@ class GameViewModel : ViewModel() {
         _uiState.value = GameUiState(
             board = start,
             startBoard = start,
-            mode = GameMode.VS_AI,
+            mode = mode,
             aiDifficulty = difficulty,
             myColor = myColor,
             gameStarted = true
@@ -737,7 +769,11 @@ class GameViewModel : ViewModel() {
         val color = if (lastVsAiRandomColor) {
             listOf(PieceColor.WHITE, PieceColor.BLACK).random()
         } else settings.second
-        startVsAi(settings.first, color, settings.third, randomColor = lastVsAiRandomColor)
+        if (_uiState.value.mode == GameMode.VS_COACH) {
+            startVsCoach(settings.first, color, settings.third, randomColor = lastVsAiRandomColor)
+        } else {
+            startVsAi(settings.first, color, settings.third, randomColor = lastVsAiRandomColor)
+        }
     }
 
     /** Continues the saved game against the AI, reloading it if another mode was played meanwhile. */
@@ -760,7 +796,8 @@ class GameViewModel : ViewModel() {
 
     private fun triggerAiMoveIfNeeded() {
         val state = _uiState.value
-        if (state.mode != GameMode.VS_AI || state.status != GameStatus.ONGOING) return
+        if (state.mode != GameMode.VS_AI && state.mode != GameMode.VS_COACH) return
+        if (state.status != GameStatus.ONGOING) return
         if (state.board.sideToMove == state.myColor) return
         if (aiJob?.isActive == true) return
         val boardAtStart = state.board
@@ -779,8 +816,43 @@ class GameViewModel : ViewModel() {
                 )
             }
             val now = _uiState.value
-            if (now.board !== boardAtStart || now.mode != GameMode.VS_AI || now.status != GameStatus.ONGOING) return@launch
+            if (now.board !== boardAtStart || (now.mode != GameMode.VS_AI && now.mode != GameMode.VS_COACH) ||
+                now.status != GameStatus.ONGOING) return@launch
             if (move != null) makeMove(move)
+        }
+    }
+
+    // endregion
+
+    // region Vs Coach
+
+    fun dismissCoachNote() {
+        val state = _uiState.value
+        if (state.coachNote != null) _uiState.value = state.copy(coachNote = null)
+    }
+
+    /**
+     * Writes the note about my move off the main thread and shows it only if the game is still
+     * the same. A slow note never holds the move or the AI's answer.
+     */
+    private fun requestCoachNote(
+        before: Board,
+        move: Move,
+        after: Board,
+        ply: Int,
+        mark: MoveMark?,
+        book: Boolean
+    ) {
+        val startBoard = _uiState.value.startBoard
+        viewModelScope.launch {
+            val note = withContext(Dispatchers.Default) {
+                VsCoachFeedback.note(ply, before, move, after, mark = mark, bookMove = book)
+            }
+            val current = _uiState.value
+            if (current.mode != GameMode.VS_COACH || current.startBoard !== startBoard) return@launch
+            // Drop it if I already moved again (the AI's answer is still the same note).
+            if (current.moveSans.size > ply + 2) return@launch
+            _uiState.value = current.copy(coachNote = note)
         }
     }
 
@@ -1712,10 +1784,10 @@ class GameViewModel : ViewModel() {
                 sendGameMessage(GameMessage.ResignMsg(state.myColor == PieceColor.WHITE, networkGameId))
                 applyNetworkResultElo(0.0)
             }
-            GameMode.VS_AI -> {
+            GameMode.VS_AI, GameMode.VS_COACH -> {
                 cancelAi()
                 recordAiResult(state.aiDifficulty, 0.0)
-                clearSavedGame()
+                if (state.mode == GameMode.VS_AI) clearSavedGame()
             }
             GameMode.LOCAL -> clearLocal()
             GameMode.PUZZLE -> Unit
@@ -1956,7 +2028,7 @@ class GameViewModel : ViewModel() {
                     }
                 }
             }
-            GameMode.VS_AI -> {
+            GameMode.VS_AI, GameMode.VS_COACH -> {
                 cancelAi()
                 val draw = !ChessEngine.canMate(current.board, flag.opposite())
                 val result = when {
@@ -1965,7 +2037,7 @@ class GameViewModel : ViewModel() {
                     else -> 1.0
                 }
                 recordAiResult(current.aiDifficulty, result)
-                clearSavedGame()
+                if (current.mode == GameMode.VS_AI) clearSavedGame()
                 _uiState.value = current.copy(
                     status = if (draw) GameStatus.TIMEOUT_DRAW else GameStatus.TIMEOUT,
                     timedOutSide = flag
@@ -2108,7 +2180,26 @@ class GameViewModel : ViewModel() {
         }
         val current = _uiState.value
         if (current.startBoard !== analysisStart || current.moveSans.size < marks.size) return
-        if (current.moveMarks != marks) _uiState.value = current.copy(moveMarks = marks)
+        val upgraded = upgradedCoachNote(current, marks, bookPlies)
+        if (current.moveMarks != marks || current.coachNote != upgraded) {
+            _uiState.value = current.copy(moveMarks = marks, coachNote = upgraded)
+        }
+    }
+
+    /** Rewrites the coach note with the Stockfish mark and best move once the analysis knows them. */
+    private fun upgradedCoachNote(state: GameUiState, marks: List<MoveMark?>, bookPlies: Int): VsCoachNote? {
+        val note = state.coachNote ?: return null
+        if (state.mode != GameMode.VS_COACH || note.ply >= marks.size) return note
+        val mark = marks[note.ply] ?: return note
+        val board = analysisBoards[note.ply]
+        val bestSan = positionScores.getOrNull(note.ply)?.bestMove?.let { uci ->
+            Notation.fromUci(board, uci)?.let { Notation.toSan(board, it) }
+        }
+        if (mark == note.mark && bestSan == note.bestSan) return note
+        return VsCoachFeedback.note(
+            note.ply, board, analysisMoves[note.ply], analysisBoards[note.ply + 1],
+            mark = mark, bestSan = bestSan, bookMove = note.ply < bookPlies
+        )
     }
 
     // endregion

@@ -58,19 +58,30 @@ private fun difficultyLabel(difficulty: AiDifficulty): String = stringResource(d
 fun VsAiSetupScreen(
     onBack: () -> Unit,
     onStart: (AiDifficulty, PieceColor?, TimeControl) -> Unit,
-    onStartLocal: (TimeControl) -> Unit
+    onStartLocal: (TimeControl) -> Unit,
+    onStartCoach: (AiDifficulty, PieceColor?, TimeControl) -> Unit = { _, _, _ -> },
+    initialCoach: Boolean = false
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val last = remember { cc.skysparkle.matewave.settings.LastGameSetup(context) }
     var difficulty by remember { mutableStateOf(last.aiDifficulty) }
     var color by remember { mutableStateOf(last.aiColor) }
     var timeControl by remember { mutableStateOf(last.aiTime) }
-    var local by remember { mutableStateOf(last.localOpponent) }
+    // 0: against the computer, 1: Vs Coach, 2: two players on this phone.
+    var tab by remember { mutableStateOf(if (initialCoach) 1 else if (last.localOpponent) 2 else 0) }
+    val local = tab == 2
+    val coach = tab == 1
     var localTime by remember { mutableStateOf(last.localTime) }
     val levels = AiDifficulty.entries
 
     GlassScaffold(
-        title = stringResource(if (local) R.string.local_title else R.string.vsai_title),
+        title = stringResource(
+            when {
+                local -> R.string.local_title
+                coach -> R.string.vscoach_title
+                else -> R.string.vsai_title
+            }
+        ),
         onBack = onBack,
         // The start button stays at the bottom, in reach of the thumb, with a summary of the choice.
         bottomBar = {
@@ -85,17 +96,17 @@ fun VsAiSetupScreen(
                             last.aiDifficulty = difficulty
                             last.aiColor = color
                             last.aiTime = timeControl
-                            onStart(difficulty, color, timeControl)
+                            if (coach) onStartCoach(difficulty, color, timeControl) else onStart(difficulty, color, timeControl)
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     ButtonIcon(R.drawable.ic_play)
                     Text(
-                        if (local) {
-                            stringResource(R.string.local_play_summary, localTime.displayName())
-                        } else {
-                            stringResource(R.string.vsai_play_summary, difficultyLabel(difficulty), timeControl.displayName())
+                        when {
+                            local -> stringResource(R.string.local_play_summary, localTime.displayName())
+                            coach -> stringResource(R.string.vscoach_play_summary, difficultyLabel(difficulty), timeControl.displayName())
+                            else -> stringResource(R.string.vsai_play_summary, difficultyLabel(difficulty), timeControl.displayName())
                         },
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1
@@ -104,11 +115,15 @@ fun VsAiSetupScreen(
             }
         }
     ) {
-        // Computer or a friend on this phone: one switch for both kinds of offline game.
+        // Computer, computer with coach, or a friend on this phone: one switch for offline games.
         SetupSegmented(
-            options = listOf(stringResource(R.string.opponent_computer), stringResource(R.string.opponent_same_phone)),
-            selectedIndex = if (local) 1 else 0
-        ) { local = it == 1 }
+            options = listOf(
+                stringResource(R.string.opponent_computer),
+                stringResource(R.string.vscoach_tab),
+                stringResource(R.string.opponent_same_phone)
+            ),
+            selectedIndex = tab
+        ) { tab = it }
 
         if (local) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -142,6 +157,14 @@ fun VsAiSetupScreen(
                     )
                     Text(stringResource(aiDescription(difficulty)), color = ink.copy(alpha = 0.65f), style = MaterialTheme.typography.bodySmall)
                 }
+            }
+
+            if (coach) {
+                Text(
+                    stringResource(R.string.vscoach_description),
+                    color = ink.copy(alpha = 0.65f),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             SectionCaption(stringResource(R.string.difficulty_label))

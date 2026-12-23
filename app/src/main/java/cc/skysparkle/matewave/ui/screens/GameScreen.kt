@@ -10,6 +10,7 @@ import cc.skysparkle.matewave.ui.theme.ink
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.clock.ClockState
+import cc.skysparkle.matewave.coach.VsCoachNote
 import cc.skysparkle.matewave.ui.components.DialogText
 import cc.skysparkle.matewave.ui.components.DialogAction
 import cc.skysparkle.matewave.ui.components.AppDialog
@@ -151,7 +153,8 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
                 badgeSquare = if (lastMark != null) state.lastMove?.to else null,
                 badgeRes = lastMark?.badgeRes,
                 premove = state.premove,
-                dragSide = if (state.mode == GameMode.VS_AI || state.mode == GameMode.VS_PLAYER_NETWORK) state.myColor else null,
+                dragSide = if (state.mode == GameMode.VS_AI || state.mode == GameMode.VS_COACH ||
+                    state.mode == GameMode.VS_PLAYER_NETWORK) state.myColor else null,
                 upsideDownSide = if (faceToFace && state.mode == GameMode.LOCAL) topColor else null,
                 kingBadges = remember(state.board, state.status, state.timedOutSide, state.resignedSide) {
                     cc.skysparkle.matewave.ui.components.resultBadges(state.board, state.status, state.timedOutSide, state.resignedSide)
@@ -164,6 +167,11 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
         }
     ) {
         PlayerRow(state, bottomColor, isMe = true, material = material, clock = viewModel.clockState)
+
+        // The coach's note about my last move: never a dialog, so the game and the clock go on.
+        if (state.mode == GameMode.VS_COACH) {
+            state.coachNote?.let { CoachNoteCard(it, onDismiss = viewModel::dismissCoachNote) }
+        }
 
         // The move ribbon: only moves here, the opening name lives in the top bar.
         if (showOpening) {
@@ -431,7 +439,7 @@ private fun GameOverDialog(
         title = stringResource(R.string.game_over_title),
         actions = {
             DialogAction(stringResource(R.string.back_to_menu_short), onExit, color = ink.copy(alpha = 0.75f))
-            if (state.mode == GameMode.VS_AI || state.mode == GameMode.LOCAL) {
+            if (state.mode == GameMode.VS_AI || state.mode == GameMode.VS_COACH || state.mode == GameMode.LOCAL) {
                 DialogAction(stringResource(R.string.play_again), onRematch)
             } else if (state.mode == GameMode.VS_PLAYER_NETWORK && !state.opponentLeft && !waitingForRematch) {
                 DialogAction(stringResource(R.string.rematch_offer), onOfferRematch)
@@ -532,7 +540,7 @@ private fun PlayerRow(
         )
         // Ratings shown are Lichess ones; without Lichess only the name.
         isMe -> Triple(profile.name, profile.elo.takeIf { profile.rated }, profile.avatarBase64)
-        state.mode == GameMode.VS_AI -> Triple(
+        state.mode == GameMode.VS_AI || state.mode == GameMode.VS_COACH -> Triple(
             stringResource(R.string.game_ai_name, stringResource(difficultyName(state.aiDifficulty))),
             cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(state.aiDifficulty),
             null
@@ -586,6 +594,44 @@ private fun PlayerRow(
             SideCaptured(material, side)
         }
         PlayerClock(clock, side, active)
+    }
+}
+
+/** The coach's line about the last move, with a small close button; it sits under the board. */
+@Composable
+private fun CoachNoteCard(note: VsCoachNote, onDismiss: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(cc.skysparkle.matewave.ui.theme.Surface1)
+            .border(1.dp, ChessGreen.copy(alpha = 0.5f), shape)
+            .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIcon(R.drawable.ic_ai_app, size = 18.dp, tint = ChessGreen)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            note.text,
+            color = ink,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f)
+        )
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClick = onDismiss)
+                .padding(8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AppIcon(
+                R.drawable.ic_close,
+                size = 14.dp,
+                tint = ink.copy(alpha = 0.5f),
+                contentDescription = stringResource(R.string.vscoach_note_dismiss)
+            )
+        }
     }
 }
 
