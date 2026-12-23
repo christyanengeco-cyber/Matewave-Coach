@@ -224,7 +224,7 @@ private fun AppNavHost() {
                 onContinueGame = {
                     if (viewModel.resumeLatest()) navController.navigate("game")
                 },
-                onVsAiClick = { navController.navigate("vsAiSetup") },
+                onVsAiClick = { navController.navigate("vsAiSetup?coach=false") },
                 onPuzzlesClick = { navController.navigate("puzzles") },
                 onStudyClick = { navController.navigate("learn") },
                 onVsPlayerClick = { navController.navigate("connectionNearby") },
@@ -235,6 +235,7 @@ private fun AppNavHost() {
                 onLichessClick = { navController.navigate("lichess") },
                 onHistoryClick = { navController.navigate("history") },
                 onCoachClick = { navController.navigate("coach") },
+                onVsCoachClick = { navController.navigate("vsAiSetup?coach=true") },
                 onArenaClick = {
                     arenaViewModel.load()
                     navController.navigate("arena")
@@ -390,8 +391,17 @@ private fun AppNavHost() {
             }
         }
 
-        composable("vsAiSetup") {
+        composable(
+            "vsAiSetup?coach={coach}",
+            arguments = listOf(
+                androidx.navigation.navArgument("coach") {
+                    type = androidx.navigation.NavType.BoolType
+                    defaultValue = false
+                }
+            )
+        ) { entry ->
             VsAiSetupScreen(
+                initialCoach = entry.arguments?.getBoolean("coach") == true,
                 onBack = { navController.popBackStack() },
                 onStart = { difficulty, color, timeControl ->
 
@@ -405,6 +415,15 @@ private fun AppNavHost() {
                 },
                 onStartLocal = { timeControl ->
                     viewModel.startLocal(timeControl)
+                    navController.navigate("game")
+                },
+                onStartCoach = { difficulty, color, timeControl ->
+                    viewModel.startVsCoach(
+                        difficulty,
+                        color ?: listOf(PieceColor.WHITE, PieceColor.BLACK).random(),
+                        timeControl,
+                        randomColor = color == null
+                    )
                     navController.navigate("game")
                 }
             )

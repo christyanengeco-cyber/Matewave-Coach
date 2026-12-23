@@ -95,6 +95,7 @@ fun MainMenuScreen(
     onHistoryClick: () -> Unit = {},
     onCoachClick: () -> Unit = {},
     onArenaClick: () -> Unit = {},
+    onVsCoachClick: () -> Unit = {},
     onOpenBroadcast: (cc.skysparkle.matewave.lichess.BroadcastSummary) -> Unit
 ) {
     val context = LocalContext.current
@@ -190,6 +191,17 @@ fun MainMenuScreen(
                             ContinueCard(ongoing, Modifier.weight(1f).fillMaxWidth(), onContinueGame)
                         }
                     }
+                }
+
+                // A game against the computer that explains each of your moves.
+                Row(modifier = Modifier.fillMaxWidth().height(110.dp)) {
+                    SmallModeCard(
+                        iconRes = R.drawable.ic_ai_app,
+                        title = stringResource(R.string.vscoach_title),
+                        subtitle = stringResource(R.string.vscoach_menu_subtitle),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        onClick = onVsCoachClick
+                    )
                 }
 
                 SectionCaption(stringResource(R.string.home_today))
