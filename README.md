@@ -41,33 +41,18 @@ Signing keys are local only (`matewave-fork.jks` / `keystore.properties`, both i
 
 ### The Coach
 
-- **Analyze a game**: from the Coach card on the home screen, paste a PGN (chess.com, Lichess, any app) or open a
-  PGN file. Stockfish checks every move on the phone and you get the accuracy of both sides, a short summary and a
-  plain-words comment for each move, with its mark (`?!`, `?`, `??`, `!`, `!!`) and the better move when there was one.
-- **Ask about a move**: select a move and type a question ("why is this a mistake?"). The answer is built only from
-  facts the engine already calculated (marks, winning-chance loss, best move, hanging pieces, engine reply), never
-  from the model calculating moves.
-- **Coach panel in the review**: the same comment and chat appear right under the board while you step through a
-  finished game with the previous/next arrows, so you do not have to leave the board to read or ask.
-- **Training arena**: "Train my mistakes" turns the errors of the analyzed game into exercises (find the best move)
-  with spaced repetition: solved ones come back later, missed ones come back sooner.
-- **Vs Coach game**: a normal game against the computer with a short tip after each of your moves; the marks of the
-  moves can be switched on/off during any game from the top bar.
-- **Offline by default**: comments come from a small on-device phrase model (`assets/coach_model.json`, plus
-  `coach_model_pt.json` for Portuguese). The AI is optional and only rewrites/extends them.
+The Coach reads your games and explains them in plain words. From the Coach card you can paste a PGN or open
+a PGN file: Stockfish checks every move on the phone, so the accuracy, the marks and the comments come from
+real analysis, not from the AI. You can ask about any move, follow the same comments under the board in the
+game review, turn your mistakes into training exercises in the arena, or play a game against the computer
+with a tip after each move. Everything works offline; the AI is optional and only rewrites or extends the
+comments.
 
 ### Configuring the AI (optional)
 
-1. Open the Coach and tap the gear at the top right, or go to Settings > Coach.
-2. Turn on **Use AI for comments and chat**. Nothing is sent to the endpoint before this is on.
-3. **Base URL**: any OpenAI-compatible endpoint (default `https://tokenharbor.ai/v1`).
-4. **Model**: default `deepseek-v4.1-flash:free` (TokenHarbor's free tier). The paid `deepseek-v4.1-flash` needs an
-   active plan or wallet balance on the account.
-5. Paste your **API key**, tap **Save key**, then **Save**. **Test connection** checks the endpoint, model and key.
-
-The key is encrypted with AES/GCM using a key from the Android KeyStore: it stays on the device, is never written to
-the repository, logs or backups. Without a key everything still works offline: comments, marks, summary, review
-panel and the arena.
+In the Coach, tap the gear (or open Settings > Coach), turn the AI on, fill in the endpoint, the model and
+your API key, then save and test the connection. Any OpenAI-compatible endpoint works. The key is encrypted
+and stays on the device; without it the Coach keeps working offline.
 
 The computer opponent can also be the human-like [Maia-2](https://github.com/CSSLab/maia2) neural net (MIT,
 CSSLab / University of Toronto, NeurIPS 2024) next to the classic engine levels, on one rating scale from 200 to
