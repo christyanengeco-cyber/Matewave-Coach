@@ -84,9 +84,6 @@ class MaiaAI(private val context: Context) {
     }
 }
 
-/** Elo levels offered in the setup screen; Maia-2 buckets them by 100 anyway. */
-val MAIA_LEVELS = intArrayOf(1100, 1500, 1900)
-
 /** Flat index = channel * 64 + rank * 8 + file, a1 = 0, always from the side to move's view. */
 internal object MaiaPolicy {
     const val CHANNELS = 18

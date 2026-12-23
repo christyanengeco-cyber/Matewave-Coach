@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cc.skysparkle.matewave.R
+import cc.skysparkle.matewave.ai.OpponentLevel
 import cc.skysparkle.matewave.clock.ClockState
 import cc.skysparkle.matewave.coach.VsCoachNote
 import cc.skysparkle.matewave.ui.components.DialogText
@@ -557,15 +558,23 @@ private fun PlayerRow(
         )
         // Ratings shown are Lichess ones; without Lichess only the name.
         isMe -> Triple(profile.name, profile.elo.takeIf { profile.rated }, profile.avatarBase64)
-        state.mode == GameMode.VS_AI || state.mode == GameMode.VS_COACH -> if (state.mode == GameMode.VS_AI && state.maiaElo != null) Triple(
-            stringResource(R.string.game_maia_name, state.maiaElo),
-            state.maiaElo,
-            null
-        ) else Triple(
-            stringResource(R.string.game_ai_name, stringResource(difficultyName(state.aiDifficulty))),
-            cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(state.aiDifficulty),
-            null
-        )
+        state.mode == GameMode.VS_AI || state.mode == GameMode.VS_COACH -> when {
+            state.mode == GameMode.VS_AI && state.humanBot -> Triple(
+                stringResource(R.string.game_maia_name, state.maiaElo ?: OpponentLevel.MAIA_MIN_ELO),
+                state.maiaElo,
+                null
+            )
+            state.mode == GameMode.VS_AI && state.maiaElo != null -> Triple(
+                stringResource(R.string.game_ai_name, state.maiaElo.toString()),
+                state.maiaElo,
+                null
+            )
+            else -> Triple(
+                stringResource(R.string.game_ai_name, stringResource(difficultyName(state.aiDifficulty))),
+                cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(state.aiDifficulty),
+                null
+            )
+        }
         else -> Triple(
             state.opponentProfile?.name ?: stringResource(R.string.game_opponent),
             state.opponentProfile?.takeIf { it.rated }?.elo,

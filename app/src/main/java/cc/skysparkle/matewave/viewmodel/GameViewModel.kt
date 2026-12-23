@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import cc.skysparkle.matewave.ai.AiDifficulty
 import cc.skysparkle.matewave.ai.ChessAI
 import cc.skysparkle.matewave.ai.MaiaAI
+import cc.skysparkle.matewave.ai.OpponentLevel
 import cc.skysparkle.matewave.analysis.AnalysisSettings
 import cc.skysparkle.matewave.analysis.MoveClassifier
 import cc.skysparkle.matewave.analysis.MoveMark
@@ -89,6 +90,7 @@ data class GameUiState(
     val aiDifficulty: AiDifficulty = AiDifficulty.MEDIUM,
     /** Non-null when the computer opponent is the human-like Maia bot at this Elo. */
     val maiaElo: Int? = null,
+
     val puzzle: Puzzle? = null,
     val puzzleMoveIndex: Int = 0,
     val puzzleSolved: Boolean = false,
@@ -136,7 +138,11 @@ data class GameUiState(
 
     /** The coach's note about my last move in [GameMode.VS_COACH]; upgraded when the analysis scores it. */
     val coachNote: VsCoachNote? = null
-)
+) {
+    /** True when the opponent is the Maia net; below 1100 the weakened classic engine plays. */
+    val humanBot: Boolean
+        get() = maiaElo != null && maiaElo >= OpponentLevel.MAIA_MIN_ELO
+}
 
 data class PendingPromotion(val from: Int, val to: Int)
 
@@ -219,10 +225,10 @@ class GameViewModel : ViewModel() {
         }
         val profile = ProfileStore.get()
         val opponent = when (state.mode) {
-            GameMode.VS_AI -> if (state.maiaElo != null) {
-                context.getString(R.string.game_maia_name, state.maiaElo)
-            } else {
-                context.getString(
+            GameMode.VS_AI -> when {
+                state.humanBot -> context.getString(R.string.game_maia_name, state.maiaElo ?: OpponentLevel.MAIA_MIN_ELO)
+                state.maiaElo != null -> context.getString(R.string.game_ai_name, state.maiaElo.toString())
+                else -> context.getString(
                     R.string.game_ai_name,
                     context.getString(cc.skysparkle.matewave.ui.screens.difficultyName(state.aiDifficulty))
                 )
@@ -320,6 +326,10 @@ class GameViewModel : ViewModel() {
     private var lastVsAiRandomColor = false
     private var lastLocalTime: TimeControl? = null
     private var aiJob: Job? = null
+
+    /** Seconds the computer may wait before answering, from the setup screen. */
+    private var aiDelaySeconds = 0
+    private val aiRandom = java.util.Random()
 
     private var lastNetworkTimeControl: TimeControl? = null
     private var isNetworkHost: Boolean = false
@@ -764,6 +774,8 @@ class GameViewModel : ViewModel() {
     ) {
         lastVsAiRandomColor = randomColor
         lastVsAiMaiaElo = maiaElo
+        // The thought delay is a setup choice; reading it here keeps the callbacks unchanged.
+        aiDelaySeconds = appContext?.let { cc.skysparkle.matewave.settings.LastGameSetup(it).aiDelaySeconds } ?: 0
         cancelAi()
         // A coach game is casual and is not saved over the resumable game against the AI.
         if (mode == GameMode.VS_AI) clearSavedGame()
@@ -829,23 +841,40 @@ class GameViewModel : ViewModel() {
         }
         val incrementMillis = (lastVsAiSettings?.third?.incrementSeconds ?: 0) * 1000L
         val maiaElo = state.maiaElo
+        val humanBot = state.humanBot
         aiJob = viewModelScope.launch {
+            // A human-like pause first, never longer than the clock allows.
+            val legalCount = withContext(Dispatchers.Default) { ChessEngine.legalMoves(boardAtStart).size }
+            val wanted = OpponentLevel.delayMillis(aiDelaySeconds, legalCount, aiRandom)
+            val pause = clockMillis?.let { remaining -> minOf(wanted, (remaining - 1000).coerceAtLeast(0)) } ?: wanted
+            if (pause > 0) delay(pause)
+            if (!isActive || _uiState.value.board !== boardAtStart) return@launch
             val move = withContext(Dispatchers.Default) {
                 // Stops thinking as soon as the game is left or the move is no longer wanted.
-                val human = if (maiaElo != null) {
+                val human = if (humanBot) {
                     maiaOrNull()?.bestMove(
-                        boardAtStart, maiaElo,
+                        boardAtStart, maiaElo ?: OpponentLevel.MAIA_MIN_ELO,
                         opponentElo = ProfileStore.get().elo.coerceIn(600, 2800),
                         isCancelled = { !isActive }
                     )
                 } else null
                 // Maia is a policy net: when it cannot run, a weak engine level keeps the game playable.
-                human ?: ChessAI.bestMove(
-                    boardAtStart,
-                    if (maiaElo != null) fallbackDifficulty(maiaElo) else state.aiDifficulty,
-                    history, clockMillis, incrementMillis,
-                    isCancelled = { !isActive }
-                )
+                human ?: run {
+                    val engineMove = ChessAI.bestMove(
+                        boardAtStart,
+                        when {
+                            humanBot -> fallbackDifficulty(maiaElo ?: OpponentLevel.MAIA_MIN_ELO)
+                            maiaElo != null -> AiDifficulty.EASY
+                            else -> state.aiDifficulty
+                        },
+                        history, clockMillis, incrementMillis,
+                        isCancelled = { !isActive }
+                    )
+                    // Below Maia's floor the classic engine is weakened to the chosen rating.
+                    if (maiaElo != null && !humanBot) {
+                        OpponentLevel.weakMove(boardAtStart, maiaElo, engineMove, aiRandom)
+                    } else engineMove
+                }
             }
             val now = _uiState.value
             if (now.board !== boardAtStart || (now.mode != GameMode.VS_AI && now.mode != GameMode.VS_COACH) ||

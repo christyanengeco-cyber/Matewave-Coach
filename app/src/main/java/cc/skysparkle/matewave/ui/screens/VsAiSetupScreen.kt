@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +45,7 @@ import cc.skysparkle.matewave.ui.theme.ChessGreen
 import cc.skysparkle.matewave.ui.theme.PanelBorder
 import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.ai.AiDifficulty
-import cc.skysparkle.matewave.ai.MAIA_LEVELS
+import cc.skysparkle.matewave.ai.OpponentLevel
 import cc.skysparkle.matewave.clock.TimeControl
 import cc.skysparkle.matewave.engine.PieceColor
 import cc.skysparkle.matewave.engine.PieceType
@@ -66,8 +69,8 @@ fun VsAiSetupScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val last = remember { cc.skysparkle.matewave.settings.LastGameSetup(context) }
     var difficulty by remember { mutableStateOf(last.aiDifficulty) }
-    var maia by remember { mutableStateOf(last.maiaOpponent) }
-    var maiaElo by remember { mutableStateOf(last.maiaElo) }
+    var maiaElo by remember { mutableStateOf(last.maiaElo.coerceIn(OpponentLevel.MIN_ELO, OpponentLevel.MAX_ELO)) }
+    var delaySeconds by remember { mutableStateOf(last.aiDelaySeconds.coerceIn(0, 30)) }
     var color by remember { mutableStateOf(last.aiColor) }
     var timeControl by remember { mutableStateOf(last.aiTime) }
     // 0: against the computer, 1: Vs Coach, 2: two players on this phone.
@@ -75,7 +78,7 @@ fun VsAiSetupScreen(
     val local = tab == 2
     val coach = tab == 1
     // Vs Coach always uses the classic computer opponent.
-    val maiaActive = maia && !coach
+    val maiaActive = !coach && OpponentLevel.humanBot(maiaElo)
     var localTime by remember { mutableStateOf(last.localTime) }
     val levels = AiDifficulty.entries
 
@@ -99,13 +102,13 @@ fun VsAiSetupScreen(
                             onStartLocal(localTime)
                         } else {
                             last.aiDifficulty = difficulty
+                            last.aiDelaySeconds = delaySeconds
                             if (!coach) {
-                                last.maiaOpponent = maia
                                 last.maiaElo = maiaElo
                             }
                             last.aiColor = color
                             last.aiTime = timeControl
-                            if (coach) onStartCoach(difficulty, color, timeControl) else onStart(difficulty, color, timeControl, if (maiaActive) maiaElo else null)
+                            if (coach) onStartCoach(difficulty, color, timeControl) else onStart(difficulty, color, timeControl, maiaElo)
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -117,7 +120,8 @@ fun VsAiSetupScreen(
                             coach -> stringResource(R.string.vscoach_play_summary, difficultyLabel(difficulty), timeControl.displayName())
                             else -> stringResource(
                                 R.string.vsai_play_summary,
-                                if (maiaActive) stringResource(R.string.maia_level_name, maiaElo) else difficultyLabel(difficulty),
+                                if (maiaActive) stringResource(R.string.maia_level_name, maiaElo)
+                                else stringResource(R.string.game_ai_name, maiaElo.toString()),
                                 timeControl.displayName()
                             )
                         },
@@ -152,14 +156,6 @@ fun VsAiSetupScreen(
             SectionCaption(stringResource(R.string.time_control_label))
             TimeControlGrid(selected = localTime, onSelect = { localTime = it })
         } else {
-            // Which computer: the classic engine levels or the human-like Maia net (not in Vs Coach).
-            if (!coach) {
-                SetupSegmented(
-                    options = listOf(stringResource(R.string.maia_engine), stringResource(R.string.maia_name)),
-                    selectedIndex = if (maia) 1 else 0
-                ) { maia = it == 1 }
-            }
-
             // Who you are playing: changes with the level.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -171,17 +167,25 @@ fun VsAiSetupScreen(
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        if (maiaActive) {
-                            stringResource(R.string.maia_level_name, maiaElo) + "  ≈" + maiaElo
-                        } else {
+                        if (coach) {
                             stringResource(R.string.game_ai_name, difficultyLabel(difficulty)) + "  ≈" +
                                 cc.skysparkle.matewave.data.ProfileStore.aiNominalElo(difficulty)
+                        } else if (maiaActive) {
+                            stringResource(R.string.maia_level_name, maiaElo) + "  ≈" + maiaElo
+                        } else {
+                            stringResource(R.string.game_ai_name, maiaElo.toString()) + "  ≈" + maiaElo
                         },
                         color = ink,
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        stringResource(if (maiaActive) R.string.maia_desc else aiDescription(difficulty)),
+                        stringResource(
+                            when {
+                                coach -> aiDescription(difficulty)
+                                maiaActive -> R.string.maia_desc
+                                else -> R.string.opponent_weak_desc
+                            }
+                        ),
                         color = ink.copy(alpha = 0.65f),
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -196,13 +200,7 @@ fun VsAiSetupScreen(
                 )
             }
 
-            if (maiaActive) {
-                SectionCaption(stringResource(R.string.maia_level_label))
-                SetupSegmented(
-                    options = MAIA_LEVELS.map { it.toString() },
-                    selectedIndex = MAIA_LEVELS.indexOf(maiaElo).coerceAtLeast(0)
-                ) { maiaElo = MAIA_LEVELS[it] }
-            } else {
+            if (coach) {
                 SectionCaption(stringResource(R.string.difficulty_label))
                 SetupSegmented(
                     options = levels.map { difficultyLabel(it) },
@@ -219,7 +217,51 @@ fun VsAiSetupScreen(
                         )
                     }
                 }
+            } else {
+                SectionCaption(stringResource(R.string.opponent_level_label))
+                Slider(
+                    value = maiaElo.toFloat(),
+                    onValueChange = { maiaElo = (it / OpponentLevel.STEP).roundToInt() * OpponentLevel.STEP },
+                    valueRange = OpponentLevel.MIN_ELO.toFloat()..OpponentLevel.MAX_ELO.toFloat(),
+                    steps = (OpponentLevel.MAX_ELO - OpponentLevel.MIN_ELO) / OpponentLevel.STEP - 1,
+                    colors = SliderDefaults.colors(
+                        thumbColor = ChessGreen,
+                        activeTrackColor = ChessGreen,
+                        inactiveTrackColor = ink.copy(alpha = 0.15f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text("${OpponentLevel.MIN_ELO}", color = ink.copy(alpha = 0.45f), style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.weight(1f))
+                    Text("${OpponentLevel.MAIA_MIN_ELO}", color = ink.copy(alpha = 0.45f), style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.weight(1f))
+                    Text("${OpponentLevel.MAX_ELO}", color = ink.copy(alpha = 0.45f), style = MaterialTheme.typography.labelSmall)
+                }
             }
+
+            SectionCaption(
+                stringResource(R.string.response_delay_label) + " · " +
+                    if (delaySeconds == 0) stringResource(R.string.response_delay_off)
+                    else stringResource(R.string.response_delay_value, delaySeconds)
+            )
+            Slider(
+                value = delaySeconds.toFloat(),
+                onValueChange = { delaySeconds = it.roundToInt() },
+                valueRange = 0f..30f,
+                steps = 29,
+                colors = SliderDefaults.colors(
+                    thumbColor = ChessGreen,
+                    activeTrackColor = ChessGreen,
+                    inactiveTrackColor = ink.copy(alpha = 0.15f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                stringResource(R.string.response_delay_hint),
+                color = ink.copy(alpha = 0.45f),
+                style = MaterialTheme.typography.bodySmall
+            )
 
             SectionCaption(stringResource(R.string.your_color))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

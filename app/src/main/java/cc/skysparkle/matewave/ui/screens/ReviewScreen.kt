@@ -23,6 +23,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,16 +70,25 @@ import cc.skysparkle.matewave.ui.theme.OnAccent
 import cc.skysparkle.matewave.ui.theme.PanelBorder
 import cc.skysparkle.matewave.ui.theme.Surface2
 import cc.skysparkle.matewave.ui.theme.ink
+import cc.skysparkle.matewave.ui.theme.whiteOutlinedTextFieldColors
+import cc.skysparkle.matewave.coach.CoachSettings
 import cc.skysparkle.matewave.analysis.GameReview
 import cc.skysparkle.matewave.viewmodel.ReviewViewModel
+import cc.skysparkle.matewave.viewmodel.CoachViewModel
 
 /**
  * The finished game move by move: Stockfish's mark for every move, the better move where one
  * was missed, how the advantage swung and how accurately each side played.
  */
 @Composable
-fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onCoach: (GameReview) -> Unit = {}) {
+fun ReviewScreen(
+    viewModel: ReviewViewModel,
+    coachViewModel: CoachViewModel,
+    onBack: () -> Unit,
+    onCoach: (GameReview) -> Unit = {}
+) {
     val review by viewModel.review.collectAsState()
+    val coachState by coachViewModel.state.collectAsState()
 
     val r = review
     val count = r?.moves?.size ?: 0
@@ -82,6 +96,13 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onCoach: (GameR
     var ply by rememberSaveable { mutableIntStateOf(-1) }
     LaunchedEffect(count) { if (ply < 0 || ply > count) ply = count }
     val shown = ply.coerceIn(0, count)
+
+    // The coach panel works on the same game: only load it if it is a different one, so AI
+    // comments and chat from the Coach screen survive going back and forth.
+    LaunchedEffect(r?.done) {
+        val done = r
+        if (done != null && done.done && coachState.review !== done) coachViewModel.openReview(done)
+    }
 
     val flipped = r?.flipped ?: false
 
@@ -137,6 +158,7 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onCoach: (GameR
             }
         }
         MoveVerdict(r, shown)
+        CoachPanel(coachViewModel, shown, ready = r.done)
         EvalGraph(r, shown) { ply = it }
         StepButtons(shown, count) { ply = it }
         ReviewMoveList(r, shown) { ply = it }
@@ -166,6 +188,102 @@ private fun bestSan(r: GameReview, ply: Int): String? {
 }
 
 private val GOOD_ENOUGH = setOf(MoveMark.BRILLIANT, MoveMark.GREAT, MoveMark.BEST, MoveMark.BOOK)
+
+/**
+ * The coach's comment for the shown move, an AI rewrite button and a chat about it, right next
+ * to the review board. Uses the same Coach state as the Coach screen.
+ */
+@Composable
+private fun CoachPanel(coachViewModel: CoachViewModel, shown: Int, ready: Boolean) {
+    val state by coachViewModel.state.collectAsState()
+    if (shown <= 0) return
+    val ply = shown - 1
+    val context = LocalContext.current
+    val aiReady = CoachSettings.isReady(context)
+    val chat = if (state.selectedPly == ply) state.chat else emptyList()
+    var draft by remember(ply) { mutableStateOf("") }
+
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(R.drawable.ic_ai_app, size = 18.dp, tint = ChessGreen)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.coach_title), color = ink, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.weight(1f))
+            if (state.generating) {
+                CircularProgressIndicator(color = ChessGreen, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+            }
+        }
+        state.comments[ply]?.let { comment ->
+            Spacer(Modifier.height(6.dp))
+            Text(comment, color = ink.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
+        }
+        state.aiError?.let { error ->
+            Spacer(Modifier.height(6.dp))
+            Text(error, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall)
+        }
+        if (ready && !state.aiUsed) {
+            Spacer(Modifier.height(8.dp))
+            GlassOutlinedButton(
+                onClick = { coachViewModel.generateWithAi() },
+                enabled = aiReady && !state.generating,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.coach_ai_generate), color = ink, style = MaterialTheme.typography.labelLarge)
+            }
+            if (!aiReady) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.coach_ai_off),
+                    color = ink.copy(alpha = 0.45f),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        if (chat.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            chat.takeLast(6).forEach { message ->
+                Text(
+                    if (message.fromUser) "${stringResource(R.string.review_coach_you)}: ${message.text}" else message.text,
+                    color = if (message.fromUser) ink.copy(alpha = 0.55f) else ink.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(Modifier.height(4.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                placeholder = {
+                    Text(
+                        stringResource(R.string.review_coach_ask),
+                        color = ink.copy(alpha = 0.35f),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                },
+                colors = whiteOutlinedTextFieldColors()
+            )
+            IconButton(
+                onClick = {
+                    if (state.selectedPly != ply) coachViewModel.selectMove(ply)
+                    coachViewModel.ask(draft)
+                    draft = ""
+                },
+                enabled = ready && draft.isNotBlank() && !state.chatBusy
+            ) {
+                AppIcon(
+                    R.drawable.ic_send,
+                    size = 22.dp,
+                    tint = if (ready && draft.isNotBlank()) ChessGreen else ink.copy(alpha = 0.3f),
+                    contentDescription = stringResource(R.string.coach_chat_send)
+                )
+            }
+        }
+    }
+}
 
 /** Both players' accuracy side by side; the player at the bottom of the board on the right. */
 @Composable

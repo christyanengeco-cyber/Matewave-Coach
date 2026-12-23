@@ -850,6 +850,14 @@
     <string name="arena_reload">Train more</string>
     <string name="arena_train_mistakes">Train my mistakes</string>
     <string name="game_marks_toggle">Move marks</string>
+    <string name="review_coach_ask">Ask about this move…</string>
+    <string name="review_coach_you">You</string>
+    <string name="opponent_level_label">Opponent level</string>
+    <string name="opponent_weak_desc">A weakened engine: it plays like a beginner and misses a lot</string>
+    <string name="response_delay_label">Response time</string>
+    <string name="response_delay_off">instant</string>
+    <string name="response_delay_value">%1$d s</string>
+    <string name="response_delay_hint">The computer waits a random part of this before moving, longer in busy positions and shorter when the move is obvious.</string>
 
     <!-- Features reference -->
     <string name="features_title">What the app can do</string>
@@ -859,7 +867,7 @@
     <string name="features_play_title">Start a game</string>
     <string name="features_play_body">Tap \"Play it\" on the home screen: Vs AI (against the computer or a friend on this phone) or Vs a friend (nearby). Finished games are saved in My games with the review and rating change.</string>
     <string name="features_ai_title">Playing the computer</string>
-    <string name="features_ai_body">In Vs AI choose the opponent: Classic AI with four levels, or Human-like (Maia) at 1100, 1500 or 1900 Elo, which plays like a person instead of the engine. Then pick your color and the time control.</string>
+    <string name="features_ai_body">In Vs AI pick the opponent level from 200 to 2000: from 1100 up the human-like Maia net plays, below that a weakened engine. Response time sets how long the computer may think before moving. Then pick your color and the time control.</string>
     <string name="features_vscoach_title">Vs Coach</string>
     <string name="features_vscoach_body">A normal game against the computer with a short note after each of your moves: what worked, what was weak and the better move. The note is offline and never blocks the clock.</string>
     <string name="features_friends_title">Playing a friend nearby</string>

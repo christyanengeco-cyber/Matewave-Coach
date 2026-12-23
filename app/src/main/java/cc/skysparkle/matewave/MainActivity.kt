@@ -452,6 +452,7 @@ private fun AppNavHost() {
         composable("review") {
             cc.skysparkle.matewave.ui.screens.ReviewScreen(
                 viewModel = reviewViewModel,
+                coachViewModel = coachViewModel,
                 onBack = { navController.popBackStack() },
                 onCoach = { review ->
                     coachViewModel.openReview(review)

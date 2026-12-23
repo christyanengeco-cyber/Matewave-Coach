@@ -818,6 +818,14 @@
     <string name="arena_reload">Treinar mais</string>
     <string name="arena_train_mistakes">Treinar meus erros</string>
     <string name="game_marks_toggle">Marcações dos lances</string>
+    <string name="review_coach_ask">Pergunte sobre este lance…</string>
+    <string name="review_coach_you">Você</string>
+    <string name="opponent_level_label">Nível do oponente</string>
+    <string name="opponent_weak_desc">Um motor enfraquecido: joga como iniciante e erra muito</string>
+    <string name="response_delay_label">Tempo de resposta</string>
+    <string name="response_delay_off">instantâneo</string>
+    <string name="response_delay_value">%1$d s</string>
+    <string name="response_delay_hint">O computador espera uma parte aleatória disso antes de jogar, mais em posições complicadas e menos quando o lance é óbvio.</string>
     <string name="features_title">O que o app faz</string>
     <string name="features_menu">Guia de recursos</string>
     <string name="features_menu_subtitle">Cada recurso e o que tocar</string>
@@ -825,7 +833,7 @@
     <string name="features_play_title">Começar uma partida</string>
     <string name="features_play_body">Toque em \"Jogar\" na tela inicial: Contra a IA (contra o computador ou um amigo neste celular) ou Contra um amigo (por perto). As partidas concluídas ficam salvas em Minhas partidas com a revisão e a mudança de rating.</string>
     <string name="features_ai_title">Jogar contra o computador</string>
-    <string name="features_ai_body">Em Contra a IA, escolha o adversário: IA clássica com quatro níveis, ou Parecida com humana (Maia) em 1100, 1500 ou 1900 Elo, que joga como uma pessoa em vez do motor. Depois escolha sua cor e o controle de tempo.</string>
+    <string name="features_ai_body">Em Contra a IA escolha o nível do oponente de 200 a 2000: de 1100 pra cima joga a Maia, parecida com humana; abaixo disso, um motor enfraquecido. O tempo de resposta define quanto o computador pode pensar antes de jogar. Depois escolha sua cor e o controle de tempo.</string>
     <string name="features_vscoach_title">Contra o treinador</string>
     <string name="features_vscoach_body">Uma partida normal contra o computador, com uma nota curta depois de cada lance seu: o que funcionou, o que foi fraco e o lance melhor. A nota é offline e nunca trava o relógio.</string>
     <string name="features_friends_title">Jogar com um amigo por perto</string>
