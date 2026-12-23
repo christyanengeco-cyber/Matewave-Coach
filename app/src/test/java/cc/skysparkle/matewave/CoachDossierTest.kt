@@ -20,9 +20,20 @@ import org.junit.Test
 class CoachDossierTest {
 
     /** 1. f3 e5 2. g4 Qh4# with authored marks: f3 inaccuracy, g4 blunder. */
-    private fun foolsMate(): GameReview {
+    private fun foolsMate(): GameReview = reviewOf(
+        ucis = listOf("f2f3", "e7e5", "g2g4", "d8h4"),
+        marks = listOf(MoveMark.INACCURACY, null, MoveMark.BLUNDER, MoveMark.BEST),
+        bestMoves = listOf("e2e4", "e7e5", "e2e4", "d8h4"),
+        whiteWin = listOf(50.0, 45.0, 55.0, 5.0, 0.0)
+    )
+
+    private fun reviewOf(
+        ucis: List<String>,
+        marks: List<MoveMark?>,
+        bestMoves: List<String>,
+        whiteWin: List<Double>
+    ): GameReview {
         val start = Board.startPosition()
-        val ucis = listOf("f2f3", "e7e5", "g2g4", "d8h4")
         val boards = ArrayList<Board>().apply { add(start) }
         val moves = ArrayList<Move>()
         val sans = ArrayList<String>()
@@ -39,9 +50,9 @@ class CoachDossierTest {
             boards = boards,
             moves = moves,
             sans = sans,
-            whiteWin = listOf(50.0, 45.0, 55.0, 5.0, 0.0),
-            bestMoves = listOf("e2e4", "e7e5", "e2e4", "d8h4"),
-            marks = listOf(MoveMark.INACCURACY, null, MoveMark.BLUNDER, MoveMark.BEST),
+            whiteWin = whiteWin,
+            bestMoves = bestMoves,
+            marks = marks,
             bookPlies = 0,
             progress = 1f,
             whiteAccuracy = 30.0,
@@ -123,5 +134,30 @@ class CoachDossierTest {
         assertEquals(listOf(6), dossier.moves[0].nags)
         assertTrue(dossier.moves[2].theme == CoachTheme.OPENING || dossier.moves[2].theme == CoachTheme.ALLOWED_MATE ||
             dossier.moves[2].theme == CoachTheme.MISSED_WIN)
+    }
+
+    @Test
+    fun engineReplyIsAFactOfTheMove() {
+        val dossier = CoachDossierBuilder.from(foolsMate())
+        // After 2. g4 the engine's answer for Black is Qh4#.
+        assertEquals("Qh4#", dossier.moves[2].replySan)
+        assertNull(dossier.moves[3].replySan)
+        assertTrue(dossier.toCompactText().contains("reply=Qh4#"))
+    }
+
+    @Test
+    fun aPieceLeftWhereItCanBeTakenIsMarked() {
+        // 1. e4 e5 2. Nf3 Nc6 3. Nxe5: the knight on e5 can be taken by the c6 knight.
+        val dossier = CoachDossierBuilder.from(
+            reviewOf(
+                ucis = listOf("e2e4", "e7e5", "g1f3", "b8c6", "f3e5", "c6e5"),
+                marks = listOf(MoveMark.GOOD, MoveMark.GOOD, MoveMark.GOOD, MoveMark.GOOD, MoveMark.MISTAKE, MoveMark.BEST),
+                bestMoves = listOf("e2e4", "e7e5", "g1f3", "b8c6", "d2d4", "c6e5"),
+                whiteWin = listOf(50.0, 52.0, 50.0, 52.0, 45.0, 40.0, 38.0)
+            )
+        )
+        assertTrue(dossier.moves[4].canBeCaptured)
+        assertEquals(false, dossier.moves[5].canBeCaptured)
+        assertTrue(dossier.toCompactText().contains("can-be-taken"))
     }
 }

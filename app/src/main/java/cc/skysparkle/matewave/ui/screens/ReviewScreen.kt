@@ -110,7 +110,6 @@ fun ReviewScreen(
         title = stringResource(R.string.review_title),
         onBack = onBack,
         above = {
-            AccuracyRow(r, flipped)
             if (r != null && !r.done) AnalysisProgress(r.progress)
         },
         board = { boardModifier ->
@@ -143,6 +142,17 @@ fun ReviewScreen(
         }
     ) {
         if (r == null) return@BoardScaffold
+        // The essentials stay together above the fold: the move, the arrows and the coach's
+        // comment and chat. Everything else scrolls below them.
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MoveVerdict(r, shown)
+            StepButtons(shown, count) { ply = it }
+            CoachPanel(coachViewModel, shown, ready = r.done)
+        }
+        AccuracyRow(r, flipped)
+        EvalGraph(r, shown) { ply = it }
+        ReviewMoveList(r, shown) { ply = it }
+        MarkTable(r)
         if (r.done) {
             cc.skysparkle.matewave.ui.components.GlassButton(
                 onClick = { onCoach(r) },
@@ -157,12 +167,6 @@ fun ReviewScreen(
                 )
             }
         }
-        MoveVerdict(r, shown)
-        CoachPanel(coachViewModel, shown, ready = r.done)
-        EvalGraph(r, shown) { ply = it }
-        StepButtons(shown, count) { ply = it }
-        ReviewMoveList(r, shown) { ply = it }
-        MarkTable(r)
     }
 }
 
@@ -241,7 +245,7 @@ private fun CoachPanel(coachViewModel: CoachViewModel, shown: Int, ready: Boolea
         }
         if (chat.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            chat.takeLast(6).forEach { message ->
+            chat.takeLast(2).forEach { message ->
                 Text(
                     if (message.fromUser) "${stringResource(R.string.review_coach_you)}: ${message.text}" else message.text,
                     color = if (message.fromUser) ink.copy(alpha = 0.55f) else ink.copy(alpha = 0.85f),

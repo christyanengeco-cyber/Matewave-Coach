@@ -80,7 +80,11 @@ data class CoachMove(
     val piece: String,
     val cause: CoachCause?,
     val pgnComment: String? = null,
-    val nags: List<Int> = emptyList()
+    val nags: List<Int> = emptyList(),
+    /** The engine's best answer to this move, from the opponent's side. */
+    val replySan: String? = null,
+    /** True when the opponent could capture the piece that just moved. */
+    val canBeCaptured: Boolean = false
 ) {
     /** "12. Nf6" for White, "12... Nf6" for Black. */
     val label: String
@@ -140,7 +144,7 @@ data class CoachDossier(
                 blackAccuracy?.let { add("Black " + pct(it) + "%") }
             }
             if (acc.isNotEmpty()) append("Accuracy: ").append(acc.joinToString(", ")).append('\n')
-            append("Facts from Stockfish (loss = winning chance the mover gave up; best = engine's move):\n")
+            append("Facts from Stockfish (loss = winning chance the mover gave up; best = engine's move; reply = engine's answer to the move; can-be-taken = the opponent can capture the piece that moved):\n")
         }
         val full = header + moves.joinToString("\n") { it.compactLine() }
         if (full.length <= maxChars) return full to moves
@@ -203,6 +207,8 @@ private fun CoachMove.compactLine(): String = buildString {
         append(" win=").append(winBefore.roundToInt()).append("->").append(winAfter.roundToInt()).append('%')
     }
     bestSan?.let { append(" best=").append(it) }
+    replySan?.let { append(" reply=").append(it) }
+    if (canBeCaptured) append(" can-be-taken")
     if (theme != CoachTheme.POSITIONAL && theme != CoachTheme.OPENING) append(" theme=").append(theme.name.lowercase())
     if (mark in CoachMove.BAD_MARKS || mark == MoveMark.BRILLIANT) append(" piece=").append(piece)
     cause?.let { append(" cause=").append(it.name.lowercase()) }

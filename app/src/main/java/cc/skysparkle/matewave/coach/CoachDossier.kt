@@ -82,6 +82,11 @@ object CoachDossierBuilder {
         val theme = themeOf(before, move, after, mark, bestMove, loss, winBefore)
         val cause = causeOf(mark, theme)
         val importedMove = imported?.moves?.getOrNull(ply)
+        val replySan = review.bestMoves.getOrNull(ply + 1)?.let { uci ->
+            runCatching { Notation.fromUci(after, uci) }.getOrNull()?.let { Notation.toSan(after, it, withCheck = true) }
+        }
+        val canBeCaptured = after.pieceAt(move.to) != null &&
+            ChessEngine.legalMoves(after).any { it.to == move.to }
         return CoachMove(
             ply = ply,
             number = before.fullmoveNumber,
@@ -99,7 +104,9 @@ object CoachDossierBuilder {
             piece = before.pieceAt(move.from)?.type?.name?.lowercase() ?: "piece",
             cause = cause,
             pgnComment = importedMove?.comment,
-            nags = importedMove?.nags ?: emptyList()
+            nags = importedMove?.nags ?: emptyList(),
+            replySan = replySan,
+            canBeCaptured = canBeCaptured
         )
     }
 
