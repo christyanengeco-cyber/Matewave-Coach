@@ -16,6 +16,7 @@ object CoachTools {
 
     const val SHOW_POSITION = "show_position"
     const val LEGAL_MOVES = "legal_moves"
+    const val SQUARE_FACTS = "square_facts"
     const val ANALYZE_LINE = "analyze_line"
 
     private const val POSITION_PROPS = """{
@@ -37,6 +38,17 @@ object CoachTools {
                 LEGAL_MOVES,
                 "List every legal move in a position, plus its captures and checks, in SAN. Use it to check whether a move is legal or what captures and checks exist.",
                 """{"type":"object","properties":$POSITION_PROPS}"""
+            )
+        )
+        put(
+            tool(
+                SQUARE_FACTS,
+                "Show the piece on a square, the squares it attacks or defends, and which pieces attack or defend it, in a position obtained by playing an optional line. Use it to verify any claim that a piece attacks, defends, watches, threatens or captures a square.",
+                """{"type":"object","properties":{
+                    "from": {"type":"string","enum":["after_move","before_move","start"],"description":"Base position: after_move (default), before_move or start."},
+                    "line": {"type":"array","items":{"type":"string"},"description":"Moves played from the base position, in SAN or UCI. Optional."},
+                    "square": {"type":"string","description":"Square name to inspect, e.g. \"g4\" or \"h4\"."}
+                },"required":["square"]}"""
             )
         )
         put(
@@ -66,6 +78,7 @@ object CoachTools {
             when (name) {
                 SHOW_POSITION -> CoachBoard.describe(board)
                 LEGAL_MOVES -> CoachBoard.legalReport(board)
+                SQUARE_FACTS -> CoachBoard.squareFacts(board, args.optString("square"))
                 ANALYZE_LINE -> analyze(board, args.optInt("depth", 16).coerceIn(8, 18))
                 else -> "Unknown tool: $name"
             }

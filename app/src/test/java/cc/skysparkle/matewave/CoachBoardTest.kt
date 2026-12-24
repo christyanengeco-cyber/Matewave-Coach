@@ -178,6 +178,40 @@ class CoachBoardTest {
     }
 
     @Test
+    fun squareFactsCheckAttacksInsteadOfGuessing() {
+        val board = Board.fromFen("7k/8/8/7p/6bP/5P2/8/7K w - - 0 1")
+        val bishop = CoachBoard.squareFacts(board, "g4")
+        assertTrue(bishop.startsWith("Square g4: black bishop."))
+        assertTrue(bishop.contains("Attacked by White: white pawn f3"))
+        assertTrue(bishop.contains("Defends own pieces on: h5"))
+        assertFalse(bishop.contains("h4"))
+        val pawn = CoachBoard.squareFacts(board, "h4")
+        assertTrue(pawn.startsWith("Square h4: white pawn."))
+        assertTrue(pawn.contains("Its attacks: g5."))
+        assertTrue(pawn.contains("Attacked by Black: none"))
+        assertFalse(pawn.contains("bishop"))
+        val h5Pawn = CoachBoard.attacksFrom(board, Move.squareFromName("h5")).map { CoachBoard.squareName(it) }
+        assertEquals(listOf("g4"), h5Pawn)
+        val queen = CoachBoard.squareFacts(Board.fromFen("k7/8/3Q4/8/8/8/8/K7 w - - 0 1"), "d6")
+        assertTrue(queen.contains("g3"))
+        assertTrue(queen.contains("h2"))
+        assertFalse(queen.contains("h4"))
+    }
+
+    @Test
+    fun squareFactsToolAndPromptCarryTheAskedSquares() = runBlocking {
+        val tool = CoachTools.run(dossier(), 2, CoachTools.SQUARE_FACTS, """{"line":["Qh4#"],"square":"h4"}""")
+        assertTrue(tool.startsWith("Square h4: black queen."))
+        val prompt = CoachPrompts.chatPrompt(dossier(), 2, "o peão de g4 ataca h5?")
+        assertTrue(prompt.contains("Verified square facts for squares named in the question"))
+        assertTrue(prompt.contains("Square g4: white pawn."))
+        assertTrue(prompt.contains("Its attacks: f5, h5"))
+        assertTrue(prompt.contains("After the played move: Square g4: white pawn."))
+        assertTrue(prompt.contains("After the engine's preferred move e4 (if it were played instead): Square e4: white pawn."))
+        assertTrue(CoachPrompts.selfReviewPrompt().contains("square_facts"))
+    }
+
+    @Test
     fun legalLineIsCompactAndMarksCheck() {
         val start = CoachBoard.legalLine(Board.startPosition())
         assertTrue(start.contains("e4"))

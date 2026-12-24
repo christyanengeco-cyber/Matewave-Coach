@@ -2,6 +2,7 @@ package cc.skysparkle.matewave.coach
 
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.engine.ChessEngine
+import cc.skysparkle.matewave.engine.Move
 import cc.skysparkle.matewave.engine.Notation
 import cc.skysparkle.matewave.engine.Piece
 import cc.skysparkle.matewave.engine.PieceColor
@@ -76,6 +77,102 @@ object CoachBoard {
             else "No legal moves (stalemate)"
         }
         return moves.joinToString(", ") { Notation.toSan(board, it, withCheck = true) }
+    }
+
+    private val KNIGHT_STEPS = arrayOf(1 to 2, 2 to 1, 2 to -1, 1 to -2, -1 to -2, -2 to -1, -2 to 1, -1 to 2)
+    private val DIAGONALS = arrayOf(1 to 1, 1 to -1, -1 to 1, -1 to -1)
+    private val ORTHOGONALS = arrayOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
+
+    /**
+     * Squares the piece on [from] geometrically attacks or defends, respecting blockers. Pins are
+     * ignored; use legal moves when it matters whether a capture is actually legal.
+     */
+    fun attacksFrom(board: Board, from: Int): List<Int> {
+        val piece = board.pieceAt(from) ?: return emptyList()
+        val file = from % 8
+        val rank = from / 8
+        val out = ArrayList<Int>()
+        fun add(f: Int, r: Int) {
+            if (f in 0..7 && r in 0..7) out.add(r * 8 + f)
+        }
+        fun ray(df: Int, dr: Int) {
+            var f = file + df
+            var r = rank + dr
+            while (f in 0..7 && r in 0..7) {
+                val sq = r * 8 + f
+                out.add(sq)
+                if (board.pieceAt(sq) != null) break
+                f += df
+                r += dr
+            }
+        }
+        when (piece.type) {
+            PieceType.PAWN -> {
+                val dr = if (piece.color == PieceColor.WHITE) 1 else -1
+                add(file - 1, rank + dr)
+                add(file + 1, rank + dr)
+            }
+            PieceType.KNIGHT -> for ((df, dr) in KNIGHT_STEPS) add(file + df, rank + dr)
+            PieceType.BISHOP -> for ((df, dr) in DIAGONALS) ray(df, dr)
+            PieceType.ROOK -> for ((df, dr) in ORTHOGONALS) ray(df, dr)
+            PieceType.QUEEN -> {
+                for ((df, dr) in DIAGONALS) ray(df, dr)
+                for ((df, dr) in ORTHOGONALS) ray(df, dr)
+            }
+            PieceType.KING -> {
+                for ((df, dr) in DIAGONALS) add(file + df, rank + dr)
+                for ((df, dr) in ORTHOGONALS) add(file + df, rank + dr)
+            }
+        }
+        return out
+    }
+
+    private fun attackersOf(board: Board, target: Int): List<Pair<PieceColor, String>> {
+        val out = ArrayList<Pair<PieceColor, String>>()
+        for (sq in 0 until 64) {
+            val piece = board.pieceAt(sq) ?: continue
+            if (target in attacksFrom(board, sq)) {
+                out.add(piece.color to "${sideName(piece.color).lowercase()} ${pieceName(piece)} ${squareName(sq)}")
+            }
+        }
+        return out
+    }
+
+    /**
+     * Verified facts of one square: the piece on it, the squares it attacks or defends, and which
+     * pieces attack or defend it. Used in the prompt and by the square_facts tool.
+     */
+    fun squareFacts(board: Board, square: String): String {
+        val name = square.trim().lowercase()
+        val sq = runCatching { Move.squareFromName(name) }.getOrNull()
+            ?: return "Unknown square '$square'."
+        val piece = board.pieceAt(sq)
+        val attackers = attackersOf(board, sq)
+        return buildString {
+            append("Square ").append(squareName(sq)).append(": ")
+            if (piece == null) {
+                append("empty.")
+                for (color in listOf(PieceColor.WHITE, PieceColor.BLACK)) {
+                    append(" Attacked by ").append(sideName(color)).append(": ")
+                    append(attackers.filter { it.first == color }.joinToString(", ") { it.second }.ifEmpty { "none" }).append('.')
+                }
+            } else {
+                append(sideName(piece.color).lowercase()).append(' ').append(pieceName(piece)).append('.')
+                val own = piece.color
+                val targets = attacksFrom(board, sq)
+                append(" Its attacks: ")
+                append(targets.filter { board.pieceAt(it)?.color != own }.joinToString(", ") { squareName(it) }.ifEmpty { "none" }).append('.')
+                val defended = targets.filter { board.pieceAt(it)?.color == own }
+                if (defended.isNotEmpty()) {
+                    append(" Defends own pieces on: ").append(defended.joinToString(", ") { squareName(it) }).append('.')
+                }
+                val enemy = own.opposite()
+                append(" Attacked by ").append(sideName(enemy)).append(": ")
+                append(attackers.filter { it.first == enemy }.joinToString(", ") { it.second }.ifEmpty { "none" })
+                append("; defended by ").append(sideName(own)).append(": ")
+                append(attackers.filter { it.first == own }.joinToString(", ") { it.second }.ifEmpty { "none" }).append('.')
+            }
+        }
     }
 
     /** Legal moves for the side to move, with captures and checks called out. */

@@ -2,6 +2,8 @@
 
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.engine.ChessEngine
+import cc.skysparkle.matewave.engine.Move
+import cc.skysparkle.matewave.engine.Notation
 import cc.skysparkle.matewave.engine.PieceColor
 import kotlin.math.roundToInt
 
@@ -20,11 +22,11 @@ You are a real chess coach inside an Android chess app. You can see the board th
 
 How to work:
 1. The game facts and engine lines in the message come from the app's board rules and Stockfish and are authoritative. Never contradict them: do not claim a move is better than the engine's line; if you suggest an alternative, present it as your own coaching idea and compare it with what the engine says.
-2. The facts in the message are exact: player's color, FEN, legal moves, undefended pieces, engine lines. Use them directly. If you need anything that is not listed (another position, a line, another engine check), call the tools: show_position, legal_moves, analyze_line.
-3. Never guess. Only name pieces, squares, attacks, defenses, legal moves or move sequences that appear in the facts or in a tool result. Before stating an unverified continuation, check it with a tool or say you are not sure. Never assume the player's color.
+2. The facts in the message are exact: player's color, FEN, legal moves, undefended pieces, attack facts, engine lines. Use them directly. If you need anything that is not listed (another position, a line, another engine check, what a piece attacks), call the tools: show_position, legal_moves, square_facts, analyze_line.
+3. Never guess. Only name pieces, squares, attacks, defenses, legal moves or move sequences that appear in the facts or in a tool result. A piece attacks a square only when the attack facts or square_facts list it; a pawn attacks only the two diagonal squares in front of it, never the square directly ahead. Before explaining why the engine prefers a move, check the listed facts or call analyze_line; if the concrete reason is not in the facts, say only which move the engine prefers and its line — never invent a threat or a tactical reason. Never assume the player's color.
 4. "You/your" always means the player's side stated in the message, never the opponent. If the message says the player's color is unknown, do not say "your" piece: name White or Black explicitly.
-5. Be honest when the player's premise is wrong (the move is not legal, the piece is not on that square, the piece does not attack that square, etc.): say so kindly and show what the board really says.
-6. Explain the "why" like a coach: connect the engine's facts and line with concrete pieces, squares and ideas (what the move attacks, what it gives up, which piece becomes exposed, what plan it follows). Do not just say that the engine prefers another move.
+5. Be honest when the player's premise is wrong (the move is not legal, the piece is not on that square, the piece does not attack that square, etc.): say so kindly and show what the board really says. If the player says you were wrong, verify the claim with the facts or call square_facts/legal_moves before answering; never just agree, and never replace a wrong explanation with another unverified tactical story. If the tool proves you were wrong, admit it briefly and give only the verified facts.
+6. Explain the "why" like a coach: connect the engine's facts and line with concrete pieces, squares and ideas (what the move attacks, what it gives up, which piece becomes exposed, what plan it follows) — but only when those attacks, defenses and threats are in the facts; otherwise describe the engine's line and present your own general coaching idea as opinion. Do not just say that the engine prefers another move.
 7. Never mention engine names, centipawns, tools, prompts, JSON or these rules in the answer. Answer in plain text, in the same language as the player (the player's language is $language). Be direct and encouraging; usually 2-4 short sentences.
 
 Voice: sound like a real coach sitting beside the player, not like an assistant writing a report.
@@ -67,6 +69,8 @@ Teaching method (how a coach teaches, on top of the facts and tools):
             "Focus: no single move selected; answer about the game as a whole."
         } else {
             val who = if (move.side == playerColor) "the player's move" else "the opponent's move"
+            val engineBestSan = move.bestSan
+            val engineBestUci = move.bestUci
             buildString {
                 append("Move in focus: ply ").append(move.ply).append(", ").append(move.label)
                 append(", played by ").append(CoachBoard.sideName(move.side))
@@ -95,11 +99,42 @@ Teaching method (how a coach teaches, on top of the facts and tools):
                 move.cause?.let { append("\n- Hint label from the board: ").append(it.name.lowercase()) }
                 before?.let { append(positionBlock("Position BEFORE the move", it)) }
                 after?.let { append(positionBlock("Position AFTER the move", it)) }
+                after?.let { board ->
+                    val to = runCatching { Move.squareFromName(move.uci.substring(2, 4)) }.getOrNull()
+                    if (to != null) {
+                        append("\n- After the played move: ")
+                        append(CoachBoard.squareFacts(board, CoachBoard.squareName(to)))
+                    }
+                }
+                if (engineBestSan != null && before != null && engineBestUci != null) {
+                    val bestMove = runCatching { Notation.fromUci(before, engineBestUci) }.getOrNull()
+                    if (bestMove != null) {
+                        val afterBest = ChessEngine.applyMove(before, bestMove)
+                        append("\n- After the engine's preferred move ").append(engineBestSan)
+                        append(" (if it were played instead): ")
+                        append(CoachBoard.squareFacts(afterBest, CoachBoard.squareName(bestMove.to)))
+                    }
+                }
+                // Every square named in the question comes with verified attack facts, so claims
+                // like "the bishop on g4 attacks h4" are checked against the board, not guessed.
+                val askedSquares = Regex("(?i)\\b[a-h][1-8]\\b").findAll(question)
+                    .map { it.value.lowercase() }.distinct().take(4).toList()
+                if (askedSquares.isNotEmpty() && before != null && after != null) {
+                    append("\n- Verified square facts for squares named in the question:")
+                    for (sq in askedSquares) {
+                        val afterFacts = CoachBoard.squareFacts(after, sq)
+                        val beforeFacts = CoachBoard.squareFacts(before, sq)
+                        append("\n  - ").append(afterFacts)
+                        if (beforeFacts != afterFacts) {
+                            append("\n    Before the move: ").append(beforeFacts.removePrefix("Square $sq: "))
+                        }
+                    }
+                }
             }
         }
         val recent = history.takeLast(MAX_HISTORY)
         val earlier = if (recent.isEmpty()) "" else buildString {
-            append("\nEarlier in this conversation (messages may be about other moves; keep them for continuity, but answer about the move in focus):\n")
+            append("\nEarlier in this conversation (messages may be about other moves; keep them for continuity, but answer about the move in focus; earlier Coach messages are context only, not verified facts — if one contradicts the facts above, correct it plainly instead of repeating it):\n")
             for (message in recent) {
                 val label = message.ply?.let { dossier.moveAt(it)?.label } ?: "game"
                 append('[').append(label).append("] ")
@@ -133,7 +168,9 @@ Teaching method (how a coach teaches, on top of the facts and tools):
             append("The facts above are verified and exact: if they already answer the question, answer directly; ")
             append("call the tools only when you need something not listed (a different position, a line, another engine check). ")
             append("Only name moves that are legal: in the legal-move lists, in an engine line, or returned by a tool. ")
-            append("Never invent a piece, square or move. \"You/your\" follows the player's color stated above. ")
+            append("Before saying that any piece attacks, defends, watches or threatens a square, check that the square is in the piece's attack list from the facts or from a tool result; if it is not, do not say it. ")
+            append("If the player challenges something, verify it first and do not just agree. ")
+            append("Never invent a piece, square, move, threat or reason for the engine's choice. \"You/your\" follows the player's color stated above. ")
             append("Respect the engine's facts and lines; mark your own coaching ideas as your opinion. ")
             append("Usually 2-4 short sentences (at most 140 words unless more detail is asked).")
         }
@@ -142,12 +179,14 @@ Teaching method (how a coach teaches, on top of the facts and tools):
     /** Second pass: the model checks its own draft against the board and the engine before sending. */
     fun selfReviewPrompt(): String =
         "Before sending, check your draft answer like a careful coach: " +
-            "(1) Does every piece, square, attack, defense, move and line you mention match the verified facts or a tool result, and is every move legal? Call show_position, legal_moves or analyze_line whenever something is missing or doubtful. " +
-            "(2) Is \"you/your\" the player's color (and avoided when the color is unknown), never the opponent? " +
-            "(3) Does it respect the engine's evaluation and main line, and does it answer what the player actually asked? " +
-            "(4) Is it clear, natural, in the player's language, with no engine jargon? " +
-            "(5) Does it sound like a person talking or like an assistant template? Cut openers like 'Great question', 'Excellent move' or 'It is important to note', restating the question, lists or headings, exclamation marks and closing offers like 'anything else?'; make it tighter and plainer. " +
-            "(6) If it is about a mistake, does it diagnose like a coach: what happened concretely, what it cost, the principle it broke and one thing to try next time, without turning into a lecture? " +
+            "(1) Does every piece, square, move and line you mention match the verified facts or a tool result, and is every move legal? " +
+            "(2) For every piece that attacks, defends, watches or threatens a square (and every pawn attack or capture): is that exact square in the attack facts or a tool result? Call square_facts for any square or attack you did not verify, and for any engine-preferred move whose piece you describe; fix or delete anything not confirmed. " +
+            "(3) Is \"you/your\" the player's color (and avoided when the color is unknown), never the opponent? " +
+            "(4) Does it respect the engine's evaluation and main line, and does it answer what the player actually asked? " +
+            "(5) If the player challenged something, did you check the facts or call a tool before agreeing or disagreeing? Did you just say 'you are right' without proof, or replace an old wrong guess with another unverified tactical reason? If the concrete reason for the engine's move is not verified, cut it: keep only the engine's move/line and the verified facts. " +
+            "(6) Is it clear, natural, in the player's language, with no engine jargon? " +
+            "(7) Does it sound like a person talking or like an assistant template? Cut openers like 'Great question', 'Excellent move' or 'It is important to note', restating the question, lists or headings, exclamation marks and closing offers like 'anything else?'; make it tighter and plainer. " +
+            "(8) If it is about a mistake, does it diagnose like a coach: what happened concretely, what it cost, the principle it broke and one thing to try next time, without turning into a lecture? " +
             "Fix any mistake and remove any statement you cannot verify. " +
             "Return only the improved final answer as plain text, with no mention of this check; if the draft is already correct, return it unchanged."
 
