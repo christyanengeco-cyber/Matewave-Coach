@@ -23,8 +23,8 @@ android {
         applicationId = "cc.skysparkle.matewave"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "2.1.4-coach"
+        versionCode = 21
+        versionName = "2.1.5-coach"
 
         externalNativeBuild {
             cmake {

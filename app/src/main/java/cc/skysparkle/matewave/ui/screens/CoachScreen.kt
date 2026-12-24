@@ -6,6 +6,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,12 +27,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -416,34 +420,50 @@ private fun MoveChat(
 ) {
     // Keyed by the move so each move starts with an empty input; the chat history stays.
     var draft by remember(move.ply) { mutableStateOf("") }
+    val chatScroll = rememberScrollState()
+    // Show the latest exchange first; older messages stay reachable by scrolling up.
+    LaunchedEffect(chat.size, busy, move.ply) {
+        withFrameNanos { }
+        chatScroll.animateScrollTo(chatScroll.maxValue)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 30.dp, bottom = 10.dp, top = 2.dp, end = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        for (message in chat.takeLast(8)) {
-            val about = message.ply?.takeIf { it != move.ply }?.let { dossier.moveAt(it)?.label }
-            if (about != null) {
-                Text(
-                    stringResource(R.string.coach_chat_about, about),
-                    color = ink.copy(alpha = 0.45f),
-                    style = MaterialTheme.typography.labelSmall
-                )
-            }
-            val bubbleColor = if (message.fromUser) ChessGreen.copy(alpha = 0.25f) else Surface2
-            Box(
+        if (chat.isNotEmpty()) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(bubbleColor)
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .heightIn(max = 220.dp)
+                    .verticalScroll(chatScroll),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    message.text,
-                    color = ink,
-                    style = MaterialTheme.typography.bodySmall
-                )
+                for (message in chat) {
+                    val about = message.ply?.takeIf { it != move.ply }?.let { dossier.moveAt(it)?.label }
+                    if (about != null) {
+                        Text(
+                            stringResource(R.string.coach_chat_about, about),
+                            color = ink.copy(alpha = 0.45f),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    val bubbleColor = if (message.fromUser) ChessGreen.copy(alpha = 0.25f) else Surface2
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(bubbleColor)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            message.text,
+                            color = ink,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
             }
         }
         if (busy) {

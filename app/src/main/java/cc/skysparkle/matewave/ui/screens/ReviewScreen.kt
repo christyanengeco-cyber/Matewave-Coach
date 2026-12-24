@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +40,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -200,8 +204,14 @@ private fun CoachPanel(coachViewModel: CoachViewModel, shown: Int, ready: Boolea
     val state by coachViewModel.state.collectAsState()
     if (shown <= 0) return
     val ply = shown - 1
-    val recent = state.chat.takeLast(6)
+    val recent = state.chat
     var draft by remember(ply) { mutableStateOf("") }
+    val chatScroll = rememberScrollState()
+    // Show the latest exchange first; older messages stay reachable by scrolling up.
+    LaunchedEffect(recent.size, state.chatBusy, ply) {
+        withFrameNanos { }
+        chatScroll.animateScrollTo(chatScroll.maxValue)
+    }
 
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,21 +229,28 @@ private fun CoachPanel(coachViewModel: CoachViewModel, shown: Int, ready: Boolea
         }
         if (recent.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            recent.forEach { message ->
-                val about = message.ply?.takeIf { it != ply }?.let { state.dossier?.moveAt(it)?.label }
-                if (about != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 220.dp)
+                    .verticalScroll(chatScroll),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                recent.forEach { message ->
+                    val about = message.ply?.takeIf { it != ply }?.let { state.dossier?.moveAt(it)?.label }
+                    if (about != null) {
+                        Text(
+                            stringResource(R.string.coach_chat_about, about),
+                            color = ink.copy(alpha = 0.45f),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                     Text(
-                        stringResource(R.string.coach_chat_about, about),
-                        color = ink.copy(alpha = 0.45f),
-                        style = MaterialTheme.typography.labelSmall
+                        if (message.fromUser) "${stringResource(R.string.review_coach_you)}: ${message.text}" else message.text,
+                        color = if (message.fromUser) ink.copy(alpha = 0.55f) else ink.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
-                Text(
-                    if (message.fromUser) "${stringResource(R.string.review_coach_you)}: ${message.text}" else message.text,
-                    color = if (message.fromUser) ink.copy(alpha = 0.55f) else ink.copy(alpha = 0.85f),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Spacer(Modifier.height(4.dp))
             }
         }
         if (state.chatBusy) {
