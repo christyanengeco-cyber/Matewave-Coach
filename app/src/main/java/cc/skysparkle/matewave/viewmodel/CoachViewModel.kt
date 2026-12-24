@@ -296,7 +296,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         var calls = 0
         suspend fun step(): Result<CoachClient.Turn> {
             calls++
-            return CoachClient.turn(baseUrl, model, apiKey, messages, tools, res = res)
+            return CoachClient.turn(baseUrl, model, apiKey, messages, tools, temperature = 0.7, res = res)
         }
         var draft = ""
         while (calls < MAX_MAIN_CALLS) {
