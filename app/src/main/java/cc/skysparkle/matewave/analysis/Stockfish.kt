@@ -18,14 +18,19 @@ internal object StockfishNative {
 /** A Stockfish score from the side to move's point of view. */
 data class EngineScore(val cp: Int?, val mate: Int?)
 
-/** Best line and, when there is one, the second best, for the side to move. */
+/** A secondary engine line (multipv 2 or 3): its score for the side to move and its PV in UCI. */
+data class EngineLine(val score: EngineScore?, val pv: List<String>)
+
+/** Best line and, when there is one, the second best and the other multi-PV lines, for the side to move. */
 data class EngineEval(
     val bestMove: String?,
     val best: EngineScore?,
     val second: EngineScore?,
     /** Principal variation of the best line, in UCI moves, starting from the side to move. */
     val pv: List<String> = emptyList(),
-    val depth: Int = 0
+    val depth: Int = 0,
+    /** Next-best lines (multipv 2 and 3), best first. */
+    val alts: List<EngineLine> = emptyList()
 )
 
 /**
@@ -54,7 +59,7 @@ object Stockfish {
         writer = ParcelFileDescriptor.AutoCloseOutputStream(ParcelFileDescriptor.fromFd(fds[1]))
         send("setoption name Use NNUE value false")
         send("setoption name Hash value 32")
-        send("setoption name MultiPV value 2")
+        send("setoption name MultiPV value 3")
         send("isready")
         if (!readUntil { it == "readyok" }) {
             failed = true
@@ -90,15 +95,17 @@ object Stockfish {
                     runCatching {
                         send("position fen $fen")
                         send("go depth $depth movetime $maxMillis")
-                        val lines = arrayOfNulls<EngineScore>(2)
+                        val scores = arrayOfNulls<EngineScore>(3)
+                        val pvs = arrayOfNulls<List<String>>(3)
                         var bestMove: String? = null
-                        var pv: List<String> = emptyList()
-                        var depth = 0
+                        var bestDepth = 0
                         val done = readUntil { line ->
                             if (line.startsWith("info ") && " score " in line) {
-                                parseInfo(line, lines)?.let { info ->
-                                    pv = info.first
-                                    depth = info.second
+                                parseInfo(line)?.let { info ->
+                                    val index = (info.multipv - 1).coerceIn(0, 2)
+                                    scores[index] = info.score
+                                    if (info.pv.isNotEmpty()) pvs[index] = info.pv
+                                    if (index == 0) bestDepth = info.depth
                                 }
                                 false
                             } else if (line.startsWith("bestmove")) {
@@ -106,14 +113,19 @@ object Stockfish {
                                 true
                             } else false
                         }
-                        if (!done) null else EngineEval(bestMove, lines[0], lines[1], pv, depth)
+                        val alts = (1..2).mapNotNull { i ->
+                            pvs[i]?.let { EngineLine(scores[i], it) }
+                        }
+                        if (!done) null else EngineEval(bestMove, scores[0], scores[1], pvs[0].orEmpty(), bestDepth, alts)
                     }.getOrNull()
                 }
             }
         }
 
-    /** Reads score lines and returns the best line's PV (UCI) and depth from the last full line. */
-    private fun parseInfo(line: String, lines: Array<EngineScore?>): Pair<List<String>, Int>? {
+    private data class Info(val multipv: Int, val score: EngineScore, val pv: List<String>, val depth: Int)
+
+    /** One `info` line with a score; null for bounds lines and lines without a usable score. */
+    private fun parseInfo(line: String): Info? {
         val parts = line.split(' ')
         if ("lowerbound" in parts || "upperbound" in parts) return null
         var pv = 1
@@ -141,8 +153,7 @@ object Stockfish {
             }
             i++
         }
-        if (score != null && pv in 1..2) lines[pv - 1] = score
-        if (pv != 1 || linePv.isEmpty()) return null
-        return linePv to depth
+        if (score == null || pv !in 1..3) return null
+        return Info(pv, score, linePv, depth)
     }
 }

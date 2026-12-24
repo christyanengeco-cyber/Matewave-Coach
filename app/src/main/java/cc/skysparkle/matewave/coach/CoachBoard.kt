@@ -68,6 +68,16 @@ object CoachBoard {
         return out
     }
 
+    /** Legal moves of the side to move as one compact SAN list; x, + and # already mark captures and checks. */
+    fun legalLine(board: Board): String {
+        val moves = ChessEngine.legalMoves(board)
+        if (moves.isEmpty()) {
+            return if (ChessEngine.isInCheck(board, board.sideToMove)) "No legal moves (checkmate)"
+            else "No legal moves (stalemate)"
+        }
+        return moves.joinToString(", ") { Notation.toSan(board, it, withCheck = true) }
+    }
+
     /** Legal moves for the side to move, with captures and checks called out. */
     fun legalReport(board: Board): String = buildString {
         val moves = ChessEngine.legalMoves(board)

@@ -5,7 +5,6 @@ import cc.skysparkle.matewave.analysis.Stockfish
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.engine.ChessEngine
 import cc.skysparkle.matewave.engine.Notation
-import cc.skysparkle.matewave.engine.PieceColor
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -88,7 +87,7 @@ object CoachTools {
     }
 
     private suspend fun analyze(board: Board, depth: Int): String {
-        val eval = Stockfish.evaluate(board.toFen(), depth = depth, maxMillis = 1500)
+        val eval = Stockfish.evaluate(board.toFen(), depth = depth, maxMillis = 1200)
             ?: return "The engine could not analyse this position."
         val side = CoachBoard.sideName(board.sideToMove)
         val score = eval.best
@@ -114,6 +113,15 @@ object CoachTools {
             if (best != null) append(" Best move: ").append(best).append('.')
             val line = pvToSan(board, eval.pv)
             if (line.isNotEmpty()) append(" Main line: ").append(line.joinToString(" "))
+            for (alt in eval.alts) {
+                val altLine = pvToSan(board, alt.pv)
+                if (altLine.isEmpty()) continue
+                append(" Other engine line: ").append(altLine.joinToString(" "))
+                alt.score?.let {
+                    append(" (winning chance for $side ").append(CoachDossier.pct(MoveClassifier.winPercent(it))).append("%)")
+                }
+                append('.')
+            }
         }
     }
 

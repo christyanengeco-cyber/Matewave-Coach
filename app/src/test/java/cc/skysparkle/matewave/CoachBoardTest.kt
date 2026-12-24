@@ -3,6 +3,7 @@ package cc.skysparkle.matewave
 import cc.skysparkle.matewave.analysis.GameReview
 import cc.skysparkle.matewave.analysis.MoveMark
 import cc.skysparkle.matewave.coach.CoachBoard
+import cc.skysparkle.matewave.coach.CoachChatMessage
 import cc.skysparkle.matewave.coach.CoachDossier
 import cc.skysparkle.matewave.coach.CoachDossierBuilder
 import cc.skysparkle.matewave.coach.CoachPrompts
@@ -12,6 +13,7 @@ import cc.skysparkle.matewave.engine.ChessEngine
 import cc.skysparkle.matewave.engine.GameStatus
 import cc.skysparkle.matewave.engine.Move
 import cc.skysparkle.matewave.engine.Notation
+import cc.skysparkle.matewave.engine.PieceColor
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +24,7 @@ import org.junit.Test
 class CoachBoardTest {
 
     /** 1. f3 e5 2. g4 Qh4# with engine lines attached to the positions. */
-    private fun dossier(): CoachDossier {
+    private fun review(playerColor: PieceColor? = PieceColor.WHITE): GameReview {
         val ucis = listOf("f2f3", "e7e5", "g2g4", "d8h4")
         val marks = listOf(MoveMark.INACCURACY, null, MoveMark.BLUNDER, MoveMark.BEST)
         val bestMoves = listOf("e2e4", "e7e5", "e2e4", "d8h4")
@@ -40,7 +42,7 @@ class CoachBoardTest {
             board = ChessEngine.applyMove(board, move)
             boards.add(board)
         }
-        val review = GameReview(
+        return GameReview(
             startBoard = start,
             boards = boards,
             moves = moves,
@@ -58,10 +60,14 @@ class CoachBoardTest {
             whiteName = "White",
             blackName = "Black",
             flipped = false,
-            pvSans = pvSans
+            playerColor = playerColor,
+            pvSans = pvSans,
+            candidateSans = listOf(emptyList(), emptyList(), listOf("d4"), emptyList(), emptyList())
         )
-        return CoachDossierBuilder.from(review)
     }
+
+    private fun dossier(playerColor: PieceColor? = PieceColor.WHITE): CoachDossier =
+        CoachDossierBuilder.from(review(playerColor))
 
     @Test
     fun dossierCarriesEngineLines() {
@@ -69,6 +75,7 @@ class CoachBoardTest {
         val g4 = dossier.moves[2]
         assertEquals(listOf("e4"), g4.bestLine)
         assertEquals(listOf("Qh4#"), g4.afterLine)
+        assertEquals(listOf("d4"), g4.candidates)
         assertTrue(dossier.indexText().contains("2. g4 [BLUNDER]"))
         assertTrue(dossier.indexText().contains("2... Qh4# [BEST]"))
     }
@@ -130,10 +137,54 @@ class CoachBoardTest {
         val prompt = CoachPrompts.chatPrompt(dossier(), 2, "por que g4 é ruim?")
         assertTrue(prompt.contains("All moves (SAN, verdict): 1. f3 [INACCURACY]"))
         assertTrue(prompt.contains("2... Qh4# [BEST]"))
+        assertTrue(prompt.contains("The player plays White"))
+        assertTrue(prompt.contains("2. g4, played by White (the player's move)"))
         assertTrue(prompt.contains("Engine's expected continuation after the played move: Qh4#"))
-        assertTrue(prompt.contains("Board BEFORE the move (White to move):"))
-        assertTrue(prompt.contains("Board AFTER the move (Black to move):"))
+        assertTrue(prompt.contains("Other engine candidate moves (from its next-best lines): d4"))
+        assertTrue(prompt.contains("Position BEFORE the move (White to move):"))
+        assertTrue(prompt.contains("Position AFTER the move (Black to move):"))
+        assertTrue(prompt.contains("Legal moves for White: "))
+        assertTrue(prompt.contains("FEN: "))
         assertTrue(prompt.contains("Question from the player: por que g4 é ruim?"))
-        assertTrue(prompt.contains("Use the tools to verify"))
+        assertTrue(prompt.contains("call the tools"))
+        assertFalse(prompt.contains("Board BEFORE"))
+    }
+
+    @Test
+    fun chatPromptIsHonestAboutThePlayersSide() {
+        val black = dossier(PieceColor.BLACK)
+        val prompt = CoachPrompts.chatPrompt(black, 2, "meu peão?")
+        assertTrue(prompt.contains("The player plays Black"))
+        assertTrue(prompt.contains("2. g4, played by White (the opponent's move)"))
+
+        val open = CoachPrompts.chatPrompt(dossier(null), 2, "e o cavalo?")
+        assertTrue(open.contains("The player's color is unknown"))
+        assertTrue(open.contains("never say \"your\""))
+        assertFalse(open.contains("(the player's move)"))
+    }
+
+    @Test
+    fun chatPromptCarriesTheConversationAcrossMoves() {
+        val history = listOf(
+            CoachChatMessage(true, "por que f3 é ruim?", 0),
+            CoachChatMessage(false, "enfraquece o rei.", 0),
+            CoachChatMessage(true, "e depois de g4?", 2)
+        )
+        val prompt = CoachPrompts.chatPrompt(dossier(), 2, "e agora?", history)
+        assertTrue(prompt.contains("[1. f3] Player: por que f3 é ruim?"))
+        assertTrue(prompt.contains("[1. f3] Coach: enfraquece o rei."))
+        assertTrue(prompt.contains("[2. g4] Player: e depois de g4?"))
+        assertTrue(prompt.contains("may be about other moves"))
+    }
+
+    @Test
+    fun legalLineIsCompactAndMarksCheck() {
+        val start = CoachBoard.legalLine(Board.startPosition())
+        assertTrue(start.contains("e4"))
+        assertTrue(start.contains("Nf3"))
+        val checking = CoachBoard.legalLine(Board.fromFen("k7/8/8/8/8/8/4Q3/4K3 w - - 0 1"))
+        assertTrue(checking.contains("Qa6+"))
+        val mate = CoachBoard.legalLine(Board.fromFen("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"))
+        assertEquals("No legal moves (checkmate)", mate)
     }
 }

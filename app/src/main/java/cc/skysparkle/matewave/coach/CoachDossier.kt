@@ -29,7 +29,8 @@ object CoachDossierBuilder {
             whiteAccuracy = review.whiteAccuracy,
             blackAccuracy = review.blackAccuracy,
             bookPlies = review.bookPlies,
-            reviewComplete = review.done
+            reviewComplete = review.done,
+            playerColor = review.playerColor
         )
     }
 
@@ -116,7 +117,8 @@ object CoachDossierBuilder {
             canBeCaptured = canBeCaptured,
             whyFacts = whyFacts,
             bestLine = review.pvSans.getOrNull(ply).orEmpty(),
-            afterLine = review.pvSans.getOrNull(ply + 1).orEmpty()
+            afterLine = review.pvSans.getOrNull(ply + 1).orEmpty(),
+            candidates = review.candidateSans.getOrNull(ply).orEmpty()
         )
     }
 

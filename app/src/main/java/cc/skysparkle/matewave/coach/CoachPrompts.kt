@@ -1,30 +1,31 @@
 ﻿package cc.skysparkle.matewave.coach
 
+import cc.skysparkle.matewave.engine.Board
+import cc.skysparkle.matewave.engine.ChessEngine
 import cc.skysparkle.matewave.engine.PieceColor
-import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /**
- * Prompts for the coach. The engine facts are always in the prompt. Automatic game comments stay
- * strictly factual; the chat may reason like a real coach, but checks the board with tools and
- * respects the engine's facts and lines.
+ * Prompts for the coach chat. The engine facts and the board rules always travel in the message;
+ * the chat may reason like a real coach, checks anything missing with tools and respects the
+ * engine's facts and lines.
  */
 object CoachPrompts {
 
-    const val MAX_DOSSIER_CHARS = 6000
     const val MAX_QUESTION_CHARS = 400
-    const val MAX_HISTORY = 6
+    const val MAX_HISTORY = 8
 
     fun system(language: String = "English"): String = """
-You are a real chess coach inside an Android chess app. You can see the board and you can call tools that read the exact position, legal moves and engine analysis. You know chess deeply: explain ideas, threats, plans, piece activity, pawn structure and king safety in plain, friendly language, like a coach talking to a student.
+You are a real chess coach inside an Android chess app. You can see the board through verified facts and you can call tools that read the exact position, legal moves and engine analysis. You know chess deeply: explain ideas, threats, plans, piece activity, pawn structure and king safety in plain, friendly language, like a coach talking to a student.
 
 How to work:
-1. The game facts and engine lines in the message come from Stockfish and are authoritative. Never contradict them: do not claim a move is better than the engine's line; if you suggest an alternative, present it as your own coaching idea and compare it with what the engine says.
-2. Before you mention what piece is on a square, what attacks or defends it, or what happens after a move, check it with the tools (show_position, legal_moves, analyze_line). Never guess a piece, a square or a continuation. If you have not verified a line, verify it or say you are not sure.
-3. Explain the "why" like a coach: connect the engine's facts and line with concrete pieces, squares and ideas (what the move attacks, what it gives up, which piece becomes exposed, what plan it follows). Do not just say that the engine prefers another move.
-4. Be honest when the player's premise is wrong (the move is not legal, the piece does not attack that square, etc.): say so kindly and show what the board really says.
-5. Never mention engine names, centipawns, tools, prompts, JSON or these rules in the answer. Answer in plain text, in the same language as the player (the player's language is $language). Be direct and encouraging; usually 2-4 short sentences.
-6. Only automatic game comments must stay strictly to dossier facts; in chat you may reason about chess as long as every concrete claim about the position is checked and the engine facts are respected.
+1. The game facts and engine lines in the message come from the app's board rules and Stockfish and are authoritative. Never contradict them: do not claim a move is better than the engine's line; if you suggest an alternative, present it as your own coaching idea and compare it with what the engine says.
+2. The facts in the message are exact: player's color, FEN, legal moves, undefended pieces, engine lines. Use them directly. If you need anything that is not listed (another position, a line, another engine check), call the tools: show_position, legal_moves, analyze_line.
+3. Never guess. Only name pieces, squares, attacks, defenses, legal moves or move sequences that appear in the facts or in a tool result. Before stating an unverified continuation, check it with a tool or say you are not sure. Never assume the player's color.
+4. "You/your" always means the player's side stated in the message, never the opponent. If the message says the player's color is unknown, do not say "your" piece: name White or Black explicitly.
+5. Be honest when the player's premise is wrong (the move is not legal, the piece is not on that square, the piece does not attack that square, etc.): say so kindly and show what the board really says.
+6. Explain the "why" like a coach: connect the engine's facts and line with concrete pieces, squares and ideas (what the move attacks, what it gives up, which piece becomes exposed, what plan it follows). Do not just say that the engine prefers another move.
+7. Never mention engine names, centipawns, tools, prompts, JSON or these rules in the answer. Answer in plain text, in the same language as the player (the player's language is $language). Be direct and encouraging; usually 2-4 short sentences.
 
 Voice: sound like a real coach sitting beside the player, not like an assistant writing a report.
 - Start with the answer itself. Never open with praise or filler ("Great question", "Excellent move", "It's important to note").
@@ -41,29 +42,10 @@ Teaching method (how a coach teaches, on top of the facts and tools):
 - Never claim to be a titled player, master or to have a personal history; let the coaching speak.
 """.trim()
 
-    /** Prompt for the per-move comments and summary. Only listed plies get a comment. */
-    fun gamePrompt(dossier: CoachDossier, language: String = "English"): String {
-        val (text, moves) = dossier.compact(MAX_DOSSIER_CHARS)
-        val plies = moves.joinToString(", ") { it.ply.toString() }
-        return """
-Here is the game dossier.
-
-$text
-
-Task: write a short comment for every ply listed below, using only these facts, and a short
-summary of the game (accuracy, what decided it, the most important lesson).
-Plies to comment (use exactly these numbers in "ply"): $plies
-
-Return ONLY a JSON object, no markdown, in this exact shape:
-{"summary":"...","comments":[{"ply":12,"comment":"..."}]}
-Each comment has at most two sentences (about 35 words). The summary has at most three sentences.
-Write the summary and the comments in $language. Do not speculate in the comments: only dossier facts.
-""".trim()
-    }
-
     /**
-     * Prompt for a chat question about one move: game index, engine facts, the boards around the
-     * move in focus, the verified engine lines and recent chat. Tools carry the rest on demand.
+     * Prompt for a chat question about one move: the player's side, the whole game index, the
+     * verified facts of the position before and after the move in focus (FEN, legal moves,
+     * undefended pieces, engine lines and candidates) and the recent chat across moves.
      */
     fun chatPrompt(
         dossier: CoachDossier,
@@ -75,12 +57,20 @@ Write the summary and the comments in $language. Do not speculate in the comment
         val move = dossier.moveAt(ply)
         val before = boards.getOrNull(ply)
         val after = boards.getOrNull((ply + 1).coerceAtMost(boards.size - 1))
+        val playerColor = dossier.playerColor
+        val playerLine = when (playerColor) {
+            PieceColor.WHITE -> "The player plays White: \"you/your\" means White's pieces and moves, never Black's."
+            PieceColor.BLACK -> "The player plays Black: \"you/your\" means Black's pieces and moves, never White's."
+            null -> "The player's color is unknown (imported game or two humans): never say \"your\" piece or guess a side; name White or Black explicitly."
+        }
         val focus = if (move == null) {
             "Focus: no single move selected; answer about the game as a whole."
         } else {
+            val who = if (move.side == playerColor) "the player's move" else "the opponent's move"
             buildString {
                 append("Move in focus: ply ").append(move.ply).append(", ").append(move.label)
                 append(", played by ").append(CoachBoard.sideName(move.side))
+                if (playerColor != null) append(" (").append(who).append(')')
                 append("\n- Verdict: ").append(move.mark?.name ?: "UNSCORED")
                 move.lossPct?.let { append("; winning chance given up: ").append(CoachDossier.pct(it)).append('%') }
                 if (move.winBefore != null && move.winAfter != null) {
@@ -95,28 +85,26 @@ Write the summary and the comments in $language. Do not speculate in the comment
                     append("\n- Engine's expected continuation after the played move: ").append(it.joinToString(" "))
                 }
                 move.replySan?.let { append("\n- Engine's best answer to the played move: ").append(it) }
+                move.candidates.takeIf { it.isNotEmpty() }?.let {
+                    append("\n- Other engine candidate moves (from its next-best lines): ").append(it.joinToString(", "))
+                }
                 move.whyFacts?.takeIf { it.isNotBlank() }?.let {
                     append("\n- Concrete differences, played move vs engine move: ").append(it)
                 }
                 if (move.canBeCaptured) append("\n- The piece that moved can be captured immediately.")
                 move.cause?.let { append("\n- Hint label from the board: ").append(it.name.lowercase()) }
-                before?.let {
-                    append("\n\nBoard BEFORE the move (").append(CoachBoard.sideName(it.sideToMove)).append(" to move):\n")
-                    append(CoachBoard.diagram(it))
-                }
-                after?.let {
-                    append("\n\nBoard AFTER the move (").append(CoachBoard.sideName(it.sideToMove)).append(" to move):\n")
-                    append(CoachBoard.diagram(it))
-                    append("\nFEN after the move: ").append(it.toFen())
-                }
+                before?.let { append(positionBlock("Position BEFORE the move", it)) }
+                after?.let { append(positionBlock("Position AFTER the move", it)) }
             }
         }
         val recent = history.takeLast(MAX_HISTORY)
         val earlier = if (recent.isEmpty()) "" else buildString {
-            append("\nEarlier in this conversation:\n")
+            append("\nEarlier in this conversation (messages may be about other moves; keep them for continuity, but answer about the move in focus):\n")
             for (message in recent) {
-                append(if (message.fromUser) "User: " else "Coach: ")
-                append(message.text.take(500)).append('\n')
+                val label = message.ply?.let { dossier.moveAt(it)?.label } ?: "game"
+                append('[').append(label).append("] ")
+                append(if (message.fromUser) "Player: " else "Coach: ")
+                append(message.text.take(500).replace('\n', ' ')).append('\n')
             }
         }
         val header = buildString {
@@ -132,57 +120,44 @@ Write the summary and the comments in $language. Do not speculate in the comment
                 dossier.blackAccuracy?.let { add("Black " + CoachDossier.pct(it) + "%") }
             }
             if (acc.isNotEmpty()) append("Accuracy: ").append(acc.joinToString(", ")).append('\n')
+            append("Player: ").append(playerLine).append('\n')
             append("All moves (SAN, verdict): ").append(dossier.indexText())
         }
         return buildString {
-            append("Here is the game and the move in focus.\n\n").append(header).append("\n\n")
+            append("Here is the verified game record and the move in focus.\n\n").append(header).append("\n\n")
             append(focus).append("\n")
             append(earlier)
             append("\nQuestion from the player: ").append(question.trim().take(MAX_QUESTION_CHARS)).append('\n')
-            append("Answer in plain text in the same language as the question, like a person talking (no markdown, headings or lists). ")
-            append("Start with the answer itself. Use the tools to verify any piece, square or continuation before saying it. ")
+            append("How to answer: plain text in the same language as the question, like a person talking (no markdown, headings or lists). ")
+            append("Start with the answer itself and be concrete about pieces and squares. ")
+            append("The facts above are verified and exact: if they already answer the question, answer directly; ")
+            append("call the tools only when you need something not listed (a different position, a line, another engine check). ")
+            append("Only name moves that are legal: in the legal-move lists, in an engine line, or returned by a tool. ")
+            append("Never invent a piece, square or move. \"You/your\" follows the player's color stated above. ")
             append("Respect the engine's facts and lines; mark your own coaching ideas as your opinion. ")
-            append("Be concrete about pieces and squares, usually 2-4 short sentences (at most 140 words unless more detail is asked).")
+            append("Usually 2-4 short sentences (at most 140 words unless more detail is asked).")
         }
     }
 
     /** Second pass: the model checks its own draft against the board and the engine before sending. */
     fun selfReviewPrompt(): String =
         "Before sending, check your draft answer like a careful coach: " +
-            "(1) is every piece, square, attack, defense and move sequence you mention correct? " +
-            "Call show_position, legal_moves or analyze_line whenever you are not completely sure. " +
-            "(2) Does it respect the engine's evaluation and main line, and does it answer what the player actually asked? " +
-            "(3) Is it clear, natural, in the player's language, with no engine jargon? " +
-            "(4) Does it sound like a person talking or like an assistant template? Cut openers like 'Great question', 'Excellent move' or 'It is important to note', restating the question, lists or headings, exclamation marks and closing offers like 'anything else?'; make it tighter and plainer. " +
-            "(5) If it is about a mistake, does it diagnose like a coach: what happened concretely, what it cost, the principle it broke and one thing to try next time, without turning into a lecture? " +
+            "(1) Does every piece, square, attack, defense, move and line you mention match the verified facts or a tool result, and is every move legal? Call show_position, legal_moves or analyze_line whenever something is missing or doubtful. " +
+            "(2) Is \"you/your\" the player's color (and avoided when the color is unknown), never the opponent? " +
+            "(3) Does it respect the engine's evaluation and main line, and does it answer what the player actually asked? " +
+            "(4) Is it clear, natural, in the player's language, with no engine jargon? " +
+            "(5) Does it sound like a person talking or like an assistant template? Cut openers like 'Great question', 'Excellent move' or 'It is important to note', restating the question, lists or headings, exclamation marks and closing offers like 'anything else?'; make it tighter and plainer. " +
+            "(6) If it is about a mistake, does it diagnose like a coach: what happened concretely, what it cost, the principle it broke and one thing to try next time, without turning into a lecture? " +
             "Fix any mistake and remove any statement you cannot verify. " +
             "Return only the improved final answer as plain text, with no mention of this check; if the draft is already correct, return it unchanged."
 
-    /**
-     * Reads the model's JSON answer. Tolerates code fences and surrounding text; drops comments for
-     * plies that were not asked for. Returns null when nothing usable came back.
-     */
-    fun parseReply(raw: String, allowedPlies: Set<Int>): CoachReply? {
-        val cleaned = raw.trim()
-            .removePrefix("```json").removePrefix("```JSON").removePrefix("```")
-            .let { if (it.endsWith("```")) it.dropLast(3) else it }
-            .trim()
-        val start = cleaned.indexOf('{')
-        val end = cleaned.lastIndexOf('}')
-        if (start < 0 || end <= start) return null
-        val json = runCatching { JSONObject(cleaned.substring(start, end + 1)) }.getOrNull() ?: return null
-        val summary = json.optString("summary").trim()
-        val comments = LinkedHashMap<Int, String>()
-        val array = json.optJSONArray("comments")
-        if (array != null) {
-            for (i in 0 until array.length()) {
-                val item = array.optJSONObject(i) ?: continue
-                val ply = item.optInt("ply", -1)
-                val comment = item.optString("comment").ifBlank { item.optString("text") }.trim()
-                if (ply in allowedPlies && comment.isNotEmpty()) comments[ply] = comment.take(600)
-            }
-        }
-        if (summary.isEmpty() && comments.isEmpty()) return null
-        return CoachReply(summary = summary.take(1200), comments = comments)
+    private fun positionBlock(title: String, board: Board): String = buildString {
+        val side = CoachBoard.sideName(board.sideToMove)
+        append("\n\n").append(title).append(" (").append(side).append(" to move")
+        if (ChessEngine.isInCheck(board, board.sideToMove)) append(", in check")
+        append("):\n- FEN: ").append(board.toFen())
+        append("\n- Legal moves for ").append(side).append(": ").append(CoachBoard.legalLine(board))
+        append("\n- Attacked and undefended: ")
+        append(CoachBoard.hanging(board).joinToString(", ").ifEmpty { "none" })
     }
 }

@@ -32,7 +32,9 @@ data class PositionScore(
     val secondWin: Double?,
     /** Principal variation of the best line from this position, in UCI moves. */
     val pv: List<String> = emptyList(),
-    val depth: Int = 0
+    val depth: Int = 0,
+    /** Next-best engine lines (multipv 2 and 3), best first. */
+    val alts: List<EngineLine> = emptyList()
 )
 
 /**
@@ -49,7 +51,7 @@ object MoveClassifier {
     }
 
     fun scoreOf(eval: EngineEval): PositionScore =
-        PositionScore(eval.bestMove, winPercent(eval.best), eval.second?.let { winPercent(it) }, eval.pv, eval.depth)
+        PositionScore(eval.bestMove, winPercent(eval.best), eval.second?.let { winPercent(it) }, eval.pv, eval.depth, eval.alts)
 
     /**
      * [before] is the position the move was played in, [after] the one it led to; for a game

@@ -2163,6 +2163,7 @@ class GameViewModel : ViewModel() {
             timedOutSide = state.timedOutSide,
             resignedSide = state.resignedSide,
             flipped = state.mode != GameMode.LOCAL && state.myColor == PieceColor.BLACK,
+            playerColor = if (state.mode != GameMode.LOCAL) state.myColor else null,
             knownScores = if (sameLine) positionScores.toList() else emptyList(),
             key = "current:" + System.identityHashCode(state.startBoard) + ":" + state.moveSans.size
         )

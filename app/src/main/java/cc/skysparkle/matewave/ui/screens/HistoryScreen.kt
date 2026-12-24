@@ -290,6 +290,11 @@ fun reviewSourceOf(e: HistoryEntry): ReviewSource {
         whiteName = e.whiteName,
         blackName = e.blackName,
         flipped = e.myColor == "black",
+        playerColor = when (e.myColor) {
+            "white" -> cc.skysparkle.matewave.engine.PieceColor.WHITE
+            "black" -> cc.skysparkle.matewave.engine.PieceColor.BLACK
+            else -> null
+        },
         key = "history:" + e.id
     )
 }

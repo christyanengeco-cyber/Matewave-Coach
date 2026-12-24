@@ -2,6 +2,7 @@ package cc.skysparkle.matewave.lichess
 
 import android.content.Context
 import cc.skysparkle.matewave.analysis.EngineEval
+import cc.skysparkle.matewave.analysis.EngineLine
 import cc.skysparkle.matewave.analysis.EngineScore
 import cc.skysparkle.matewave.analysis.MoveClassifier
 import cc.skysparkle.matewave.analysis.PositionScore
@@ -46,8 +47,20 @@ object LichessCloud {
                 }
             }
             val best = scoreAt(0) ?: return@let null
-            val bestMove = pvs.optJSONObject(0)?.optString("moves")?.substringBefore(' ')?.takeIf { it.length >= 4 }
-            MoveClassifier.scoreOf(EngineEval(normalizeCastling(board, bestMove), best, scoreAt(1)))
+            // The cloud's moves are UCI from the side to move (castling may be e1h1), so replay
+            // them to get the PV in the app's own UCI (needed by the review's SAN conversion).
+            fun lineOf(index: Int): List<String> {
+                val moves = pvs.optJSONObject(index)?.optString("moves").orEmpty()
+                if (moves.isBlank()) return emptyList()
+                return LichessMoves.replay(board, moves).moves.map { it.toUci() }
+            }
+            val bestLine = lineOf(0)
+            val secondPv = lineOf(1)
+            val bestMove = bestLine.firstOrNull()
+                ?: normalizeCastling(board, pvs.optJSONObject(0)?.optString("moves")?.substringBefore(' ')?.takeIf { it.length >= 4 })
+            val pv = bestLine.take(cc.skysparkle.matewave.analysis.GameReview.PV_PLIES)
+            val alts = if (secondPv.isEmpty()) emptyList() else listOf(EngineLine(scoreAt(1), secondPv.take(cc.skysparkle.matewave.analysis.GameReview.PV_PLIES)))
+            MoveClassifier.scoreOf(EngineEval(bestMove, best, scoreAt(1), pv, 0, alts))
         }
         synchronized(cache) { cache[fen] = result }
         return result

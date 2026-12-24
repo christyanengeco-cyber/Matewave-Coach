@@ -44,7 +44,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,7 +70,6 @@ import cc.skysparkle.matewave.ui.theme.PanelBorder
 import cc.skysparkle.matewave.ui.theme.Surface2
 import cc.skysparkle.matewave.ui.theme.ink
 import cc.skysparkle.matewave.ui.theme.whiteOutlinedTextFieldColors
-import cc.skysparkle.matewave.coach.CoachSettings
 import cc.skysparkle.matewave.analysis.GameReview
 import cc.skysparkle.matewave.viewmodel.ReviewViewModel
 import cc.skysparkle.matewave.viewmodel.CoachViewModel
@@ -88,7 +86,6 @@ fun ReviewScreen(
     onCoach: (GameReview) -> Unit = {}
 ) {
     val review by viewModel.review.collectAsState()
-    val coachState by coachViewModel.state.collectAsState()
 
     val r = review
     val count = r?.moves?.size ?: 0
@@ -97,11 +94,11 @@ fun ReviewScreen(
     LaunchedEffect(count) { if (ply < 0 || ply > count) ply = count }
     val shown = ply.coerceIn(0, count)
 
-    // The coach panel works on the same game: only load it if it is a different one, so AI
-    // comments and chat from the Coach screen survive going back and forth.
-    LaunchedEffect(r?.done) {
-        val done = r
-        if (done != null && done.done && coachState.review !== done) coachViewModel.openReview(done)
+    // The coach panel works on the same game: sync it as Stockfish scores positions, keeping the
+    // chat and the comments already shown, so comments appear move by move while the review runs.
+    LaunchedEffect(r) {
+        val current = r ?: return@LaunchedEffect
+        coachViewModel.syncReview(current)
     }
 
     val flipped = r?.flipped ?: false
@@ -194,17 +191,16 @@ private fun bestSan(r: GameReview, ply: Int): String? {
 private val GOOD_ENOUGH = setOf(MoveMark.BRILLIANT, MoveMark.GREAT, MoveMark.BEST, MoveMark.BOOK)
 
 /**
- * The coach's comment for the shown move, an AI rewrite button and a chat about it, right next
- * to the review board. Uses the same Coach state as the Coach screen.
+ * The coach's comment for the shown move and a chat about it, right next to the review board.
+ * The chat keeps its history across moves, tagging messages asked about other moves. Uses the
+ * same Coach state as the Coach screen.
  */
 @Composable
 private fun CoachPanel(coachViewModel: CoachViewModel, shown: Int, ready: Boolean) {
     val state by coachViewModel.state.collectAsState()
     if (shown <= 0) return
     val ply = shown - 1
-    val context = LocalContext.current
-    val aiReady = CoachSettings.isReady(context)
-    val chat = if (state.selectedPly == ply) state.chat else emptyList()
+    val recent = state.chat.takeLast(6)
     var draft by remember(ply) { mutableStateOf("") }
 
     GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -212,46 +208,38 @@ private fun CoachPanel(coachViewModel: CoachViewModel, shown: Int, ready: Boolea
             AppIcon(R.drawable.ic_ai_app, size = 18.dp, tint = ChessGreen)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.coach_title), color = ink, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.weight(1f))
-            if (state.generating) {
-                CircularProgressIndicator(color = ChessGreen, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-            }
         }
         state.comments[ply]?.let { comment ->
             Spacer(Modifier.height(6.dp))
             Text(comment, color = ink.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
         }
-        state.aiError?.let { error ->
-            Spacer(Modifier.height(6.dp))
-            Text(error, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall)
+        if (!ready) {
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.coach_analyzing), color = ink.copy(alpha = 0.5f), style = MaterialTheme.typography.bodySmall)
         }
-        if (ready && !state.aiUsed) {
+        if (recent.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            GlassOutlinedButton(
-                onClick = { coachViewModel.generateWithAi() },
-                enabled = aiReady && !state.generating,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.coach_ai_generate), color = ink, style = MaterialTheme.typography.labelLarge)
-            }
-            if (!aiReady) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.coach_ai_off),
-                    color = ink.copy(alpha = 0.45f),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-        if (chat.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            chat.takeLast(2).forEach { message ->
+            recent.forEach { message ->
+                val about = message.ply?.takeIf { it != ply }?.let { state.dossier?.moveAt(it)?.label }
+                if (about != null) {
+                    Text(
+                        stringResource(R.string.coach_chat_about, about),
+                        color = ink.copy(alpha = 0.45f),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
                 Text(
                     if (message.fromUser) "${stringResource(R.string.review_coach_you)}: ${message.text}" else message.text,
                     color = if (message.fromUser) ink.copy(alpha = 0.55f) else ink.copy(alpha = 0.85f),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(4.dp))
+            }
+        }
+        if (state.chatBusy) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircularProgressIndicator(color = ChessGreen, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
+                Text(stringResource(R.string.coach_chat_thinking), color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
             }
         }
         Spacer(Modifier.height(8.dp))

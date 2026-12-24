@@ -90,7 +90,9 @@ data class CoachMove(
     /** Engine's preferred line from before this move, in SAN (starts with the best move). */
     val bestLine: List<String> = emptyList(),
     /** Engine's expected continuation after this move, in SAN, from the opponent's side. */
-    val afterLine: List<String> = emptyList()
+    val afterLine: List<String> = emptyList(),
+    /** Other moves the engine ranked next (from its alternative lines), in SAN. */
+    val candidates: List<String> = emptyList()
 ) {
     /** "12. Nf6" for White, "12... Nf6" for Black. */
     val label: String
@@ -115,7 +117,9 @@ data class CoachDossier(
     val whiteAccuracy: Double?,
     val blackAccuracy: Double?,
     val bookPlies: Int,
-    val reviewComplete: Boolean = true
+    val reviewComplete: Boolean = true,
+    /** The side the player had, when known; null for imported games or two humans. */
+    val playerColor: PieceColor? = null
 ) {
     fun moveAt(ply: Int): CoachMove? = moves.getOrNull(ply)
 
@@ -230,13 +234,8 @@ private fun CoachMove.compactLine(): String = buildString {
     }
 }
 
-/** A parsed AI answer for a game: a short summary and comments by ply. */
-data class CoachReply(
-    val summary: String = "",
-    val comments: Map<Int, String> = emptyMap()
-)
-
-data class CoachChatMessage(val fromUser: Boolean, val text: String)
+/** One chat message; [ply] is the move it was asked about, so context can cross moves. */
+data class CoachChatMessage(val fromUser: Boolean, val text: String, val ply: Int? = null)
 
 /** One chat message sent to the OpenAI-compatible endpoint. */
 data class CoachMessage(val role: String, val content: String)

@@ -107,33 +107,14 @@ fun CoachScreen(
         }
 
         CoachHeader(dossier)
-        CoachSummaryCard(state.summary, state.aiUsed)
-
-        GlassButton(
-            onClick = { viewModel.generateWithAi() },
-            enabled = !state.generating,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (state.generating) {
-                CircularProgressIndicator(
-                    color = OnAccent,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.coach_analyzing), color = OnAccent, fontWeight = FontWeight.Bold)
-            } else {
-                AppIcon(R.drawable.ic_ai_app, size = 20.dp, tint = OnAccent)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(if (state.aiUsed) R.string.coach_ai_regenerate else R.string.coach_ai_generate),
-                    color = OnAccent,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-        state.aiError?.let { message ->
-            Text(message, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall)
+        CoachSummaryCard(state.summary)
+        if (state.review?.done == false) {
+            LinearProgressIndicator(
+                progress = { state.progress },
+                modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)),
+                color = ChessGreen,
+                trackColor = Surface2
+            )
         }
         if (!CoachSettings.isReady(context)) {
             Text(
@@ -182,6 +163,7 @@ fun CoachScreen(
                     MoveChat(
                         move = move,
                         chat = state.chat,
+                        dossier = dossier,
                         busy = state.chatBusy,
                         onAsk = { question -> viewModel.ask(question) }
                     )
@@ -354,7 +336,7 @@ private fun AccuracyTile(name: String, accuracy: Double?, highlight: Boolean, mo
 }
 
 @Composable
-private fun CoachSummaryCard(summary: String, aiUsed: Boolean) {
+private fun CoachSummaryCard(summary: String) {
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppIcon(R.drawable.ic_chat, size = 20.dp, tint = ChessGreen)
@@ -364,21 +346,6 @@ private fun CoachSummaryCard(summary: String, aiUsed: Boolean) {
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f)
             )
-            if (aiUsed) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(ChessGreen.copy(alpha = 0.2f))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.coach_badge_ai),
-                        color = ChessGreen,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
         }
         Spacer(Modifier.height(8.dp))
         Text(summary, color = ink.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
@@ -443,10 +410,11 @@ private fun MoveRow(move: CoachMove, comment: String?, selected: Boolean, onClic
 private fun MoveChat(
     move: CoachMove,
     chat: List<CoachChatMessage>,
+    dossier: CoachDossier,
     busy: Boolean,
     onAsk: (String) -> Unit
 ) {
-    // Keyed by the move so each move starts with an empty input.
+    // Keyed by the move so each move starts with an empty input; the chat history stays.
     var draft by remember(move.ply) { mutableStateOf("") }
     Column(
         modifier = Modifier
@@ -454,7 +422,15 @@ private fun MoveChat(
             .padding(start = 30.dp, bottom = 10.dp, top = 2.dp, end = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        for (message in chat) {
+        for (message in chat.takeLast(8)) {
+            val about = message.ply?.takeIf { it != move.ply }?.let { dossier.moveAt(it)?.label }
+            if (about != null) {
+                Text(
+                    stringResource(R.string.coach_chat_about, about),
+                    color = ink.copy(alpha = 0.45f),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
             val bubbleColor = if (message.fromUser) ChessGreen.copy(alpha = 0.25f) else Surface2
             Box(
                 modifier = Modifier

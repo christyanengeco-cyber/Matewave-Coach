@@ -3,6 +3,7 @@ package cc.skysparkle.matewave.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.analysis.GameReview
 import cc.skysparkle.matewave.analysis.PositionScore
 import cc.skysparkle.matewave.analysis.ReviewAnalyzer
@@ -11,27 +12,27 @@ import cc.skysparkle.matewave.coach.CoachChatMessage
 import cc.skysparkle.matewave.coach.CoachClient
 import cc.skysparkle.matewave.coach.CoachDossier
 import cc.skysparkle.matewave.coach.CoachDossierBuilder
-import cc.skysparkle.matewave.coach.CoachMessage
 import cc.skysparkle.matewave.coach.CoachPrompts
 import cc.skysparkle.matewave.coach.CoachSettings
-import cc.skysparkle.matewave.coach.CoachTools
 import cc.skysparkle.matewave.coach.CoachTemplates
+import cc.skysparkle.matewave.coach.CoachTools
 import cc.skysparkle.matewave.coach.PgnImport
 import cc.skysparkle.matewave.coach.local.LocalCoachModel
-import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.lichess.LichessCloud
 import cc.skysparkle.matewave.openings.OpeningBook
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
  * State of the Coach screen: one imported or reviewed game, Stockfish's facts (via the dossier),
- * the offline template comments and, when the player asks, AI comments and chat.
+ * the offline template comments and the chat with the coach.
  */
 class CoachViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -43,17 +44,12 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val error: String? = null,
         val comments: Map<Int, String> = emptyMap(),
         val offlineSummary: String = "",
-        val aiSummary: String? = null,
-        val generating: Boolean = false,
-        val aiUsed: Boolean = false,
-        val aiError: String? = null,
         val selectedPly: Int? = null,
         val chat: List<CoachChatMessage> = emptyList(),
         val chatBusy: Boolean = false
     ) {
         val summary: String
-            get() = aiSummary?.takeIf { it.isNotBlank() }
-                ?: offlineSummary.takeIf { it.isNotBlank() }
+            get() = offlineSummary.takeIf { it.isNotBlank() }
                 ?: dossier?.let { CoachTemplates.summary(it) }
                 ?: ""
     }
@@ -73,17 +69,17 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private var analysisJob: Job? = null
-    private var aiJob: Job? = null
+    private var syncJob: Job? = null
     private var chatJob: Job? = null
 
-    /** Parses a pasted PGN and reviews it with Stockfish, then builds the offline comments. */
+    /** Parses a pasted PGN and reviews it with Stockfish, filling comments as each move is scored. */
     fun importPgn(text: String) {
         if (text.isBlank()) {
             _state.update { it.copy(error = str(R.string.coach_pgn_empty)) }
             return
         }
         analysisJob?.cancel()
-        aiJob?.cancel()
+        syncJob?.cancel()
         chatJob?.cancel()
         _state.value = CoachUiState(analyzing = true)
         val imported = try {
@@ -106,21 +102,60 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         analyze(source, imported)
     }
 
-    /** Shows a game that was just reviewed on the Review screen; the review is already done. */
+    /** Loads a reviewed game for the coach; starts over when it is another game or first load. */
     fun openReview(review: GameReview) {
         analysisJob?.cancel()
-        aiJob?.cancel()
+        syncJob?.cancel()
         chatJob?.cancel()
         val dossier = CoachDossierBuilder.from(review)
         _state.value = CoachUiState(
-            analyzing = false,
-            progress = 1f,
+            analyzing = !review.done,
+            progress = if (review.done) 1f else review.progress,
             review = review,
             dossier = dossier,
             comments = templateComments(dossier),
             offlineSummary = offlineSummary(dossier)
         )
     }
+
+    /**
+     * Keeps the coach in step with the review screen: a newer [review] of the same game updates
+     * the dossier and comments (even before the review ends) without losing the chat.
+     */
+    fun syncReview(review: GameReview) {
+        val current = _state.value
+        if (current.review === review) return
+        if (!sameGame(current.review, review)) {
+            openReview(review)
+            return
+        }
+        syncJob?.cancel()
+        syncJob = viewModelScope.launch {
+            val built = withContext(Dispatchers.Default) {
+                val dossier = CoachDossierBuilder.from(review)
+                Triple(dossier, templateComments(dossier), offlineSummary(dossier))
+            }
+            _state.update { state ->
+                if (!sameGame(state.review, review)) return@update state
+                state.copy(
+                    analyzing = !review.done,
+                    progress = if (review.done) 1f else review.progress,
+                    review = review,
+                    dossier = built.first,
+                    comments = built.second,
+                    offlineSummary = built.third
+                )
+            }
+        }
+    }
+
+    private fun sameGame(a: GameReview?, b: GameReview): Boolean =
+        a != null &&
+            a.startBoard.toFen() == b.startBoard.toFen() &&
+            a.sans == b.sans &&
+            a.whiteName == b.whiteName &&
+            a.blackName == b.blackName &&
+            a.finalStatus == b.finalStatus
 
     private fun analyze(source: ReviewSource, imported: PgnImport.ImportedGame?) {
         val context = getApplication<Application>()
@@ -136,20 +171,19 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
             }
             try {
                 analyzer.run(cloud) { review ->
-                    if (review.done) {
+                    val built = withContext(Dispatchers.Default) {
                         val dossier = CoachDossierBuilder.from(review, imported)
-                        _state.update {
-                            it.copy(
-                                analyzing = false,
-                                progress = 1f,
-                                review = review,
-                                dossier = dossier,
-                                comments = templateComments(dossier),
-                                offlineSummary = offlineSummary(dossier)
-                            )
-                        }
-                    } else {
-                        _state.update { it.copy(progress = review.progress) }
+                        Triple(dossier, templateComments(dossier), offlineSummary(dossier))
+                    }
+                    _state.update {
+                        it.copy(
+                            analyzing = !review.done,
+                            progress = if (review.done) 1f else review.progress,
+                            review = review,
+                            dossier = built.first,
+                            comments = built.second,
+                            offlineSummary = built.third
+                        )
                     }
                 }
             } catch (e: Exception) {
@@ -175,61 +209,9 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     private fun offlineSummary(dossier: CoachDossier): String =
         localModel()?.summary(dossier) ?: CoachTemplates.summary(dossier, getApplication<Application>().resources)
 
-    /** Asks the configured AI for a summary and per-move comments; offline comments stay if it fails. */
-    fun generateWithAi() {
-        val dossier = _state.value.dossier ?: return
-        val context = getApplication<Application>()
-        if (!CoachSettings.isReady(context)) {
-            _state.update {
-                it.copy(aiError = str(R.string.coach_text_err_ai_not_ready))
-            }
-            return
-        }
-        val apiKey = CoachSettings.apiKey(context)
-        if (apiKey.isNullOrBlank()) {
-            _state.update { it.copy(aiError = str(R.string.coach_text_err_no_key)) }
-            return
-        }
-        aiJob?.cancel()
-        _state.update { it.copy(generating = true, aiError = null) }
-        val baseUrl = CoachSettings.baseUrl(context)
-        val model = CoachSettings.model(context)
-        val allowed = dossier.promptMoves(CoachPrompts.MAX_DOSSIER_CHARS).map { it.ply }.toSet()
-        val messages = listOf(
-            CoachMessage("system", CoachPrompts.system(answerLanguage())),
-            CoachMessage("user", CoachPrompts.gamePrompt(dossier, answerLanguage()))
-        )
-        aiJob = viewModelScope.launch {
-            val result = CoachClient.complete(baseUrl, model, apiKey, messages, res = context.resources)
-            result.onSuccess { content ->
-                val reply = CoachPrompts.parseReply(content, allowed)
-                if (reply == null) {
-                    _state.update {
-                        it.copy(generating = false, aiError = str(R.string.coach_text_err_ai_reply))
-                    }
-                } else {
-                    _state.update { state ->
-                        val merged = state.comments.toMutableMap()
-                        merged.putAll(reply.comments)
-                        state.copy(
-                            generating = false,
-                            comments = merged,
-                            aiSummary = reply.summary.takeIf { s -> s.isNotBlank() },
-                            aiUsed = true,
-                            aiError = null
-                        )
-                    }
-                }
-            }.onFailure { e ->
-                _state.update { it.copy(generating = false, aiError = e.message ?: str(R.string.coach_text_err_ai_unreachable)) }
-            }
-        }
-    }
-
-    /** Selects a move for the chat; null closes the chat. */
+    /** Selects a move for the chat; the conversation history stays across moves. */
     fun selectMove(ply: Int?) {
-        chatJob?.cancel()
-        _state.update { it.copy(selectedPly = ply, chat = emptyList(), chatBusy = false) }
+        _state.update { it.copy(selectedPly = ply) }
     }
 
     /** Asks a question about the selected move. Without a key/review it answers from the template. */
@@ -240,7 +222,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val text = question.trim()
         if (text.isEmpty()) return
         val context = getApplication<Application>()
-        val withQuestion = state.chat + CoachChatMessage(true, text)
+        val withQuestion = state.chat + CoachChatMessage(true, text, ply)
         if (!CoachSettings.isReady(context)) {
             val move = dossier.moveAt(ply)
             val model = localModel()
@@ -250,13 +232,13 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                 else -> CoachTemplates.chatAnswer(move, context.resources) +
                     " " + context.getString(R.string.coach_text_offline_suffix)
             }
-            _state.update { it.copy(chat = withQuestion + CoachChatMessage(false, answer)) }
+            _state.update { it.copy(chat = withQuestion + CoachChatMessage(false, answer, ply)) }
             return
         }
         val apiKey = CoachSettings.apiKey(context)
         if (apiKey.isNullOrBlank()) {
             _state.update {
-                it.copy(chat = withQuestion + CoachChatMessage(false, context.getString(R.string.coach_text_err_no_key)))
+                it.copy(chat = withQuestion + CoachChatMessage(false, context.getString(R.string.coach_text_err_no_key), ply))
             }
             return
         }
@@ -269,8 +251,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val prompt = CoachPrompts.chatPrompt(dossier, ply, text, history)
         chatJob = viewModelScope.launch {
             val answer = coachAnswer(context, baseUrl, model, apiKey, dossier, ply, system, prompt)
-            if (_state.value.selectedPly != ply) return@launch
-            _state.update { it.copy(chatBusy = false, chat = it.chat + CoachChatMessage(false, answer)) }
+            _state.update { it.copy(chatBusy = false, chat = it.chat + CoachChatMessage(false, answer, ply)) }
         }
     }
 

@@ -22,6 +22,8 @@ data class ReviewSource(
     val blackName: String? = null,
     /** Show the board from Black's side. */
     val flipped: Boolean = false,
+    /** The side the player had in this game; null for imported games or two humans on one device. */
+    val playerColor: PieceColor? = null,
     /** Scores already worked out during the game, by position; reused instead of searched again. */
     val knownScores: List<PositionScore?> = emptyList(),
     /** An id for the game, so a review in progress is not started over for the same game. */
@@ -52,8 +54,12 @@ data class GameReview(
     val whiteName: String?,
     val blackName: String?,
     val flipped: Boolean,
+    /** The side the player had in this game; null when it is not known. */
+    val playerColor: PieceColor? = null,
     /** Engine's best line from each position, in SAN, up to [PV_PLIES] moves; empty when unknown. */
-    val pvSans: List<List<String>> = emptyList()
+    val pvSans: List<List<String>> = emptyList(),
+    /** Engine's next-best candidate moves (SAN) from each position, from its alternative lines. */
+    val candidateSans: List<List<String>> = emptyList()
 ) {
     val done: Boolean get() = progress >= 1f
 
@@ -90,14 +96,14 @@ class ReviewAnalyzer(private val source: ReviewSource, private val bookDepth: (L
      * Works through the unscored positions. [cloud] may give a score without a search (for
      * example from the Lichess cloud); [onUpdate] receives the review after every position.
      */
-    suspend fun run(cloud: (suspend (Board) -> PositionScore?)? = null, onUpdate: (GameReview) -> Unit) {
+    suspend fun run(cloud: (suspend (Board) -> PositionScore?)? = null, onUpdate: suspend (GameReview) -> Unit) {
         onUpdate(build())
         for (ply in bookPlies..moves.size) {
             currentCoroutineContext().ensureActive()
             if (scores[ply] != null || terminalWin(ply) != null) continue
             val board = boards[ply]
             val score = cloud?.invoke(board)
-                ?: Stockfish.evaluate(board.toFen(), depth = 18, maxMillis = 1500)?.let { MoveClassifier.scoreOf(it) }
+                ?: Stockfish.evaluate(board.toFen(), depth = 18, maxMillis = 1200)?.let { MoveClassifier.scoreOf(it) }
                 ?: break
             scores[ply] = score
             onUpdate(build())
@@ -175,9 +181,18 @@ class ReviewAnalyzer(private val source: ReviewSource, private val bookDepth: (L
             whiteName = source.whiteName,
             blackName = source.blackName,
             flipped = source.flipped,
+            playerColor = source.playerColor,
             pvSans = boards.indices.map { i ->
                 val pv = scores.getOrNull(i)?.pv ?: return@map emptyList()
                 pvToSan(boards[i], pv)
+            },
+            candidateSans = boards.indices.map { i ->
+                val board = boards[i]
+                scores.getOrNull(i)?.alts.orEmpty().mapNotNull { alt ->
+                    val uci = alt.pv.firstOrNull() ?: return@mapNotNull null
+                    val move = Notation.fromUci(board, uci) ?: return@mapNotNull null
+                    Notation.toSan(board, move, withCheck = true)
+                }
             }
         )
     }
