@@ -86,7 +86,11 @@ data class CoachMove(
     /** True when the opponent could capture the piece that just moved. */
     val canBeCaptured: Boolean = false,
     /** Concrete differences against the engine's move: "hanging: knight e5 vs none; ...". */
-    val whyFacts: String? = null
+    val whyFacts: String? = null,
+    /** Engine's preferred line from before this move, in SAN (starts with the best move). */
+    val bestLine: List<String> = emptyList(),
+    /** Engine's expected continuation after this move, in SAN, from the opponent's side. */
+    val afterLine: List<String> = emptyList()
 ) {
     /** "12. Nf6" for White, "12... Nf6" for Black. */
     val label: String
@@ -127,6 +131,11 @@ data class CoachDossier(
 
     /** The dossier as compact text for the prompt, never longer than [maxChars] (plus one note line). */
     fun toCompactText(maxChars: Int = 6000): String = compact(maxChars).first
+
+    /** Every move of the game in order, just SAN and verdict, so the coach always knows the whole game. */
+    fun indexText(): String = moves.joinToString(" ") { move ->
+        if (move.mark == null) move.label else "${move.label} [${move.mark.name}]"
+    }
 
     /** The moves that made it into [toCompactText]; only these get an AI comment. */
     fun promptMoves(maxChars: Int = 6000): List<CoachMove> = compact(maxChars).second

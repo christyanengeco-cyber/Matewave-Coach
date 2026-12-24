@@ -26,7 +26,14 @@ enum class MoveMark(val badgeRes: Int) {
  * Engine view of one position: the best move for the side to move and how winning the best
  * and second best lines are for that side, in percent. A finished game has no best move.
  */
-data class PositionScore(val bestMove: String?, val bestWin: Double, val secondWin: Double?)
+data class PositionScore(
+    val bestMove: String?,
+    val bestWin: Double,
+    val secondWin: Double?,
+    /** Principal variation of the best line from this position, in UCI moves. */
+    val pv: List<String> = emptyList(),
+    val depth: Int = 0
+)
 
 /**
  * Marks moves by how much of the mover's winning chance they gave away, measured as in Lichess
@@ -42,7 +49,7 @@ object MoveClassifier {
     }
 
     fun scoreOf(eval: EngineEval): PositionScore =
-        PositionScore(eval.bestMove, winPercent(eval.best), eval.second?.let { winPercent(it) })
+        PositionScore(eval.bestMove, winPercent(eval.best), eval.second?.let { winPercent(it) }, eval.pv, eval.depth)
 
     /**
      * [before] is the position the move was played in, [after] the one it led to; for a game

@@ -114,7 +114,9 @@ object CoachDossierBuilder {
             nags = importedMove?.nags ?: emptyList(),
             replySan = replySan,
             canBeCaptured = canBeCaptured,
-            whyFacts = whyFacts
+            whyFacts = whyFacts,
+            bestLine = review.pvSans.getOrNull(ply).orEmpty(),
+            afterLine = review.pvSans.getOrNull(ply + 1).orEmpty()
         )
     }
 

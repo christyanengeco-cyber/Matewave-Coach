@@ -51,9 +51,15 @@ data class GameReview(
     val resignedSide: PieceColor?,
     val whiteName: String?,
     val blackName: String?,
-    val flipped: Boolean
+    val flipped: Boolean,
+    /** Engine's best line from each position, in SAN, up to [PV_PLIES] moves; empty when unknown. */
+    val pvSans: List<List<String>> = emptyList()
 ) {
     val done: Boolean get() = progress >= 1f
+
+    companion object {
+        const val PV_PLIES = 6
+    }
 }
 
 /**
@@ -168,8 +174,24 @@ class ReviewAnalyzer(private val source: ReviewSource, private val bookDepth: (L
             resignedSide = source.resignedSide,
             whiteName = source.whiteName,
             blackName = source.blackName,
-            flipped = source.flipped
+            flipped = source.flipped,
+            pvSans = boards.indices.map { i ->
+                val pv = scores.getOrNull(i)?.pv ?: return@map emptyList()
+                pvToSan(boards[i], pv)
+            }
         )
+    }
+
+    /** Converts the engine's UCI line from [start] to SAN, stopping at the first illegal move. */
+    private fun pvToSan(start: Board, pv: List<String>): List<String> {
+        var board = start
+        val out = ArrayList<String>()
+        for (uci in pv.take(GameReview.PV_PLIES)) {
+            val move = Notation.fromUci(board, uci) ?: break
+            out.add(Notation.toSan(board, move, withCheck = true))
+            board = ChessEngine.applyMove(board, move)
+        }
+        return out
     }
 
     /**

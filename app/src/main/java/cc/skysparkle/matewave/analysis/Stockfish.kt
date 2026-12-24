@@ -19,7 +19,14 @@ internal object StockfishNative {
 data class EngineScore(val cp: Int?, val mate: Int?)
 
 /** Best line and, when there is one, the second best, for the side to move. */
-data class EngineEval(val bestMove: String?, val best: EngineScore?, val second: EngineScore?)
+data class EngineEval(
+    val bestMove: String?,
+    val best: EngineScore?,
+    val second: EngineScore?,
+    /** Principal variation of the best line, in UCI moves, starting from the side to move. */
+    val pv: List<String> = emptyList(),
+    val depth: Int = 0
+)
 
 /**
  * Stockfish 15.1 with its classical evaluation, running inside the app. One search at a time;
@@ -85,29 +92,38 @@ object Stockfish {
                         send("go depth $depth movetime $maxMillis")
                         val lines = arrayOfNulls<EngineScore>(2)
                         var bestMove: String? = null
+                        var pv: List<String> = emptyList()
+                        var depth = 0
                         val done = readUntil { line ->
                             if (line.startsWith("info ") && " score " in line) {
-                                parseInfo(line, lines)
+                                parseInfo(line, lines)?.let { info ->
+                                    pv = info.first
+                                    depth = info.second
+                                }
                                 false
                             } else if (line.startsWith("bestmove")) {
                                 bestMove = line.split(' ').getOrNull(1)?.takeIf { it != "(none)" }
                                 true
                             } else false
                         }
-                        if (!done) null else EngineEval(bestMove, lines[0], lines[1])
+                        if (!done) null else EngineEval(bestMove, lines[0], lines[1], pv, depth)
                     }.getOrNull()
                 }
             }
         }
 
-    private fun parseInfo(line: String, lines: Array<EngineScore?>) {
+    /** Reads score lines and returns the best line's PV (UCI) and depth from the last full line. */
+    private fun parseInfo(line: String, lines: Array<EngineScore?>): Pair<List<String>, Int>? {
         val parts = line.split(' ')
-        if ("lowerbound" in parts || "upperbound" in parts) return
+        if ("lowerbound" in parts || "upperbound" in parts) return null
         var pv = 1
         var score: EngineScore? = null
+        var depth = 0
+        var linePv: List<String> = emptyList()
         var i = 0
         while (i < parts.size) {
             when (parts[i]) {
+                "depth" -> depth = parts.getOrNull(i + 1)?.toIntOrNull() ?: depth
                 "multipv" -> pv = parts.getOrNull(i + 1)?.toIntOrNull() ?: 1
                 "score" -> {
                     val value = parts.getOrNull(i + 2)?.toIntOrNull()
@@ -118,10 +134,15 @@ object Stockfish {
                     }
                     i += 2
                 }
-                "pv" -> break
+                "pv" -> {
+                    linePv = parts.drop(i + 1).filter { it.isNotBlank() }
+                    break
+                }
             }
             i++
         }
         if (score != null && pv in 1..2) lines[pv - 1] = score
+        if (pv != 1 || linePv.isEmpty()) return null
+        return linePv to depth
     }
 }
