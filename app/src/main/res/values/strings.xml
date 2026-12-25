@@ -926,4 +926,5 @@
     <string name="arena_lesson_chat_suggestion">What did I do wrong in this stretch?</string>
     <string name="arena_lesson_chat_placeholder">Ask about the stretch...</string>
     <string name="arena_play_lessons">Play game stretches</string>
+    <string name="arena_repeat_lesson">Repeat stretch</string>
 </resources>

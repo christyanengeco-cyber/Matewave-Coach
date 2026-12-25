@@ -438,15 +438,29 @@ private fun ArenaLessonScreen(state: ArenaUiState, viewModel: ArenaViewModel, on
                         }
                     }
                     ArenaNotes(state.lessonConsiderationsBusy, state.lessonConsiderations)
-                    GlassButton(onClick = { viewModel.nextLesson() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            stringResource(
-                                if (state.lessonIndex + 1 < state.lessons.size) R.string.arena_next
-                                else R.string.arena_finish
-                            ),
-                            color = OnAccent,
-                            fontWeight = FontWeight.Bold
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GlassOutlinedButton(
+                            onClick = { viewModel.repeatLesson() },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.arena_repeat_lesson), color = ink)
+                        }
+                        GlassButton(
+                            onClick = { viewModel.nextLesson() },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (state.lessonIndex + 1 < state.lessons.size) R.string.arena_next
+                                    else R.string.arena_finish
+                                ),
+                                color = OnAccent,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                     val suggestion = stringResource(R.string.arena_lesson_chat_suggestion)
                     if (state.chat.isEmpty() && !state.chatBusy) {

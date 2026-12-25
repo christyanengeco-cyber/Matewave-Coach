@@ -892,4 +892,5 @@
     <string name="arena_lesson_chat_suggestion">O que eu fiz de errado neste trecho?</string>
     <string name="arena_lesson_chat_placeholder">Pergunte sobre o trecho...</string>
     <string name="arena_play_lessons">Jogar trechos de partidas</string>
+    <string name="arena_repeat_lesson">Repetir trecho</string>
 </resources>

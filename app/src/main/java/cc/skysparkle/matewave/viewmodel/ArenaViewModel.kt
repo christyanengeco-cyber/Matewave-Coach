@@ -406,6 +406,9 @@ class ArenaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun nextLesson() = startLesson(_state.value.lessonIndex + 1)
 
+    /** Restarts the current stretch from its first move. */
+    fun repeatLesson() = startLesson(_state.value.lessonIndex)
+
     /** Board click in a lesson: select the player's piece and play the move on the target square. */
     fun onLessonSquareClick(square: Int) {
         val state = _state.value
