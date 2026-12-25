@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,6 +111,7 @@ fun MainMenuScreen(
     val updateRelease = remember(latestRelease) {
         cc.skysparkle.matewave.data.UpdateChecker.updateAvailable(context)
     }
+    val updateState by cc.skysparkle.matewave.data.AppUpdater.state.collectAsState()
 
     var showRatingGate by remember { mutableStateOf(false) }
 
@@ -173,7 +175,8 @@ fun MainMenuScreen(
                 updateRelease?.let { release ->
                     UpdateBanner(
                         release = release,
-                        onDownload = { cc.skysparkle.matewave.settings.AppLinks.open(context, release.url) },
+                        state = updateState.takeIf { it.tag == release.tag },
+                        onDownload = { cc.skysparkle.matewave.data.AppUpdater.start(context, release) },
                         onDismiss = { cc.skysparkle.matewave.data.UpdateChecker.dismiss(context, release.tag) }
                     )
                 }
@@ -576,13 +579,31 @@ private fun RatingGateDialog(onOpenAccount: () -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-/** A small notice when the GitHub release is newer than the app; tap to download, or dismiss it. */
+/** A small notice when the GitHub release is newer than the app; downloads and installs in-app, or is dismissed. */
 @Composable
 private fun UpdateBanner(
     release: cc.skysparkle.matewave.data.UpdateChecker.Release,
+    state: cc.skysparkle.matewave.data.AppUpdater.State?,
     onDownload: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val phase = state?.phase ?: cc.skysparkle.matewave.data.AppUpdater.Phase.IDLE
+    val downloading = phase == cc.skysparkle.matewave.data.AppUpdater.Phase.DOWNLOADING
+    val progress = state?.progress ?: -1
+    val status = when (phase) {
+        cc.skysparkle.matewave.data.AppUpdater.Phase.DOWNLOADING -> if (progress >= 0) {
+            stringResource(R.string.update_downloading, progress)
+        } else {
+            stringResource(R.string.update_downloading_unknown)
+        }
+        cc.skysparkle.matewave.data.AppUpdater.Phase.DOWNLOADED ->
+            stringResource(R.string.update_downloaded)
+        cc.skysparkle.matewave.data.AppUpdater.Phase.NEEDS_PERMISSION ->
+            stringResource(R.string.update_needs_permission)
+        cc.skysparkle.matewave.data.AppUpdater.Phase.FAILED ->
+            state?.error ?: stringResource(R.string.update_tap_download)
+        else -> stringResource(R.string.update_tap_download)
+    }
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = Modifier
@@ -590,7 +611,7 @@ private fun UpdateBanner(
             .clip(shape)
             .background(Surface2)
             .border(1.dp, ChessGreen.copy(alpha = 0.45f), shape)
-            .clickable(onClick = onDownload)
+            .clickable(enabled = !downloading, onClick = onDownload)
             .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -603,10 +624,31 @@ private fun UpdateBanner(
                 style = MaterialTheme.typography.titleSmall
             )
             Text(
-                stringResource(R.string.update_tap_download),
-                color = ink.copy(alpha = 0.6f),
+                status,
+                color = if (phase == cc.skysparkle.matewave.data.AppUpdater.Phase.FAILED) {
+                    ChessGreen
+                } else {
+                    ink.copy(alpha = 0.6f)
+                },
                 style = MaterialTheme.typography.bodySmall
             )
+            if (downloading) {
+                Spacer(Modifier.height(6.dp))
+                if (progress >= 0) {
+                    LinearProgressIndicator(
+                        progress = { progress / 100f },
+                        modifier = Modifier.fillMaxWidth().height(4.dp),
+                        color = ChessGreen,
+                        trackColor = ink.copy(alpha = 0.12f)
+                    )
+                } else {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().height(4.dp),
+                        color = ChessGreen,
+                        trackColor = ink.copy(alpha = 0.12f)
+                    )
+                }
+            }
         }
         Box(
             modifier = Modifier

@@ -28,4 +28,28 @@ class UpdateCheckerTest {
         assertFalse(UpdateChecker.isNewer("v2.1", "2.1.0"))
         assertTrue(UpdateChecker.isNewer("v2.1.1", "2.1"))
     }
+
+    @Test
+    fun parsesNewestPublishedReleaseWithItsApkAsset() {
+        val body = """[
+            {"draft": true, "tag_name": "v9.9.9", "html_url": "https://x/draft",
+             "assets": [{"name": "draft.apk", "browser_download_url": "https://x/draft.apk"}]},
+            {"draft": false, "tag_name": "v2.2.0-coach", "html_url": "https://x/release",
+             "assets": [
+                {"name": "notes.txt", "browser_download_url": "https://x/notes.txt"},
+                {"name": "Matewave-Coach-2.2.0-debug.apk", "browser_download_url": "https://x/app.apk"}
+             ]}
+        ]"""
+        val release = UpdateChecker.parseReleases(body)!!
+        org.junit.Assert.assertEquals("v2.2.0-coach", release.tag)
+        org.junit.Assert.assertEquals("https://x/release", release.url)
+        org.junit.Assert.assertEquals("https://x/app.apk", release.apkUrl)
+    }
+
+    @Test
+    fun releaseWithoutApkLeavesApkUrlNull() {
+        val body = """[{"draft": false, "tag_name": "v2.2.0-coach", "html_url": "https://x/release"}]"""
+        val release = UpdateChecker.parseReleases(body)!!
+        org.junit.Assert.assertEquals(null, release.apkUrl)
+    }
 }

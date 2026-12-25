@@ -826,6 +826,12 @@
     <string name="update_up_to_date">Você está na versão mais recente</string>
     <string name="update_latest">Mais recente: %1$s</string>
     <string name="update_tap_download">Toque para baixar a nova versão</string>
+    <string name="update_downloading">Baixando... %1$d%%</string>
+    <string name="update_downloading_unknown">Baixando...</string>
+    <string name="update_downloaded">Baixado. Toque para instalar.</string>
+    <string name="update_needs_permission">Permita instalar apps desconhecidos para o Matewave e toque de novo.</string>
+    <string name="update_failed">Falha no download: %1$s</string>
+    <string name="update_failed_file">Arquivo baixado não encontrado. Toque para baixar de novo.</string>
     <string name="opponent_level_label">Nível do oponente</string>
     <string name="opponent_weak_desc">Um motor enfraquecido: joga como iniciante e erra muito</string>
     <string name="response_delay_label">Tempo de resposta</string>

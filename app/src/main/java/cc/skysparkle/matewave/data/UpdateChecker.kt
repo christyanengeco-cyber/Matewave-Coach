@@ -24,10 +24,12 @@ object UpdateChecker {
     private const val KEY_CHECKED = "checked_at"
     private const val KEY_TAG = "latest_tag"
     private const val KEY_URL = "latest_url"
+    private const val KEY_APK = "latest_apk"
     private const val KEY_DISMISSED = "dismissed_tag"
     private const val COOLDOWN_MS = 15 * 60 * 1000L
 
-    data class Release(val tag: String, val url: String)
+    /** [apkUrl] is the release's APK asset, or null when the release has no APK attached. */
+    data class Release(val tag: String, val url: String, val apkUrl: String? = null)
 
     private val _latest = MutableStateFlow<Release?>(null)
 
@@ -41,7 +43,11 @@ object UpdateChecker {
     fun cached(context: Context): Release? {
         val prefs = prefs(context)
         val tag = prefs.getString(KEY_TAG, null) ?: return null
-        return Release(tag, prefs.getString(KEY_URL, null) ?: RELEASES_PAGE)
+        return Release(
+            tag = tag,
+            url = prefs.getString(KEY_URL, null) ?: RELEASES_PAGE,
+            apkUrl = prefs.getString(KEY_APK, null)?.takeIf { it.isNotBlank() }
+        )
     }
 
     /** The newest published release, from the cache when it was checked recently. */
@@ -57,6 +63,7 @@ object UpdateChecker {
             .putLong(KEY_CHECKED, System.currentTimeMillis())
             .putString(KEY_TAG, release.tag)
             .putString(KEY_URL, release.url)
+            .putString(KEY_APK, release.apkUrl)
             .apply()
         _latest.value = release
         return release
@@ -95,20 +102,37 @@ object UpdateChecker {
         }
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            val array = JSONArray(body)
-            for (i in 0 until array.length()) {
-                val item = array.optJSONObject(i) ?: continue
-                if (item.optBoolean("draft")) continue
-                val tag = item.optString("tag_name").takeIf { it.isNotBlank() } ?: continue
-                val url = item.optString("html_url").takeIf { it.isNotBlank() } ?: continue
-                return Release(tag, url)
-            }
-            null
+            parseReleases(connection.inputStream.bufferedReader().use { it.readText() })
         } finally {
             connection.disconnect()
         }
     }.getOrNull()
+
+    /** Newest non-draft release in the GitHub API JSON, including the first APK asset if any. */
+    internal fun parseReleases(body: String): Release? {
+        val array = JSONArray(body)
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            if (item.optBoolean("draft")) continue
+            val tag = item.optString("tag_name").takeIf { it.isNotBlank() } ?: continue
+            val url = item.optString("html_url").takeIf { it.isNotBlank() } ?: continue
+            val assets = item.optJSONArray("assets")
+            var apkUrl: String? = null
+            if (assets != null) {
+                for (j in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(j) ?: continue
+                    val name = asset.optString("name")
+                    val download = asset.optString("browser_download_url")
+                    if (name.endsWith(".apk", ignoreCase = true) && download.isNotBlank()) {
+                        apkUrl = download
+                        break
+                    }
+                }
+            }
+            return Release(tag, url, apkUrl)
+        }
+        return null
+    }
 
     /** True when [tag] (e.g. "v2.1.1-coach") is newer than the installed [versionName]. */
     fun isNewer(tag: String, versionName: String): Boolean {

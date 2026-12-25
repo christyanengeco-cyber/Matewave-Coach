@@ -96,6 +96,8 @@ fun SettingsScreen(
     val newerRelease = latestRelease?.takeIf {
         cc.skysparkle.matewave.data.UpdateChecker.isNewer(it.tag, versionName)
     }
+    val updateState by cc.skysparkle.matewave.data.AppUpdater.state.collectAsState()
+    val updaterState = updateState.takeIf { it.tag == newerRelease?.tag }
     var statusTick by remember { mutableStateOf(0) }
     val status = remember(statusTick) {
         cc.skysparkle.matewave.network.NetworkRequirements.check(context)
@@ -242,15 +244,26 @@ fun SettingsScreen(
                     latestRelease != null -> stringResource(R.string.update_up_to_date)
                     else -> stringResource(R.string.update_check)
                 },
-                subtitle = newerRelease?.let { stringResource(R.string.update_tap_download) }
-                    ?: latestRelease?.let { stringResource(R.string.update_latest, it.tag) },
+                subtitle = when {
+                    newerRelease == null -> latestRelease?.let { stringResource(R.string.update_latest, it.tag) }
+                    updaterState?.phase == cc.skysparkle.matewave.data.AppUpdater.Phase.DOWNLOADING ->
+                        if (updaterState.progress >= 0) stringResource(R.string.update_downloading, updaterState.progress)
+                        else stringResource(R.string.update_downloading_unknown)
+                    updaterState?.phase == cc.skysparkle.matewave.data.AppUpdater.Phase.DOWNLOADED ->
+                        stringResource(R.string.update_downloaded)
+                    updaterState?.phase == cc.skysparkle.matewave.data.AppUpdater.Phase.NEEDS_PERMISSION ->
+                        stringResource(R.string.update_needs_permission)
+                    updaterState?.phase == cc.skysparkle.matewave.data.AppUpdater.Phase.FAILED ->
+                        updaterState.error ?: stringResource(R.string.update_tap_download)
+                    else -> stringResource(R.string.update_tap_download)
+                },
                 icon = R.drawable.ic_sync,
                 iconTint = if (newerRelease != null) ChessGreen else ink,
                 chevron = newerRelease != null,
                 onClick = {
                     val release = newerRelease
                     if (release != null) {
-                        cc.skysparkle.matewave.settings.AppLinks.open(context, release.url)
+                        cc.skysparkle.matewave.data.AppUpdater.start(context, release)
                     } else {
                         updateScope.launch {
                             checkingUpdate = true
