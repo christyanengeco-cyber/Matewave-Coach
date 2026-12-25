@@ -23,6 +23,10 @@ data class ArenaCard(
     val bestLine: List<String> = emptyList(),
     /** Concrete differences between the played move and the engine's move, for the chat. */
     val whyFacts: String? = null,
+    /** Phase of the game where the mistake happened; null on cards saved before this was recorded. */
+    val phase: GamePhase? = null,
+    /** Cached AI (or offline) considerations shown after the solution is revealed. */
+    val considerations: String? = null,
     /** Spaced repetition: when the card is due again (epoch millis), 0 means new/due now. */
     val dueAt: Long = 0L,
     val intervalDays: Int = 0,
@@ -77,7 +81,8 @@ object ArenaGenerator {
                     cause = move.cause,
                     gameLabel = gameLabel,
                     bestLine = move.bestLine,
-                    whyFacts = move.whyFacts
+                    whyFacts = move.whyFacts,
+                    phase = move.phase
                 )
             )
         }

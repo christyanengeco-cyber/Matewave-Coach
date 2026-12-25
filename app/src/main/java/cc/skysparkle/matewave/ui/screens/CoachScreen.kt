@@ -77,7 +77,8 @@ fun CoachScreen(
     viewModel: CoachViewModel,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
-    onTrainMistakes: (cc.skysparkle.matewave.analysis.GameReview) -> Unit = {}
+    onTrainMistakes: (cc.skysparkle.matewave.analysis.GameReview) -> Unit = {},
+    onTrainLessons: (cc.skysparkle.matewave.analysis.GameReview) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
@@ -140,6 +141,15 @@ fun CoachScreen(
             AppIcon(R.drawable.ic_puzzle, size = 18.dp, tint = ink)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.arena_train_mistakes), color = ink, style = MaterialTheme.typography.titleSmall)
+        }
+        GlassOutlinedButton(
+            onClick = { state.review?.takeIf { it.done }?.let(onTrainLessons) },
+            enabled = state.review?.done == true,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            AppIcon(R.drawable.ic_puzzle, size = 18.dp, tint = ink)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.arena_play_lessons), color = ink, style = MaterialTheme.typography.titleSmall)
         }
 
         Text(

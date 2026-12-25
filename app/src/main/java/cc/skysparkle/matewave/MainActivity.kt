@@ -464,6 +464,14 @@ private fun AppNavHost() {
                 onCoach = { review ->
                     coachViewModel.openReview(review)
                     navController.navigate("coach")
+                },
+                onTrainMistakes = { review ->
+                    arenaViewModel.addFromReview(review)
+                    navController.navigate("arena")
+                },
+                onTrainLessons = { review ->
+                    arenaViewModel.addLessonsFromReview(review)
+                    navController.navigate("arena")
                 }
             )
         }
@@ -475,6 +483,10 @@ private fun AppNavHost() {
                 onOpenSettings = { navController.navigate("coachSettings") },
                 onTrainMistakes = { review ->
                     arenaViewModel.addFromReview(review)
+                    navController.navigate("arena")
+                },
+                onTrainLessons = { review ->
+                    arenaViewModel.addLessonsFromReview(review)
                     navController.navigate("arena")
                 }
             )

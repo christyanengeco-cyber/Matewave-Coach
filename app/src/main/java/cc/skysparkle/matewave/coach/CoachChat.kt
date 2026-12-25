@@ -15,6 +15,7 @@ object CoachChat {
     private const val MAX_MAIN_CALLS = 5
     private const val MAX_TOTAL_CALLS = 8
 
+    /** Chat answer; on failure returns the localized error message so the chat can show it. */
     suspend fun answer(
         context: Application,
         baseUrl: String,
@@ -24,7 +25,35 @@ object CoachChat {
         ply: Int,
         system: String,
         prompt: String
-    ): String {
+    ): String = run(context, baseUrl, model, apiKey, dossier, ply, system, prompt).getOrElse { message ->
+        context.getString(
+            R.string.coach_text_err_answer,
+            message ?: context.getString(R.string.coach_text_err_network)
+        )
+    }
+
+    /** AI notes for a card or lesson; null on failure so the caller can fall back to the offline text. */
+    suspend fun notes(
+        context: Application,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        dossier: CoachDossier,
+        ply: Int,
+        system: String,
+        prompt: String
+    ): String? = run(context, baseUrl, model, apiKey, dossier, ply, system, prompt).getOrNull()
+
+    private suspend fun run(
+        context: Application,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        dossier: CoachDossier,
+        ply: Int,
+        system: String,
+        prompt: String
+    ): Result<String> {
         val res = context.resources
         val tools = CoachTools.definitions()
         val messages = ArrayList<JSONObject>()
@@ -41,12 +70,7 @@ object CoachChat {
         }
         var draft = ""
         while (calls < MAX_MAIN_CALLS) {
-            val turn = step().getOrElse { error ->
-                return context.getString(
-                    R.string.coach_text_err_answer,
-                    error.message ?: context.getString(R.string.coach_text_err_network)
-                )
-            }
+            val turn = step().getOrElse { error -> return Result.failure(error) }
             if (turn.toolCalls.isEmpty()) {
                 draft = turn.content
                 break
@@ -56,15 +80,13 @@ object CoachChat {
                 messages.add(CoachClient.toolMessage(call, CoachTools.run(dossier, ply, call.name, call.arguments)))
             }
         }
-        if (draft.isBlank()) {
-            return context.getString(R.string.coach_text_err_answer, context.getString(R.string.coach_text_err_network))
-        }
+        if (draft.isBlank()) return Result.failure(IllegalStateException())
         // Self-review: fix any unchecked claim before the answer reaches the player.
         messages.add(CoachClient.message("assistant", draft))
         messages.add(CoachClient.message("user", CoachPrompts.selfReviewPrompt()))
         var reviewed = ""
         while (calls < MAX_TOTAL_CALLS) {
-            val turn = step().getOrElse { return draft }
+            val turn = step().getOrElse { return Result.success(draft) }
             if (turn.toolCalls.isEmpty()) {
                 reviewed = turn.content
                 break
@@ -74,6 +96,6 @@ object CoachChat {
                 messages.add(CoachClient.toolMessage(call, CoachTools.run(dossier, ply, call.name, call.arguments)))
             }
         }
-        return reviewed.takeIf { it.isNotBlank() } ?: draft
+        return Result.success(reviewed.takeIf { it.isNotBlank() } ?: draft)
     }
 }

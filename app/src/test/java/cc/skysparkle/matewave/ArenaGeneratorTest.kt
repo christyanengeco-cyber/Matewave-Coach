@@ -2,11 +2,16 @@ package cc.skysparkle.matewave
 
 import cc.skysparkle.matewave.analysis.GameReview
 import cc.skysparkle.matewave.analysis.MoveMark
+import cc.skysparkle.matewave.coach.ArenaContext
 import cc.skysparkle.matewave.coach.ArenaGenerator
+import cc.skysparkle.matewave.coach.ArenaLessonMove
+import cc.skysparkle.matewave.coach.ArenaLessons
+import cc.skysparkle.matewave.coach.ArenaPlay
 import cc.skysparkle.matewave.coach.ArenaScheduler
 import cc.skysparkle.matewave.coach.ArenaStore
 import cc.skysparkle.matewave.coach.CoachDossierBuilder
 import cc.skysparkle.matewave.coach.CoachPrompts
+import cc.skysparkle.matewave.coach.GamePhase
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.engine.ChessEngine
 import cc.skysparkle.matewave.engine.GameStatus
@@ -206,5 +211,98 @@ class ArenaGeneratorTest {
         val future = base.copy(id = "c", dueAt = 999L)
         val due = ArenaScheduler.due(listOf(a, future, b), now = 500L)
         assertEquals(listOf("b", "a"), due.map { it.id })
+    }
+
+    @Test
+    fun lessonsComeFromTheSameMistakesWithRealContinuation() {
+        val lessons = ArenaLessons.from(foolsMate())
+        assertEquals(1, lessons.size)
+        val lesson = lessons.single()
+        assertEquals("e2e4", lesson.bestUci)
+        assertEquals("g2g4", lesson.playedUci)
+        assertEquals(MoveMark.BLUNDER, lesson.mark)
+        assertEquals(PieceColor.WHITE, lesson.playerColor)
+        assertEquals(2, lesson.moveNumber)
+        assertEquals(GamePhase.MIDDLEGAME, lesson.phase)
+        assertEquals("Alice vs Bob", lesson.gameLabel)
+        assertEquals(listOf("g2g4", "d8h4"), lesson.realLine)
+    }
+
+    @Test
+    fun lessonsJsonRoundTripKeepsContextAndLine() {
+        val lesson = ArenaLessons.from(foolsMate()).single()
+        val restored = ArenaStore.lessonsFromJson(ArenaStore.lessonsToJson(listOf(lesson))).single()
+        assertEquals(lesson, restored)
+        assertTrue(ArenaStore.lessonsFromJson("[]").isEmpty())
+        assertTrue(ArenaStore.lessonsFromJson("lixo").isEmpty())
+    }
+
+    @Test
+    fun lessonDossierCarriesThePlayedStretch() {
+        val lesson = ArenaLessons.from(foolsMate()).single()
+        val played = listOf(
+            ArenaLessonMove("g4", "g2g4", byPlayer = true, mark = MoveMark.BLUNDER, bestSan = "e4", bestUci = "e2e4"),
+            ArenaLessonMove("Qh4#", "d8h4", byPlayer = false)
+        )
+        val dossier = CoachDossierBuilder.fromLesson(lesson, played)
+        assertEquals(2, dossier.moves.size)
+        assertEquals(PieceColor.WHITE, dossier.playerColor)
+        val move = dossier.moveAt(0)!!
+        assertEquals("g4", move.san)
+        assertEquals("e4", move.bestSan)
+        assertEquals(MoveMark.BLUNDER, move.mark)
+        assertTrue(dossier.moveAt(1)!!.side == PieceColor.BLACK)
+        val prompt = CoachPrompts.chatPrompt(dossier, 0, "o que fiz errado?")
+        assertTrue(prompt.contains("g4"))
+        assertTrue(prompt.contains("Engine's preferred move: e4"))
+    }
+
+    @Test
+    fun playRulesStopAfterGoodFirstMovePlusTwoOrOnTrouble() {
+        assertTrue(ArenaPlay.isGoodMove("e2e4", "e2e4", lossPct = 40.0))
+        assertTrue(ArenaPlay.isGoodMove("g1f3", "e2e4", lossPct = 2.0))
+        assertFalse(ArenaPlay.isGoodMove("g2g4", "e2e4", lossPct = 30.0))
+        assertTrue(ArenaPlay.isTroubleMove(9.0, MoveMark.MISTAKE))
+        assertTrue(ArenaPlay.isTroubleMove(null, MoveMark.MISS))
+        assertFalse(ArenaPlay.isTroubleMove(1.0, MoveMark.GOOD))
+
+        assertFalse(ArenaPlay.shouldFinish(1, trouble = false, baselineWin = 55.0, currentWin = 60.0, gameOver = false))
+        assertTrue(ArenaPlay.shouldFinish(3, trouble = false, baselineWin = 55.0, currentWin = 60.0, gameOver = false))
+        assertFalse(ArenaPlay.shouldFinish(2, trouble = true, baselineWin = 80.0, currentWin = 50.0, gameOver = false))
+        assertTrue(ArenaPlay.shouldFinish(3, trouble = true, baselineWin = 80.0, currentWin = 60.0, gameOver = false))
+        assertFalse(ArenaPlay.shouldFinish(3, trouble = true, baselineWin = 80.0, currentWin = 75.0, gameOver = false))
+        assertTrue(ArenaPlay.shouldFinish(7, trouble = true, baselineWin = 80.0, currentWin = 75.0, gameOver = false))
+        assertTrue(ArenaPlay.shouldFinish(1, trouble = true, baselineWin = 80.0, currentWin = 60.0, gameOver = true))
+    }
+
+    @Test
+    fun opponentFollowsTheRealGameUntilThePlayerDeviates() {
+        val real = listOf("g2g4", "d8h4", "a2a3")
+        assertEquals(
+            ArenaPlay.OpponentChoice("d8h4", 2, offScript = false),
+            ArenaPlay.opponentMove("g2g4", 0, real, offScript = false, engineBestUci = "e7e5")
+        )
+        assertEquals(
+            ArenaPlay.OpponentChoice("e7e5", 0, offScript = true),
+            ArenaPlay.opponentMove("e2e4", 0, real, offScript = false, engineBestUci = "e7e5")
+        )
+        assertEquals(
+            ArenaPlay.OpponentChoice("e7e5", 2, offScript = true),
+            ArenaPlay.opponentMove("g2g4", 2, real, offScript = true, engineBestUci = "e7e5")
+        )
+        assertEquals(
+            ArenaPlay.OpponentChoice("e7e5", 1, offScript = true),
+            ArenaPlay.opponentMove("a2a3", 1, real, offScript = false, engineBestUci = "e7e5")
+        )
+    }
+
+    @Test
+    fun contextFallsBackToMoveNumberAndMaterial() {
+        val start = Board.startPosition().toFen()
+        assertEquals(GamePhase.OPENING, ArenaContext.phaseOf(start, null))
+        assertEquals(GamePhase.ENDGAME, ArenaContext.phaseOf(start, GamePhase.ENDGAME))
+        assertEquals("1.", ArenaContext.moveTag(start))
+        val afterWhite = ChessEngine.applyMove(Board.startPosition(), Move.fromUci("e2e4")).toFen()
+        assertEquals("1...", ArenaContext.moveTag(afterWhite))
     }
 }

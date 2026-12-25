@@ -87,7 +87,9 @@ fun ReviewScreen(
     viewModel: ReviewViewModel,
     coachViewModel: CoachViewModel,
     onBack: () -> Unit,
-    onCoach: (GameReview) -> Unit = {}
+    onCoach: (GameReview) -> Unit = {},
+    onTrainMistakes: (GameReview) -> Unit = {},
+    onTrainLessons: (GameReview) -> Unit = {}
 ) {
     val review by viewModel.review.collectAsState()
 
@@ -166,6 +168,23 @@ fun ReviewScreen(
                     color = OnAccent,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                 )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                cc.skysparkle.matewave.ui.components.GlassOutlinedButton(
+                    onClick = { onTrainMistakes(r) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.arena_train_mistakes), color = ink, style = MaterialTheme.typography.bodySmall)
+                }
+                cc.skysparkle.matewave.ui.components.GlassOutlinedButton(
+                    onClick = { onTrainLessons(r) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.arena_play_lessons), color = ink, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }

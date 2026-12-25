@@ -77,6 +77,52 @@ object CoachDossierBuilder {
         )
     }
 
+    /** Dossier of a lesson's played moves, so the AI can review and chat about the whole stretch. */
+    fun fromLesson(lesson: ArenaLesson, played: List<ArenaLessonMove>): CoachDossier {
+        val boards = ArrayList<Board>()
+        val moves = ArrayList<CoachMove>()
+        var board = runCatching { Board.fromFen(lesson.startFen) }.getOrNull() ?: Board.startPosition()
+        boards.add(board)
+        for ((index, item) in played.withIndex()) {
+            val legal = runCatching { Notation.fromUci(board, item.uci) }.getOrNull() ?: break
+            val piece = board.pieceAt(legal.from)?.type?.name?.lowercase() ?: "piece"
+            moves.add(
+                CoachMove(
+                    ply = index,
+                    number = board.fullmoveNumber,
+                    side = board.sideToMove,
+                    san = item.san,
+                    uci = item.uci,
+                    mark = item.mark,
+                    lossPct = item.lossPct,
+                    bestSan = item.bestSan,
+                    bestUci = item.bestUci,
+                    winBefore = null,
+                    winAfter = null,
+                    phase = lesson.phase,
+                    theme = if (item.byPlayer) lesson.theme else CoachTheme.POSITIONAL,
+                    piece = piece,
+                    cause = if (item.byPlayer && item.mark?.let { it in CoachMove.BAD_MARKS } == true) lesson.cause else null
+                )
+            )
+            board = ChessEngine.applyMove(board, legal).also { boards.add(it) }
+        }
+        val names = lesson.gameLabel?.split(" vs ", limit = 2)
+        return CoachDossier(
+            meta = CoachGameMeta(white = names?.getOrNull(0)?.trim().orEmpty().ifBlank { "White" },
+                black = names?.getOrNull(1)?.trim().orEmpty().ifBlank { "Black" }, result = "*"),
+            startFen = lesson.startFen,
+            finalFen = board.toFen(),
+            finalStatus = GameStatus.ONGOING,
+            moves = moves,
+            whiteAccuracy = null,
+            blackAccuracy = null,
+            bookPlies = 0,
+            reviewComplete = true,
+            playerColor = lesson.playerColor
+        )
+    }
+
     fun metaFrom(review: GameReview): CoachGameMeta {
         val lastBoard = review.boards.lastOrNull() ?: review.startBoard
         val status = review.finalStatus
