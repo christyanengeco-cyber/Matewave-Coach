@@ -847,6 +847,8 @@
     <string name="arena_done_text">You solved %1$d of %2$d on the first try. Missed moves come back for review.</string>
     <string name="arena_reload">Train more</string>
     <string name="arena_train_mistakes">Train my mistakes</string>
+    <string name="arena_chat_placeholder">Ask about the solution…</string>
+    <string name="arena_chat_suggestion">Why is %1$s the best move?</string>
     <string name="game_marks_toggle">Move marks</string>
     <string name="review_coach_ask">Ask about this move…</string>
     <string name="review_coach_you">You</string>

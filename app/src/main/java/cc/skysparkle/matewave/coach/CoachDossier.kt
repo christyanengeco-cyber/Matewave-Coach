@@ -34,6 +34,49 @@ object CoachDossierBuilder {
         )
     }
 
+    /**
+     * One-move dossier for a training arena card: the position before the mistake, the move that
+     * was played and the engine's solution, so the chat can explain why the solution is better.
+     * The player is the side to move in [card], who made the mistake.
+     */
+    fun fromCard(card: ArenaCard): CoachDossier? {
+        val board = runCatching { Board.fromFen(card.fen) }.getOrNull() ?: return null
+        val side = board.sideToMove
+        val played = runCatching { Move.fromUci(card.playedUci) }.getOrNull()
+        val after = played?.let { runCatching { ChessEngine.applyMove(board, it) }.getOrNull() } ?: board
+        val move = CoachMove(
+            ply = 0,
+            number = board.fullmoveNumber,
+            side = side,
+            san = card.playedSan,
+            uci = card.playedUci,
+            mark = card.mark,
+            lossPct = card.lossPct,
+            bestSan = card.bestSan,
+            bestUci = card.bestUci,
+            winBefore = null,
+            winAfter = null,
+            phase = if (isEndgame(board)) GamePhase.ENDGAME else GamePhase.MIDDLEGAME,
+            theme = card.theme,
+            piece = played?.let { board.pieceAt(it.from)?.type?.name?.lowercase() } ?: "piece",
+            cause = card.cause,
+            whyFacts = card.whyFacts,
+            bestLine = card.bestLine
+        )
+        return CoachDossier(
+            meta = CoachGameMeta(result = "*"),
+            startFen = card.fen,
+            finalFen = after.toFen(),
+            finalStatus = GameStatus.ONGOING,
+            moves = listOf(move),
+            whiteAccuracy = null,
+            blackAccuracy = null,
+            bookPlies = 0,
+            reviewComplete = true,
+            playerColor = side
+        )
+    }
+
     fun metaFrom(review: GameReview): CoachGameMeta {
         val lastBoard = review.boards.lastOrNull() ?: review.startBoard
         val status = review.finalStatus

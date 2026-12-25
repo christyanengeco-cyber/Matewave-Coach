@@ -2,17 +2,27 @@ package cc.skysparkle.matewave.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.analysis.GameReview
 import cc.skysparkle.matewave.coach.ArenaCard
 import cc.skysparkle.matewave.coach.ArenaGenerator
 import cc.skysparkle.matewave.coach.ArenaScheduler
 import cc.skysparkle.matewave.coach.ArenaStore
+import cc.skysparkle.matewave.coach.CoachChat
+import cc.skysparkle.matewave.coach.CoachChatMessage
+import cc.skysparkle.matewave.coach.CoachDossierBuilder
+import cc.skysparkle.matewave.coach.CoachPrompts
+import cc.skysparkle.matewave.coach.CoachSettings
+import cc.skysparkle.matewave.coach.CoachTemplates
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.engine.ChessEngine
 import cc.skysparkle.matewave.engine.Move
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Training arena: a queue of positions taken from real mistakes, "find the best move" answers
@@ -39,7 +49,10 @@ class ArenaViewModel(app: Application) : AndroidViewModel(app) {
         /** The first answer for this card has already been saved in the store. */
         val recorded: Boolean = false,
         val sessionCorrect: Int = 0,
-        val sessionDone: Int = 0
+        val sessionDone: Int = 0,
+        /** Chat with the AI about the current card's solution; cleared on the next card. */
+        val chat: List<CoachChatMessage> = emptyList(),
+        val chatBusy: Boolean = false
     ) {
         val card: ArenaCard? get() = cards.getOrNull(index)
         val finished: Boolean get() = !loading && cards.isNotEmpty() && index >= cards.size
@@ -47,9 +60,19 @@ class ArenaViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _state = MutableStateFlow(ArenaUiState())
     val state: StateFlow<ArenaUiState> = _state
+    private var chatJob: Job? = null
+
+    /** Language name for the AI answers, e.g. "Portuguese" on a Portuguese phone. */
+    private fun answerLanguage(): String {
+        val tag = getApplication<Application>().resources.configuration.locales[0]
+        return runCatching {
+            java.util.Locale.forLanguageTag(tag.language).getDisplayLanguage(java.util.Locale.ENGLISH)
+        }.getOrDefault("English").takeIf { it.isNotBlank() } ?: "English"
+    }
 
     /** Loads the cards due now. */
     fun load() {
+        chatJob?.cancel()
         val app = getApplication<Application>()
         val all = ArenaStore.load(app)
         val due = ArenaScheduler.due(all, System.currentTimeMillis())
@@ -63,6 +86,7 @@ class ArenaViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Generates exercises from a finished review, stores the new ones and starts a session. */
     fun addFromReview(review: GameReview) {
+        chatJob?.cancel()
         val app = getApplication<Application>()
         val generated = ArenaGenerator.from(review)
         ArenaStore.merge(app, generated)
@@ -182,7 +206,52 @@ class ArenaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Asks the coach why the card's solution is better. Only after the solution is revealed;
+     * without an API key it answers with the offline template, like the Coach screen.
+     */
+    fun ask(question: String) {
+        val state = _state.value
+        val card = state.card ?: return
+        if (!state.solved) return
+        val text = question.trim()
+        if (text.isEmpty()) return
+        val dossier = CoachDossierBuilder.fromCard(card) ?: return
+        val context = getApplication<Application>()
+        val withQuestion = state.chat + CoachChatMessage(true, text, 0)
+        if (!CoachSettings.isReady(context)) {
+            val move = dossier.moveAt(0)
+            val answer = if (move != null) {
+                CoachTemplates.chatAnswer(move, context.resources) + " " +
+                    context.getString(R.string.coach_text_offline_suffix)
+            } else {
+                context.getString(R.string.coach_text_select_move)
+            }
+            _state.update { it.copy(chat = withQuestion + CoachChatMessage(false, answer, 0)) }
+            return
+        }
+        val apiKey = CoachSettings.apiKey(context)
+        if (apiKey.isNullOrBlank()) {
+            _state.update {
+                it.copy(chat = withQuestion + CoachChatMessage(false, context.getString(R.string.coach_text_err_no_key), 0))
+            }
+            return
+        }
+        chatJob?.cancel()
+        _state.update { it.copy(chat = withQuestion, chatBusy = true) }
+        val baseUrl = CoachSettings.baseUrl(context)
+        val model = CoachSettings.model(context)
+        val history = state.chat
+        val system = CoachPrompts.system(answerLanguage())
+        val prompt = CoachPrompts.chatPrompt(dossier, 0, text, history)
+        chatJob = viewModelScope.launch {
+            val answer = CoachChat.answer(context, baseUrl, model, apiKey, dossier, 0, system, prompt)
+            _state.update { it.copy(chatBusy = false, chat = it.chat + CoachChatMessage(false, answer, 0)) }
+        }
+    }
+
     fun next() {
+        chatJob?.cancel()
         _state.update {
             it.copy(
                 index = it.index + 1,
@@ -194,7 +263,9 @@ class ArenaViewModel(app: Application) : AndroidViewModel(app) {
                 solved = false,
                 correct = false,
                 attempts = 0,
-                recorded = false
+                recorded = false,
+                chat = emptyList(),
+                chatBusy = false
             )
         }
     }

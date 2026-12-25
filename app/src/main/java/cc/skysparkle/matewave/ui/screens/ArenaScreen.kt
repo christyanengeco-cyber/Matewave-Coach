@@ -28,6 +28,7 @@ import cc.skysparkle.matewave.engine.PieceColor
 import cc.skysparkle.matewave.ui.components.BoardArrow
 import cc.skysparkle.matewave.ui.components.BoardScaffold
 import cc.skysparkle.matewave.ui.components.ChessBoardView
+import cc.skysparkle.matewave.ui.components.CoachChatBox
 import cc.skysparkle.matewave.ui.components.GlassButton
 import cc.skysparkle.matewave.ui.components.GlassCard
 import cc.skysparkle.matewave.ui.components.GlassOutlinedButton
@@ -194,6 +195,21 @@ fun ArenaScreen(viewModel: ArenaViewModel, onBack: () -> Unit) {
                             fontWeight = FontWeight.Bold
                         )
                     }
+                    val suggestion = stringResource(R.string.arena_chat_suggestion, card.bestSan)
+                    if (state.chat.isEmpty() && !state.chatBusy) {
+                        GlassOutlinedButton(
+                            onClick = { viewModel.ask(suggestion) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(suggestion, color = ink)
+                        }
+                    }
+                    CoachChatBox(
+                        chat = state.chat,
+                        busy = state.chatBusy,
+                        placeholder = stringResource(R.string.arena_chat_placeholder),
+                        onAsk = viewModel::ask
+                    )
                 } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

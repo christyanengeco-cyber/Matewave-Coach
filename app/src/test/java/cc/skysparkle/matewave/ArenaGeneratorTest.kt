@@ -5,11 +5,14 @@ import cc.skysparkle.matewave.analysis.MoveMark
 import cc.skysparkle.matewave.coach.ArenaGenerator
 import cc.skysparkle.matewave.coach.ArenaScheduler
 import cc.skysparkle.matewave.coach.ArenaStore
+import cc.skysparkle.matewave.coach.CoachDossierBuilder
+import cc.skysparkle.matewave.coach.CoachPrompts
 import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.engine.ChessEngine
 import cc.skysparkle.matewave.engine.GameStatus
 import cc.skysparkle.matewave.engine.Move
 import cc.skysparkle.matewave.engine.Notation
+import cc.skysparkle.matewave.engine.PieceColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -156,6 +159,43 @@ class ArenaGeneratorTest {
         assertEquals(scheduled.dueAt, restored.dueAt)
         assertEquals(scheduled.streak, restored.streak)
         assertEquals(1, restored.solvedCount)
+    }
+
+    @Test
+    fun cardChatDossierSeesThePositionPlayedMoveAndSolution() {
+        val card = ArenaGenerator.from(foolsMate()).single()
+            .copy(bestLine = listOf("e4", "e5"), whyFacts = "hanging: none vs none")
+        val dossier = CoachDossierBuilder.fromCard(card)!!
+        assertEquals(PieceColor.WHITE, dossier.playerColor)
+        val move = dossier.moveAt(0)!!
+        assertEquals("g4", move.san)
+        assertEquals("e4", move.bestSan)
+        assertEquals(listOf("e4", "e5"), move.bestLine)
+        assertEquals("hanging: none vs none", move.whyFacts)
+        assertEquals(2, move.number)
+        val prompt = CoachPrompts.chatPrompt(dossier, 0, "por que e4 é melhor que g4?")
+        assertTrue(prompt.contains("Move in focus: ply 0, 2. g4"))
+        assertTrue(prompt.contains("the player's move"))
+        assertTrue(prompt.contains("Engine's preferred move: e4"))
+        assertTrue(prompt.contains("Engine's main line from before the move: e4 e5"))
+        assertTrue(prompt.contains("Concrete differences, played move vs engine move: hanging: none vs none"))
+        assertTrue(prompt.contains("Position BEFORE the move"))
+        assertTrue(prompt.contains("Position AFTER the move"))
+        assertTrue(prompt.contains("After the engine's preferred move e4"))
+    }
+
+    @Test
+    fun storeJsonRoundTripKeepsChatFacts() {
+        val card = ArenaGenerator.from(foolsMate()).single()
+            .copy(bestLine = listOf("e4", "e5"), whyFacts = "hanging: none")
+        val restored = ArenaStore.fromJson(ArenaStore.toJson(listOf(card))).single()
+        assertEquals(listOf("e4", "e5"), restored.bestLine)
+        assertEquals("hanging: none", restored.whyFacts)
+        val old = ArenaStore.fromJson(
+            """[{"id":"x","fen":"${card.fen}","bestUci":"e2e4","bestSan":"e4"}]"""
+        ).single()
+        assertTrue(old.bestLine.isEmpty())
+        assertEquals(null, old.whyFacts)
     }
 
     @Test

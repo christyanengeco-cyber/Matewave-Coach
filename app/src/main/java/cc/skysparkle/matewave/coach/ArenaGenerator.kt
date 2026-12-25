@@ -19,6 +19,10 @@ data class ArenaCard(
     val theme: CoachTheme,
     val cause: CoachCause?,
     val gameLabel: String? = null,
+    /** Engine's preferred line from the position, in SAN (starts with the best move). */
+    val bestLine: List<String> = emptyList(),
+    /** Concrete differences between the played move and the engine's move, for the chat. */
+    val whyFacts: String? = null,
     /** Spaced repetition: when the card is due again (epoch millis), 0 means new/due now. */
     val dueAt: Long = 0L,
     val intervalDays: Int = 0,
@@ -71,7 +75,9 @@ object ArenaGenerator {
                     lossPct = move.lossPct,
                     theme = move.theme,
                     cause = move.cause,
-                    gameLabel = gameLabel
+                    gameLabel = gameLabel,
+                    bestLine = move.bestLine,
+                    whyFacts = move.whyFacts
                 )
             )
         }

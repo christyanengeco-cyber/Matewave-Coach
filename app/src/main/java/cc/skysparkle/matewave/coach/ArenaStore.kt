@@ -63,6 +63,8 @@ object ArenaStore {
                 put("theme", card.theme.name)
                 card.cause?.let { put("cause", it.name) }
                 card.gameLabel?.let { put("gameLabel", it) }
+                if (card.bestLine.isNotEmpty()) put("bestLine", JSONArray(card.bestLine))
+                card.whyFacts?.let { put("whyFacts", it) }
                 put("dueAt", card.dueAt)
                 put("intervalDays", card.intervalDays)
                 put("streak", card.streak)
@@ -100,6 +102,10 @@ object ArenaStore {
                     theme = theme,
                     cause = cause,
                     gameLabel = json.optString("gameLabel").takeIf { it.isNotBlank() },
+                    bestLine = json.optJSONArray("bestLine")?.let { arr ->
+                        (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+                    }.orEmpty(),
+                    whyFacts = json.optString("whyFacts").takeIf { it.isNotBlank() },
                     dueAt = json.optLong("dueAt", 0L),
                     intervalDays = json.optInt("intervalDays", 0),
                     streak = json.optInt("streak", 0),

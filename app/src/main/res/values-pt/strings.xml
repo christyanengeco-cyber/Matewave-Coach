@@ -815,6 +815,8 @@
     <string name="arena_done_text">Você acertou %1$d de %2$d na primeira tentativa. Os lances perdidos voltam para revisão.</string>
     <string name="arena_reload">Treinar mais</string>
     <string name="arena_train_mistakes">Treinar meus erros</string>
+    <string name="arena_chat_placeholder">Pergunte sobre a solução…</string>
+    <string name="arena_chat_suggestion">Por que %1$s é o melhor lance?</string>
     <string name="game_marks_toggle">Marcações dos lances</string>
     <string name="review_coach_ask">Pergunte sobre este lance…</string>
     <string name="review_coach_you">Você</string>

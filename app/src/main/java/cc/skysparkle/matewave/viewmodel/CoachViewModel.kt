@@ -8,14 +8,13 @@ import cc.skysparkle.matewave.analysis.GameReview
 import cc.skysparkle.matewave.analysis.PositionScore
 import cc.skysparkle.matewave.analysis.ReviewAnalyzer
 import cc.skysparkle.matewave.analysis.ReviewSource
+import cc.skysparkle.matewave.coach.CoachChat
 import cc.skysparkle.matewave.coach.CoachChatMessage
-import cc.skysparkle.matewave.coach.CoachClient
 import cc.skysparkle.matewave.coach.CoachDossier
 import cc.skysparkle.matewave.coach.CoachDossierBuilder
 import cc.skysparkle.matewave.coach.CoachPrompts
 import cc.skysparkle.matewave.coach.CoachSettings
 import cc.skysparkle.matewave.coach.CoachTemplates
-import cc.skysparkle.matewave.coach.CoachTools
 import cc.skysparkle.matewave.coach.PgnImport
 import cc.skysparkle.matewave.coach.local.LocalCoachModel
 import cc.skysparkle.matewave.engine.Board
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 
 /**
  * State of the Coach screen: one imported or reviewed game, Stockfish's facts (via the dossier),
@@ -250,75 +248,9 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val system = CoachPrompts.system(answerLanguage())
         val prompt = CoachPrompts.chatPrompt(dossier, ply, text, history)
         chatJob = viewModelScope.launch {
-            val answer = coachAnswer(context, baseUrl, model, apiKey, dossier, ply, system, prompt)
+            val answer = CoachChat.answer(context, baseUrl, model, apiKey, dossier, ply, system, prompt)
             _state.update { it.copy(chatBusy = false, chat = it.chat + CoachChatMessage(false, answer, ply)) }
         }
     }
 
-    /**
-     * Runs the coach chat: the model checks the board with tools, writes a draft, then reviews the
-     * draft once against the board and engine before it is returned.
-     */
-    private suspend fun coachAnswer(
-        context: Application,
-        baseUrl: String,
-        model: String,
-        apiKey: String,
-        dossier: CoachDossier,
-        ply: Int,
-        system: String,
-        prompt: String
-    ): String {
-        val res = context.resources
-        val tools = CoachTools.definitions()
-        val messages = ArrayList<JSONObject>()
-        messages.add(CoachClient.message("system", system))
-        messages.add(CoachClient.message("user", prompt))
-        var calls = 0
-        suspend fun step(): Result<CoachClient.Turn> {
-            calls++
-            return CoachClient.turn(baseUrl, model, apiKey, messages, tools, temperature = 0.7, res = res)
-        }
-        var draft = ""
-        while (calls < MAX_MAIN_CALLS) {
-            val turn = step().getOrElse { error ->
-                return context.getString(
-                    R.string.coach_text_err_answer,
-                    error.message ?: context.getString(R.string.coach_text_err_network)
-                )
-            }
-            if (turn.toolCalls.isEmpty()) {
-                draft = turn.content
-                break
-            }
-            messages.add(CoachClient.assistantToolMessage(turn.content, turn.toolCalls))
-            for (call in turn.toolCalls) {
-                messages.add(CoachClient.toolMessage(call, CoachTools.run(dossier, ply, call.name, call.arguments)))
-            }
-        }
-        if (draft.isBlank()) {
-            return context.getString(R.string.coach_text_err_answer, context.getString(R.string.coach_text_err_network))
-        }
-        // Self-review: fix any unchecked claim before the answer reaches the player.
-        messages.add(CoachClient.message("assistant", draft))
-        messages.add(CoachClient.message("user", CoachPrompts.selfReviewPrompt()))
-        var reviewed = ""
-        while (calls < MAX_TOTAL_CALLS) {
-            val turn = step().getOrElse { return draft }
-            if (turn.toolCalls.isEmpty()) {
-                reviewed = turn.content
-                break
-            }
-            messages.add(CoachClient.assistantToolMessage(turn.content, turn.toolCalls))
-            for (call in turn.toolCalls) {
-                messages.add(CoachClient.toolMessage(call, CoachTools.run(dossier, ply, call.name, call.arguments)))
-            }
-        }
-        return reviewed.takeIf { it.isNotBlank() } ?: draft
-    }
-
-    private companion object {
-        const val MAX_MAIN_CALLS = 5
-        const val MAX_TOTAL_CALLS = 8
-    }
 }
