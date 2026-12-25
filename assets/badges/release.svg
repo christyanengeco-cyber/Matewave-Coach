@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="178" height="22" viewBox="0 0 178 22" role="img" aria-label="release: v2.1.6-coach">
-  <title>release: v2.1.6-coach</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="178" height="22" viewBox="0 0 178 22" role="img" aria-label="release: v2.1.7-coach">
+  <title>release: v2.1.7-coach</title>
   <path d="M67 0H170L178 11.0L170 22H67Z" fill="#2a2a2e"/>
   <path d="M0 0H67L75 11.0L67 22H0L5 11.0Z" fill="#0a0a0b"/>
   <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="11" letter-spacing="0">
     <text x="13" y="15.0" fill="#9c9ca3" textLength="46.2" lengthAdjust="spacingAndGlyphs">release</text>
-    <text x="83" y="15.0" fill="#f4f4f5" textLength="79.2" lengthAdjust="spacingAndGlyphs">v2.1.6-coach</text>
+    <text x="83" y="15.0" fill="#f4f4f5" textLength="79.2" lengthAdjust="spacingAndGlyphs">v2.1.7-coach</text>
   </g>
 </svg>
