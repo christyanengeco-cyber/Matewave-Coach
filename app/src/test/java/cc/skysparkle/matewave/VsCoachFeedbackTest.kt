@@ -105,6 +105,26 @@ class VsCoachFeedbackTest {
     }
 
     @Test
+    fun `cards queue unread notes only with confirm reading on`() {
+        val notes = listOf<VsCoachNote?>(
+            VsCoachNote(0, "first"),
+            VsCoachNote(1, "coach"),
+            VsCoachNote(2, "second")
+        )
+        val allow = { _: VsCoachNote -> true }
+        val latest = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, false, -1, -1, allow)
+        assertEquals("second", latest?.text)
+        val dismissed = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, false, -1, 2, allow)
+        assertEquals(null, dismissed)
+        val first = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, true, -1, -1, allow)
+        assertEquals("first", first?.text)
+        val next = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, true, 0, -1, allow)
+        assertEquals("coach", next?.text)
+        val done = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, true, 2, -1, allow)
+        assertEquals(null, done)
+    }
+
+    @Test
     fun `history steps pair my move with the coach reply`() {
         assertEquals(0, cc.skysparkle.matewave.coach.VsCoachHistory.undoPly(1, PieceColor.WHITE, PieceColor.WHITE))
         assertEquals(0, cc.skysparkle.matewave.coach.VsCoachHistory.undoPly(2, PieceColor.WHITE, PieceColor.WHITE))

@@ -17,8 +17,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
@@ -94,6 +97,7 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
     }
     var showCoachSettings by remember { mutableStateOf(false) }
     var showCoachChat by remember { mutableStateOf(false) }
+    var showCoachHistory by remember { mutableStateOf(false) }
     val coachChat by viewModel.coachChat.collectAsState()
     val coachChatBusy by viewModel.coachChatBusy.collectAsState()
     // In Vs Coach the mark badges follow the "Move classification" switch; other modes keep the eye toggle.
@@ -286,9 +290,16 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
                     }
                 )
             }
-            // Never a dialog, so the game and the clock go on.
+            // Never a dialog, so the game and the clock go on. Tapping the card opens the full history.
             if (coachPrefs.coachNote || coachPrefs.opponentWarnings) {
-                state.coachNote?.let { CoachNoteCard(it, onDismiss = viewModel::dismissCoachNote) }
+                state.coachNote?.let {
+                    CoachNoteCard(
+                        note = it,
+                        confirmRead = coachPrefs.confirmRead,
+                        onDismiss = viewModel::dismissCoachNote,
+                        onOpenHistory = { showCoachHistory = true }
+                    )
+                }
             }
         }
 
@@ -487,6 +498,83 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
                 viewModel.resetCoachChat()
             }
         )
+    }
+
+    if (showCoachHistory) {
+        CoachHistoryDialog(
+            notes = state.coachNotes,
+            sans = state.moveSans,
+            marks = state.moveMarks,
+            startSide = state.startBoard.sideToMove,
+            myColor = state.myColor,
+            onDismiss = { showCoachHistory = false }
+        )
+    }
+}
+
+/** Everything the coach said in this game, move by move, with the mark of each move. */
+@Composable
+private fun CoachHistoryDialog(
+    notes: List<VsCoachNote?>,
+    sans: List<String>,
+    marks: List<MoveMark?>,
+    startSide: PieceColor,
+    myColor: PieceColor,
+    onDismiss: () -> Unit
+) {
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.vscoach_history_title),
+        actions = { DialogAction(stringResource(R.string.chat_close), onDismiss) }
+    ) {
+        val entries = notes.mapIndexedNotNull { i, n -> n?.let { i to it } }
+        if (entries.isEmpty()) {
+            Text(
+                stringResource(R.string.vscoach_history_empty),
+                color = ink.copy(alpha = 0.7f),
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else {
+            val res = androidx.compose.ui.platform.LocalContext.current.resources
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                entries.forEach { (ply, note) ->
+                    val mine = VsCoachHistory.isPlayerPly(ply, startSide, myColor)
+                    val san = sans.getOrNull(ply).orEmpty()
+                    val mark = note.mark ?: marks.getOrNull(ply)
+                    val tone = if (note.alert) Color(0xFFFFC107) else ChessGreen
+                    val moveNo = "${ply / 2 + 1}${if (ply % 2 == 0) "." else "…"}"
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                "$moveNo $san · " + stringResource(
+                                    if (mine) R.string.vscoach_history_you else R.string.vscoach_history_coach
+                                ),
+                                color = ink,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            if (mark != null) {
+                                AppIcon(mark.badgeRes, size = 16.dp, contentDescription = null)
+                                Text(
+                                    CoachTemplates.markName(mark, res),
+                                    color = ink.copy(alpha = 0.65f),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
+                        Text(note.text, color = tone, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -896,9 +984,14 @@ private fun PlayerRow(
     }
 }
 
-/** The coach's line about the last move, with a small close button; it sits under the board. */
+/** The coach's line about the last move, with a small confirm/close button; it sits under the board. */
 @Composable
-private fun CoachNoteCard(note: VsCoachNote, onDismiss: () -> Unit) {
+private fun CoachNoteCard(
+    note: VsCoachNote,
+    confirmRead: Boolean,
+    onDismiss: () -> Unit,
+    onOpenHistory: () -> Unit
+) {
     val shape = RoundedCornerShape(16.dp)
     val tone = if (note.alert) Color(0xFFFFC107) else ChessGreen
     Row(
@@ -907,6 +1000,7 @@ private fun CoachNoteCard(note: VsCoachNote, onDismiss: () -> Unit) {
             .clip(shape)
             .background(cc.skysparkle.matewave.ui.theme.Surface1)
             .border(1.dp, tone.copy(alpha = 0.5f), shape)
+            .clickable(onClick = onOpenHistory)
             .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -930,10 +1024,12 @@ private fun CoachNoteCard(note: VsCoachNote, onDismiss: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             AppIcon(
-                R.drawable.ic_close,
-                size = 14.dp,
-                tint = ink.copy(alpha = 0.5f),
-                contentDescription = stringResource(R.string.vscoach_note_dismiss)
+                if (confirmRead) R.drawable.ic_check_permission else R.drawable.ic_close,
+                size = 16.dp,
+                tint = if (confirmRead) tone else ink.copy(alpha = 0.5f),
+                contentDescription = stringResource(
+                    if (confirmRead) R.string.vscoach_confirm_read else R.string.vscoach_note_dismiss
+                )
             )
         }
     }

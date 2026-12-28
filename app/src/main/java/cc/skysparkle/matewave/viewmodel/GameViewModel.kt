@@ -145,8 +145,14 @@ data class GameUiState(
     /** Stockfish's mark for each of [moveSans], null until that move is analysed. */
     val moveMarks: List<MoveMark?> = emptyList(),
 
-    /** The coach's note about my last move in [GameMode.VS_COACH]; upgraded when the analysis scores it. */
+    /** The note shown in the "Vs Coach" card: latest, or first unread with confirm-reading on. */
     val coachNote: VsCoachNote? = null,
+    /** Every coach note of the game by ply, for the history dialog. */
+    val coachNotes: List<VsCoachNote?> = emptyList(),
+    /** Highest ply whose note the player already confirmed reading. */
+    val coachReadPly: Int = -1,
+    /** Latest ply whose card the player dismissed without confirm-reading. */
+    val coachDismissPly: Int = -1,
 
     /** "Vs Coach": there is a move of mine to take back / a move to restore after undo. */
     val canUndo: Boolean = false,
@@ -396,6 +402,7 @@ class GameViewModel : ViewModel() {
         fenHistory.clear()
         moveLog.clear()
         fenHistory.add(Notation.positionKey(start))
+        coachAnswerCache.clear()
     }
 
     /**
@@ -639,6 +646,9 @@ class GameViewModel : ViewModel() {
             else -> Haptics.move()
         }
 
+        val coachPrefs = if (state.mode == GameMode.VS_COACH) {
+            appContext?.let { CoachModeSettings.load(it) } ?: CoachModePrefs()
+        } else null
         _uiState.value = state.copy(
             board = newBoard,
             selectedSquare = null,
@@ -646,7 +656,11 @@ class GameViewModel : ViewModel() {
             moveSans = state.moveSans + san,
             status = status,
             lastMove = move,
-            coachNote = if (state.mode == GameMode.VS_COACH) null else state.coachNote,
+            // Without confirm-reading the previous note goes away with the new move; the new one replaces it.
+            coachNote = if (coachPrefs != null && !coachPrefs.confirmRead) null else state.coachNote,
+            coachDismissPly = if (coachPrefs != null && !coachPrefs.confirmRead) {
+                maxOf(state.coachDismissPly, state.moveSans.size - 1)
+            } else state.coachDismissPly,
             canUndo = if (state.mode == GameMode.VS_COACH) undoStack.isNotEmpty() else state.canUndo,
             canRedo = if (state.mode == GameMode.VS_COACH) redoStack.isNotEmpty() else state.canRedo
         )
@@ -680,7 +694,7 @@ class GameViewModel : ViewModel() {
             }
             GameMode.VS_COACH -> {
                 if (result != null) recordAiResult(state.aiDifficulty, result)
-                val prefs = appContext?.let { CoachModeSettings.load(it) } ?: CoachModePrefs()
+                val prefs = coachPrefs ?: CoachModePrefs()
                 val ply = state.moveSans.size
                 if (movedSide == state.myColor) {
                     val book = Notation.isStandardStart(state.startBoard) &&
@@ -947,6 +961,9 @@ class GameViewModel : ViewModel() {
         val marks: List<MoveMark?>,
         val bestSans: List<String?>,
         val coachNote: VsCoachNote?,
+        val coachNotes: List<VsCoachNote?>,
+        val coachReadPly: Int,
+        val coachDismissPly: Int,
         val whiteWin: Double?,
         val whiteMillis: Long,
         val blackMillis: Long
@@ -966,6 +983,9 @@ class GameViewModel : ViewModel() {
             marks = state.moveMarks,
             bestSans = state.moveBestSans,
             coachNote = state.coachNote,
+            coachNotes = state.coachNotes,
+            coachReadPly = state.coachReadPly,
+            coachDismissPly = state.coachDismissPly,
             whiteWin = state.whiteWin,
             whiteMillis = clockState?.whiteMillis ?: -1L,
             blackMillis = clockState?.blackMillis ?: -1L
@@ -1001,18 +1021,17 @@ class GameViewModel : ViewModel() {
         analysisJob = null
         fenHistory.clear(); fenHistory.addAll(pos.keys)
         moveLog.clear(); moveLog.addAll(pos.ucis)
-        // Keep the scores already found for the kept moves; anything past them is searched again.
+        // Keep every score already found for the kept moves; only the new or refed plies are searched.
         if (analysisStart === previous.startBoard) {
-            val prefixOk = analysisSans.size <= pos.sans.size &&
-                pos.sans.subList(0, analysisSans.size) == analysisSans
-            if (!prefixOk) {
+            val keep = minOf(analysisSans.size, pos.sans.size)
+            val samePrefix = keep > 0 && pos.sans.subList(0, keep) == analysisSans.subList(0, keep) ||
+                keep == 0 && analysisSans.isEmpty()
+            if (!samePrefix) {
                 analysisStart = null
                 analysisBoards.clear(); analysisMoves.clear(); analysisSans.clear(); positionScores.clear()
             } else {
-                while (analysisMoves.size > pos.sans.size) {
-                    analysisMoves.removeAt(analysisMoves.size - 1)
-                    analysisSans.removeAt(analysisSans.size - 1)
-                }
+                while (analysisMoves.size > pos.sans.size) analysisMoves.removeAt(analysisMoves.size - 1)
+                while (analysisSans.size > pos.sans.size) analysisSans.removeAt(analysisSans.size - 1)
                 while (analysisBoards.size > pos.sans.size + 1) {
                     analysisBoards.removeAt(analysisBoards.size - 1)
                     positionScores.removeAt(positionScores.size - 1)
@@ -1032,6 +1051,9 @@ class GameViewModel : ViewModel() {
             moveBestSans = pos.bestSans,
             whiteWin = pos.whiteWin,
             coachNote = pos.coachNote,
+            coachNotes = pos.coachNotes.take(pos.sans.size),
+            coachReadPly = pos.coachReadPly.coerceAtMost(pos.sans.size - 1),
+            coachDismissPly = pos.coachDismissPly.coerceAtMost(pos.sans.size - 1),
             canUndo = undoStack.isNotEmpty(),
             canRedo = redoStack.isNotEmpty()
         )
@@ -1045,15 +1067,68 @@ class GameViewModel : ViewModel() {
 
     /** Re-runs the background analysis after the "Vs Coach" display settings changed. */
     fun refreshCoachMode() {
-        if (_uiState.value.mode != GameMode.VS_COACH) return
+        val state = _uiState.value
+        if (state.mode != GameMode.VS_COACH) return
+        val prefs = appContext?.let { CoachModeSettings.load(it) } ?: CoachModePrefs()
+        val card = coachCardFor(state, prefs)
+        if (card != state.coachNote) _uiState.value = state.copy(coachNote = card)
         analysisJob?.cancel()
         analysisJob = null
         scheduleAnalysis()
     }
 
+    /** Confirms reading the note on screen; with confirm-reading off it just dismisses it. */
+    fun confirmCoachNote() {
+        val state = _uiState.value
+        val note = state.coachNote ?: return
+        if (state.mode != GameMode.VS_COACH) return
+        val prefs = appContext?.let { CoachModeSettings.load(it) } ?: CoachModePrefs()
+        if (!prefs.confirmRead) {
+            dismissCoachNote()
+            return
+        }
+        val updated = state.copy(coachReadPly = maxOf(state.coachReadPly, note.ply))
+        _uiState.value = updated.copy(coachNote = coachCardFor(updated, prefs))
+    }
+
     fun dismissCoachNote() {
         val state = _uiState.value
-        if (state.coachNote != null) _uiState.value = state.copy(coachNote = null)
+        val note = state.coachNote ?: return
+        val prefs = appContext?.let { CoachModeSettings.load(it) } ?: CoachModePrefs()
+        if (prefs.confirmRead) {
+            confirmCoachNote()
+            return
+        }
+        val updated = state.copy(coachDismissPly = maxOf(state.coachDismissPly, note.ply))
+        _uiState.value = updated.copy(coachNote = coachCardFor(updated, prefs))
+    }
+
+    /** Note the card should show right now, from the history and the display settings. */
+    private fun coachCardFor(state: GameUiState, prefs: CoachModePrefs): VsCoachNote? =
+        VsCoachHistory.cardNote(
+            notes = state.coachNotes,
+            plies = state.moveSans.size,
+            confirmRead = prefs.confirmRead,
+            readPly = state.coachReadPly,
+            dismissPly = state.coachDismissPly,
+            allowed = { prefAllowsNote(it, state, prefs) }
+        )
+
+    private fun prefAllowsNote(note: VsCoachNote, state: GameUiState, prefs: CoachModePrefs): Boolean {
+        val mine = VsCoachHistory.isPlayerPly(note.ply, state.startBoard.sideToMove, state.myColor)
+        return if (mine) prefs.coachNote else prefs.opponentWarnings
+    }
+
+    /** Stores a note by ply and refreshes the card; an older line's note never overwrites a newer one. */
+    private fun applyCoachNote(note: VsCoachNote) {
+        val current = _uiState.value
+        if (current.mode != GameMode.VS_COACH) return
+        val notes = current.coachNotes.toMutableList()
+        while (notes.size <= note.ply) notes.add(null)
+        notes[note.ply] = note
+        val prefs = appContext?.let { CoachModeSettings.load(it) } ?: CoachModePrefs()
+        val updated = current.copy(coachNotes = notes)
+        _uiState.value = updated.copy(coachNote = coachCardFor(updated, prefs))
     }
 
     /**
@@ -1077,9 +1152,8 @@ class GameViewModel : ViewModel() {
             }
             val current = _uiState.value
             if (current.mode != GameMode.VS_COACH || current.startBoard !== startBoard) return@launch
+            // Drop it if the move was undone.
             if (current.moveSans.getOrNull(ply) != san) return@launch
-            // Drop it if the coach already replied or the move was undone: the latest move owns the card.
-            if (current.moveSans.size != ply + 1) return@launch
             // Analysis may have scored the move while this note was being written.
             val finalMark = current.moveMarks.getOrNull(ply) ?: mark
             val bestSan = current.moveBestSans.getOrNull(ply)
@@ -1088,7 +1162,7 @@ class GameViewModel : ViewModel() {
                     VsCoachFeedback.note(ply, before, move, after, mark = finalMark, bestSan = bestSan, bookMove = book, res = res)
                 }
             } else note
-            _uiState.value = current.copy(coachNote = upgraded)
+            applyCoachNote(upgraded)
         }
     }
 
@@ -1103,10 +1177,9 @@ class GameViewModel : ViewModel() {
             }
             val current = _uiState.value
             if (current.mode != GameMode.VS_COACH || current.startBoard !== startBoard) return@launch
+            // Drop it if the move was undone.
             if (current.moveSans.getOrNull(ply) != san) return@launch
-            // Drop it if I already answered or the move was undone: the latest move owns the card.
-            if (current.moveSans.size != ply + 1) return@launch
-            _uiState.value = current.copy(coachNote = note)
+            applyCoachNote(note)
         }
     }
 
@@ -1117,6 +1190,8 @@ class GameViewModel : ViewModel() {
     private val _coachChatBusy = MutableStateFlow(false)
     val coachChatBusy: StateFlow<Boolean> = _coachChatBusy
     private var coachChatJob: Job? = null
+    /** Answers already given in this game (same move + same question), kept across dialog closes. */
+    private val coachAnswerCache = HashMap<String, String>()
 
     /** Clears the on-demand AI chat when the dialog opens or the game changes. */
     fun resetCoachChat() {
@@ -1142,6 +1217,12 @@ class GameViewModel : ViewModel() {
         if (text.isEmpty()) return
         val app = context.applicationContext as? android.app.Application ?: return
         val focus = coachChatFocus()
+        val withQuestion = _coachChat.value + CoachChatMessage(true, text, focus)
+        val cacheKey = "$focus|${state.moveSans.getOrNull(focus).orEmpty()}|$text"
+        coachAnswerCache[cacheKey]?.let { cached ->
+            _coachChat.value = withQuestion + CoachChatMessage(false, cached, focus)
+            return
+        }
         val me = ProfileStore.get().name.ifBlank { "Player" }
         val dossier = CoachDossierBuilder.fromGame(
             startBoard = state.startBoard,
@@ -1152,7 +1233,6 @@ class GameViewModel : ViewModel() {
             whiteName = if (state.myColor == PieceColor.WHITE) me else "Coach",
             blackName = if (state.myColor == PieceColor.BLACK) me else "Coach"
         ) ?: return
-        val withQuestion = _coachChat.value + CoachChatMessage(true, text, focus)
         if (!CoachSettings.isReady(context)) {
             val move = dossier.moveAt(focus)
             val answer = if (move == null) {
@@ -1161,6 +1241,7 @@ class GameViewModel : ViewModel() {
                 CoachTemplates.chatAnswer(move, context.resources) + " " +
                     context.getString(R.string.coach_text_offline_suffix)
             }
+            if (move != null) coachAnswerCache[cacheKey] = answer
             _coachChat.value = withQuestion + CoachChatMessage(false, answer, focus)
             return
         }
@@ -1180,6 +1261,10 @@ class GameViewModel : ViewModel() {
         val model = CoachSettings.model(context)
         coachChatJob = viewModelScope.launch {
             val answer = CoachChat.answer(app, baseUrl, model, apiKey, dossier, focus, system, prompt)
+            val errPrefix = context.getString(R.string.coach_text_err_answer).substringBefore("%1")
+            if (errPrefix.isNotBlank() && !answer.startsWith(errPrefix)) {
+                coachAnswerCache[cacheKey] = answer
+            }
             _coachChatBusy.value = false
             _coachChat.value = _coachChat.value + CoachChatMessage(false, answer, focus)
         }
@@ -2528,13 +2613,16 @@ class GameViewModel : ViewModel() {
         }
         val current = _uiState.value
         if (current.startBoard !== analysisStart || current.moveSans.size < marks.size) return
-        val upgraded = upgradedCoachNote(current, marks, bookPlies)
-        val win = whiteWinNow(current)
-        if (current.moveMarks != marks || current.coachNote != upgraded ||
-            current.moveBestSans != bestSans || current.whiteWin != win
+        val notes = upgradeCoachNotes(current, marks, bookPlies)
+        val base = if (notes != null) current.copy(coachNotes = notes) else current
+        val prefs = appContext?.let { CoachModeSettings.load(it) } ?: CoachModePrefs()
+        val card = if (base.mode == GameMode.VS_COACH) coachCardFor(base, prefs) else base.coachNote
+        val win = whiteWinNow(base)
+        if (base.moveMarks != marks || base.coachNotes != current.coachNotes ||
+            base.coachNote != card || base.moveBestSans != bestSans || base.whiteWin != win
         ) {
-            _uiState.value = current.copy(
-                moveMarks = marks, coachNote = upgraded, moveBestSans = bestSans, whiteWin = win
+            _uiState.value = base.copy(
+                moveMarks = marks, coachNote = card, moveBestSans = bestSans, whiteWin = win
             )
         }
     }
@@ -2556,20 +2644,45 @@ class GameViewModel : ViewModel() {
         return null
     }
 
-    /** Rewrites the coach note with the Stockfish mark and best move once the analysis knows them. */
-    private fun upgradedCoachNote(state: GameUiState, marks: List<MoveMark?>, bookPlies: Int): VsCoachNote? {
-        val note = state.coachNote ?: return null
-        if (state.mode != GameMode.VS_COACH || note.opponent || note.ply >= marks.size) return note
-        val mark = marks[note.ply] ?: return note
-        val board = analysisBoards[note.ply]
-        val bestSan = positionScores.getOrNull(note.ply)?.bestMove?.let { uci ->
-            Notation.fromUci(board, uci)?.let { Notation.toSan(board, it) }
+    /** Rewrites the stored coach notes with the Stockfish mark and best move once the analysis knows them. */
+    private fun upgradeCoachNotes(
+        state: GameUiState,
+        marks: List<MoveMark?>,
+        bookPlies: Int
+    ): List<VsCoachNote?>? {
+        if (state.mode != GameMode.VS_COACH || state.coachNotes.isEmpty()) return null
+        var changed = false
+        val out = ArrayList<VsCoachNote?>(maxOf(state.coachNotes.size, marks.size))
+        for (i in state.coachNotes.indices) {
+            val note = state.coachNotes[i]
+            if (note == null) {
+                out.add(null)
+                continue
+            }
+            val mark = marks.getOrNull(i)
+            if (note.opponent || note.ply != i || mark == null || i >= analysisMoves.size ||
+                i + 1 >= analysisBoards.size
+            ) {
+                out.add(note)
+                continue
+            }
+            val board = analysisBoards[i]
+            val bestSan = positionScores.getOrNull(i)?.bestMove?.let { uci ->
+                Notation.fromUci(board, uci)?.let { Notation.toSan(board, it) }
+            }
+            if (mark == note.mark && bestSan == note.bestSan) {
+                out.add(note)
+                continue
+            }
+            out.add(
+                VsCoachFeedback.note(
+                    i, board, analysisMoves[i], analysisBoards[i + 1],
+                    mark = mark, bestSan = bestSan, bookMove = i < bookPlies, res = appContext?.resources
+                )
+            )
+            changed = true
         }
-        if (mark == note.mark && bestSan == note.bestSan) return note
-        return VsCoachFeedback.note(
-            note.ply, board, analysisMoves[note.ply], analysisBoards[note.ply + 1],
-            mark = mark, bestSan = bestSan, bookMove = note.ply < bookPlies, res = appContext?.resources
-        )
+        return if (changed) out else null
     }
 
     // endregion

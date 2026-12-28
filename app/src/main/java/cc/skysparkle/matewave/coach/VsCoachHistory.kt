@@ -19,6 +19,35 @@ object VsCoachHistory {
         (plies - 1 downTo 0).firstOrNull { isPlayerPly(it, startSide, playerColor) } ?: -1
 
     /**
+     * Note the card shows for a game of [plies] moves: with [confirmRead] the first note after
+     * [readPly] (so unread notes queue up), otherwise the latest note unless the player dismissed
+     * it ([dismissPly]). Notes rejected by [allowed] are skipped.
+     */
+    fun cardNote(
+        notes: List<VsCoachNote?>,
+        plies: Int,
+        confirmRead: Boolean,
+        readPly: Int,
+        dismissPly: Int,
+        allowed: (VsCoachNote) -> Boolean
+    ): VsCoachNote? {
+        val last = minOf(plies - 1, notes.size - 1)
+        if (last < 0) return null
+        if (confirmRead) {
+            for (i in (readPly + 1).coerceAtLeast(0)..last) {
+                val n = notes.getOrNull(i) ?: continue
+                if (n.ply > readPly && allowed(n)) return n
+            }
+            return null
+        }
+        for (i in last downTo 0) {
+            val n = notes.getOrNull(i) ?: continue
+            return if (n.ply > dismissPly && allowed(n)) n else null
+        }
+        return null
+    }
+
+    /**
      * Ply an undo goes back to: before the player's last move, taking the coach's reply with it
      * when it already arrived. Null when there is no player move to take back.
      */
