@@ -417,10 +417,6 @@ internal fun CoachModeOptions(
     CoachModeRow(R.string.vscoach_opt_movelist, R.string.vscoach_opt_movelist_sub, R.drawable.ic_move_list, prefs.moveList) {
         onChange(prefs.copy(moveList = it))
     }
-    ListDivider()
-    CoachModeRow(R.string.vscoach_opt_confirm, R.string.vscoach_opt_confirm_sub, R.drawable.ic_check_permission, prefs.confirmRead) {
-        onChange(prefs.copy(confirmRead = it))
-    }
 }
 
 @Composable

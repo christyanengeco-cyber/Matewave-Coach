@@ -19,9 +19,8 @@
     <string name="vscoach_opt_undo_sub">Takes back your move together with the coach\'s reply.</string>
     <string name="vscoach_opt_movelist">Move list</string>
     <string name="vscoach_opt_movelist_sub">Shows the moves played under your player row.</string>
-    <string name="vscoach_opt_confirm">Confirm reading the coach notes</string>
-    <string name="vscoach_opt_confirm_sub">Each note stays on screen until you confirm it; otherwise the newest one replaces it.</string>
-    <string name="vscoach_confirm_read">Confirm reading</string>
+    <string name="vscoach_note_tab_mine">Your move</string>
+    <string name="vscoach_note_tab_coach">Coach</string>
     <string name="vscoach_history_open">Coach history</string>
     <string name="vscoach_history_title">What the coach said</string>
     <string name="vscoach_history_empty">No notes yet.</string>

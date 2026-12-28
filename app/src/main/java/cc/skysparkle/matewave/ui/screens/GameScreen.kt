@@ -111,6 +111,18 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
     val coachFocus = if (coachMode) {
         VsCoachHistory.lastPlayerPly(state.moveSans.size, state.startBoard.sideToMove, state.myColor)
     } else -1
+    val coachPair = if (coachMode) {
+        VsCoachHistory.lastPair(
+            notes = state.coachNotes,
+            plies = state.moveSans.size,
+            startSide = state.startBoard.sideToMove,
+            playerColor = state.myColor
+        ) { n ->
+            if (VsCoachHistory.isPlayerPly(n.ply, state.startBoard.sideToMove, state.myColor)) {
+                coachPrefs.coachNote
+            } else coachPrefs.opponentWarnings
+        }
+    } else null
     val coachAskSan = if (state.moveSans.isEmpty()) null else
         state.moveSans.getOrNull(if (coachFocus >= 0) coachFocus else state.moveSans.lastIndex)
     val coachAskQuestion = when {
@@ -295,7 +307,8 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
                 state.coachNote?.let {
                     CoachNoteCard(
                         note = it,
-                        confirmRead = coachPrefs.confirmRead,
+                        pair = coachPair,
+                        onSelect = viewModel::selectCoachNote,
                         onDismiss = viewModel::dismissCoachNote,
                         onOpenHistory = { showCoachHistory = true }
                     )
@@ -984,16 +997,21 @@ private fun PlayerRow(
     }
 }
 
-/** The coach's line about the last move, with a small confirm/close button; it sits under the board. */
+/**
+ * The coach's line about the latest move pair; when both notes exist a small switch picks mine
+ * or the coach's, and tapping the card opens the full history.
+ */
 @Composable
 private fun CoachNoteCard(
     note: VsCoachNote,
-    confirmRead: Boolean,
+    pair: VsCoachHistory.CoachPair?,
+    onSelect: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onOpenHistory: () -> Unit
 ) {
     val shape = RoundedCornerShape(16.dp)
     val tone = if (note.alert) Color(0xFFFFC107) else ChessGreen
+    val both = pair?.mine != null && pair.opponent != null
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1010,12 +1028,32 @@ private fun CoachNoteCard(
             tint = tone
         )
         Spacer(Modifier.width(10.dp))
-        Text(
-            note.text,
-            color = ink,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            if (both && pair != null) {
+                val showingMine = note == pair.mine
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    NoteTab(
+                        label = stringResource(R.string.vscoach_note_tab_mine),
+                        selected = showingMine,
+                        onClick = { onSelect(true) }
+                    )
+                    NoteTab(
+                        label = stringResource(R.string.vscoach_note_tab_coach),
+                        selected = !showingMine,
+                        onClick = { onSelect(false) }
+                    )
+                }
+                Spacer(Modifier.size(3.dp))
+            }
+            Text(
+                note.text,
+                color = ink,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         Box(
             modifier = Modifier
                 .clip(CircleShape)
@@ -1024,15 +1062,27 @@ private fun CoachNoteCard(
             contentAlignment = Alignment.Center
         ) {
             AppIcon(
-                if (confirmRead) R.drawable.ic_check_permission else R.drawable.ic_close,
-                size = 16.dp,
-                tint = if (confirmRead) tone else ink.copy(alpha = 0.5f),
-                contentDescription = stringResource(
-                    if (confirmRead) R.string.vscoach_confirm_read else R.string.vscoach_note_dismiss
-                )
+                R.drawable.ic_close,
+                size = 14.dp,
+                tint = ink.copy(alpha = 0.5f),
+                contentDescription = stringResource(R.string.vscoach_note_dismiss)
             )
         }
     }
+}
+
+@Composable
+private fun NoteTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        color = if (selected) ink else ink.copy(alpha = 0.55f),
+        style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) ChessGreen.copy(alpha = 0.28f) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
 }
 
 /** Collects the clock here, so its ticks recompose only the clock. */

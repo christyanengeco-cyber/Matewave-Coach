@@ -145,13 +145,13 @@ data class GameUiState(
     /** Stockfish's mark for each of [moveSans], null until that move is analysed. */
     val moveMarks: List<MoveMark?> = emptyList(),
 
-    /** The note shown in the "Vs Coach" card: latest, or first unread with confirm-reading on. */
+    /** The note shown in the "Vs Coach" card: from the latest move pair, chosen by the player or newest. */
     val coachNote: VsCoachNote? = null,
     /** Every coach note of the game by ply, for the history dialog. */
     val coachNotes: List<VsCoachNote?> = emptyList(),
-    /** Highest ply whose note the player already confirmed reading. */
-    val coachReadPly: Int = -1,
-    /** Latest ply whose card the player dismissed without confirm-reading. */
+    /** Which note of the latest pair the player picked: true = mine, false = coach's, null = newest. */
+    val coachPick: Boolean? = null,
+    /** Latest ply whose card the player dismissed. */
     val coachDismissPly: Int = -1,
 
     /** "Vs Coach": there is a move of mine to take back / a move to restore after undo. */
@@ -656,9 +656,10 @@ class GameViewModel : ViewModel() {
             moveSans = state.moveSans + san,
             status = status,
             lastMove = move,
-            // Without confirm-reading the previous note goes away with the new move; the new one replaces it.
-            coachNote = if (coachPrefs != null && !coachPrefs.confirmRead) null else state.coachNote,
-            coachDismissPly = if (coachPrefs != null && !coachPrefs.confirmRead) {
+            // The previous pair's note goes away with the new move; the new pair replaces it.
+            coachNote = if (coachPrefs != null) null else state.coachNote,
+            coachPick = if (coachPrefs != null) null else state.coachPick,
+            coachDismissPly = if (coachPrefs != null) {
                 maxOf(state.coachDismissPly, state.moveSans.size - 1)
             } else state.coachDismissPly,
             canUndo = if (state.mode == GameMode.VS_COACH) undoStack.isNotEmpty() else state.canUndo,
@@ -962,7 +963,7 @@ class GameViewModel : ViewModel() {
         val bestSans: List<String?>,
         val coachNote: VsCoachNote?,
         val coachNotes: List<VsCoachNote?>,
-        val coachReadPly: Int,
+        val coachPick: Boolean?,
         val coachDismissPly: Int,
         val whiteWin: Double?,
         val whiteMillis: Long,
@@ -984,7 +985,7 @@ class GameViewModel : ViewModel() {
             bestSans = state.moveBestSans,
             coachNote = state.coachNote,
             coachNotes = state.coachNotes,
-            coachReadPly = state.coachReadPly,
+            coachPick = state.coachPick,
             coachDismissPly = state.coachDismissPly,
             whiteWin = state.whiteWin,
             whiteMillis = clockState?.whiteMillis ?: -1L,
@@ -1052,7 +1053,7 @@ class GameViewModel : ViewModel() {
             whiteWin = pos.whiteWin,
             coachNote = pos.coachNote,
             coachNotes = pos.coachNotes.take(pos.sans.size),
-            coachReadPly = pos.coachReadPly.coerceAtMost(pos.sans.size - 1),
+            coachPick = pos.coachPick,
             coachDismissPly = pos.coachDismissPly.coerceAtMost(pos.sans.size - 1),
             canUndo = undoStack.isNotEmpty(),
             canRedo = redoStack.isNotEmpty()
@@ -1077,29 +1078,21 @@ class GameViewModel : ViewModel() {
         scheduleAnalysis()
     }
 
-    /** Confirms reading the note on screen; with confirm-reading off it just dismisses it. */
-    fun confirmCoachNote() {
+    /** Shows my note (true) or the coach's note (false) of the latest move pair. */
+    fun selectCoachNote(showMine: Boolean) {
         val state = _uiState.value
-        val note = state.coachNote ?: return
         if (state.mode != GameMode.VS_COACH) return
         val prefs = appContext?.let { CoachModeSettings.load(it) } ?: CoachModePrefs()
-        if (!prefs.confirmRead) {
-            dismissCoachNote()
-            return
-        }
-        val updated = state.copy(coachReadPly = maxOf(state.coachReadPly, note.ply))
+        val updated = state.copy(coachPick = showMine)
         _uiState.value = updated.copy(coachNote = coachCardFor(updated, prefs))
     }
 
     fun dismissCoachNote() {
         val state = _uiState.value
-        val note = state.coachNote ?: return
+        if (state.coachNote == null) return
         val prefs = appContext?.let { CoachModeSettings.load(it) } ?: CoachModePrefs()
-        if (prefs.confirmRead) {
-            confirmCoachNote()
-            return
-        }
-        val updated = state.copy(coachDismissPly = maxOf(state.coachDismissPly, note.ply))
+        val newestPly = state.coachNotes.indexOfLast { it != null }
+        val updated = state.copy(coachDismissPly = maxOf(state.coachDismissPly, newestPly))
         _uiState.value = updated.copy(coachNote = coachCardFor(updated, prefs))
     }
 
@@ -1108,8 +1101,9 @@ class GameViewModel : ViewModel() {
         VsCoachHistory.cardNote(
             notes = state.coachNotes,
             plies = state.moveSans.size,
-            confirmRead = prefs.confirmRead,
-            readPly = state.coachReadPly,
+            startSide = state.startBoard.sideToMove,
+            playerColor = state.myColor,
+            pick = state.coachPick,
             dismissPly = state.coachDismissPly,
             allowed = { prefAllowsNote(it, state, prefs) }
         )

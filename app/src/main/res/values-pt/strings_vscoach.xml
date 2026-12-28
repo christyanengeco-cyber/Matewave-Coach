@@ -19,9 +19,8 @@
     <string name="vscoach_opt_undo_sub">Volta o seu lance junto com a resposta do treinador.</string>
     <string name="vscoach_opt_movelist">Lista de lances</string>
     <string name="vscoach_opt_movelist_sub">Mostra os lances jogados abaixo do seu jogador.</string>
-    <string name="vscoach_opt_confirm">Confirmar leitura das notas do treinador</string>
-    <string name="vscoach_opt_confirm_sub">Cada nota fica na tela até você confirmar; senão a mais nova substitui a anterior.</string>
-    <string name="vscoach_confirm_read">Confirmar leitura</string>
+    <string name="vscoach_note_tab_mine">Seu lance</string>
+    <string name="vscoach_note_tab_coach">Treinador</string>
     <string name="vscoach_history_open">Histórico do treinador</string>
     <string name="vscoach_history_title">O que o treinador falou</string>
     <string name="vscoach_history_empty">Nenhuma nota ainda.</string>

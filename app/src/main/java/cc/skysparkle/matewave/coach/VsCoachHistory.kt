@@ -18,33 +18,61 @@ object VsCoachHistory {
     fun lastPlayerPly(plies: Int, startSide: PieceColor, playerColor: PieceColor): Int =
         (plies - 1 downTo 0).firstOrNull { isPlayerPly(it, startSide, playerColor) } ?: -1
 
+    /** The two notes of the latest move pair: the player's move and the coach's reply. */
+    data class CoachPair(val myPly: Int, val coachPly: Int, val mine: VsCoachNote?, val opponent: VsCoachNote?)
+
+    /** Notes of the latest pair that has any note, skipping ones rejected by [allowed]. */
+    fun lastPair(
+        notes: List<VsCoachNote?>,
+        plies: Int,
+        startSide: PieceColor,
+        playerColor: PieceColor,
+        allowed: (VsCoachNote) -> Boolean
+    ): CoachPair? {
+        val last = minOf(plies - 1, notes.size - 1)
+        var found = -1
+        for (i in last downTo 0) {
+            val n = notes.getOrNull(i)
+            if (n != null && allowed(n)) {
+                found = i
+                break
+            }
+        }
+        if (found < 0) return null
+        val myPly = if (isPlayerPly(found, startSide, playerColor)) found
+        else if (found > 0 && isPlayerPly(found - 1, startSide, playerColor)) found - 1
+        else found
+        val coachPly = if (myPly == found) found + 1 else found
+        val mine = notes.getOrNull(myPly)?.takeIf {
+            myPly != coachPly && isPlayerPly(myPly, startSide, playerColor) && allowed(it)
+        }
+        val opponent = notes.getOrNull(coachPly)?.takeIf {
+            myPly != coachPly && !isPlayerPly(coachPly, startSide, playerColor) && allowed(it)
+        }
+        return CoachPair(myPly, coachPly, mine, opponent)
+    }
+
     /**
-     * Note the card shows for a game of [plies] moves: with [confirmRead] the first note after
-     * [readPly] (so unread notes queue up), otherwise the latest note unless the player dismissed
-     * it ([dismissPly]). Notes rejected by [allowed] are skipped.
+     * Note the card shows: from the latest pair, the one the player picked ([pick] true = mine,
+     * false = coach's, null = the newest), or null when that pair was dismissed ([dismissPly]).
      */
     fun cardNote(
         notes: List<VsCoachNote?>,
         plies: Int,
-        confirmRead: Boolean,
-        readPly: Int,
+        startSide: PieceColor,
+        playerColor: PieceColor,
+        pick: Boolean?,
         dismissPly: Int,
         allowed: (VsCoachNote) -> Boolean
     ): VsCoachNote? {
-        val last = minOf(plies - 1, notes.size - 1)
-        if (last < 0) return null
-        if (confirmRead) {
-            for (i in (readPly + 1).coerceAtLeast(0)..last) {
-                val n = notes.getOrNull(i) ?: continue
-                if (n.ply > readPly && allowed(n)) return n
-            }
-            return null
+        val pair = lastPair(notes, plies, startSide, playerColor, allowed) ?: return null
+        val newestPly = maxOf(pair.mine?.ply ?: -1, pair.opponent?.ply ?: -1)
+        if (newestPly <= dismissPly) return null
+        return when (pick) {
+            true -> pair.mine ?: pair.opponent
+            false -> pair.opponent ?: pair.mine
+            null -> if ((pair.opponent?.ply ?: -1) > (pair.mine?.ply ?: -1)) pair.opponent else pair.mine
         }
-        for (i in last downTo 0) {
-            val n = notes.getOrNull(i) ?: continue
-            return if (n.ply > dismissPly && allowed(n)) n else null
-        }
-        return null
     }
 
     /**

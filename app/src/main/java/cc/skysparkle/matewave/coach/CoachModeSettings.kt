@@ -9,9 +9,7 @@ data class CoachModePrefs(
     val opponentWarnings: Boolean = true,
     val moveClass: Boolean = true,
     val undoRedo: Boolean = true,
-    val moveList: Boolean = true,
-    /** Keep each note on screen until the player confirms reading it. */
-    val confirmRead: Boolean = false
+    val moveList: Boolean = true
 ) {
     /** Stockfish is needed for the evaluation bar, the move classification and the upgraded coach note. */
     val engineNeeded: Boolean get() = evalBar || moveClass || coachNote
@@ -25,7 +23,6 @@ object CoachModeSettings {
     private const val KEY_MOVE_CLASS = "move_class"
     private const val KEY_UNDO_REDO = "undo_redo"
     private const val KEY_MOVE_LIST = "move_list"
-    private const val KEY_CONFIRM_READ = "confirm_read"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -38,8 +35,7 @@ object CoachModeSettings {
             opponentWarnings = p.getBoolean(KEY_OPPONENT_WARNINGS, true),
             moveClass = p.getBoolean(KEY_MOVE_CLASS, true),
             undoRedo = p.getBoolean(KEY_UNDO_REDO, true),
-            moveList = p.getBoolean(KEY_MOVE_LIST, true),
-            confirmRead = p.getBoolean(KEY_CONFIRM_READ, false)
+            moveList = p.getBoolean(KEY_MOVE_LIST, true)
         )
     }
 
@@ -51,7 +47,6 @@ object CoachModeSettings {
             .putBoolean(KEY_MOVE_CLASS, prefs.moveClass)
             .putBoolean(KEY_UNDO_REDO, prefs.undoRedo)
             .putBoolean(KEY_MOVE_LIST, prefs.moveList)
-            .putBoolean(KEY_CONFIRM_READ, prefs.confirmRead)
             .apply()
     }
 }

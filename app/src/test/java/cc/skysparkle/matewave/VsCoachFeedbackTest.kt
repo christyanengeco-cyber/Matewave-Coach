@@ -105,23 +105,30 @@ class VsCoachFeedbackTest {
     }
 
     @Test
-    fun `cards queue unread notes only with confirm reading on`() {
+    fun `card picks my note or the coach note of the latest pair`() {
         val notes = listOf<VsCoachNote?>(
-            VsCoachNote(0, "first"),
-            VsCoachNote(1, "coach"),
-            VsCoachNote(2, "second")
+            VsCoachNote(0, "first mine"),
+            VsCoachNote(1, "first coach", opponent = true),
+            VsCoachNote(2, "second mine"),
+            VsCoachNote(3, "second coach", opponent = true)
         )
+        val history = cc.skysparkle.matewave.coach.VsCoachHistory
         val allow = { _: VsCoachNote -> true }
-        val latest = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, false, -1, -1, allow)
-        assertEquals("second", latest?.text)
-        val dismissed = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, false, -1, 2, allow)
+        val newest = history.cardNote(notes, 4, PieceColor.WHITE, PieceColor.WHITE, null, -1, allow)
+        assertEquals("second coach", newest?.text)
+        val mine = history.cardNote(notes, 4, PieceColor.WHITE, PieceColor.WHITE, true, -1, allow)
+        assertEquals("second mine", mine?.text)
+        val coach = history.cardNote(notes, 4, PieceColor.WHITE, PieceColor.WHITE, false, -1, allow)
+        assertEquals("second coach", coach?.text)
+        val pair = history.lastPair(notes, 4, PieceColor.WHITE, PieceColor.WHITE, allow)
+        assertEquals("second mine", pair?.mine?.text)
+        assertEquals("second coach", pair?.opponent?.text)
+        val dismissed = history.cardNote(notes, 4, PieceColor.WHITE, PieceColor.WHITE, null, 3, allow)
         assertEquals(null, dismissed)
-        val first = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, true, -1, -1, allow)
-        assertEquals("first", first?.text)
-        val next = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, true, 0, -1, allow)
-        assertEquals("coach", next?.text)
-        val done = cc.skysparkle.matewave.coach.VsCoachHistory.cardNote(notes, 3, true, 2, -1, allow)
-        assertEquals(null, done)
+        // Before the coach replies, my note of the new pair shows even if the previous pair was dismissed.
+        val thinking = notes.take(3)
+        val pending = history.cardNote(thinking, 3, PieceColor.WHITE, PieceColor.WHITE, null, 1, allow)
+        assertEquals("second mine", pending?.text)
     }
 
     @Test
