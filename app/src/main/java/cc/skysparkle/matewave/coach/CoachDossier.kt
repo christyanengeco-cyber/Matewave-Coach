@@ -123,6 +123,75 @@ object CoachDossierBuilder {
         )
     }
 
+    /**
+     * Dossier of a game still in progress ("Vs Coach"), so the on-demand chat can talk about the
+     * moves already played. Marks and best moves are added as Stockfish finds them.
+     */
+    fun fromGame(
+        startBoard: Board,
+        sans: List<String>,
+        marks: List<MoveMark?>,
+        bestSans: List<String?>,
+        playerColor: PieceColor,
+        whiteName: String = "White",
+        blackName: String = "Black"
+    ): CoachDossier? {
+        if (sans.isEmpty()) return null
+        val moves = ArrayList<CoachMove>(sans.size)
+        var board = startBoard
+        for ((index, san) in sans.withIndex()) {
+            val legal = Notation.fromSan(board, san) ?: break
+            val mark = marks.getOrNull(index)
+            val bestSan = bestSans.getOrNull(index)?.takeIf { it != san }
+            val bestMove = bestSan?.let { Notation.fromSan(board, it) }
+            val endgame = isEndgame(board)
+            val phase = when {
+                mark == MoveMark.BOOK -> GamePhase.OPENING
+                endgame -> GamePhase.ENDGAME
+                else -> GamePhase.MIDDLEGAME
+            }
+            val theme = when {
+                mark == MoveMark.BOOK -> CoachTheme.BOOK
+                board.fullmoveNumber <= 10 && !endgame -> CoachTheme.OPENING
+                endgame -> CoachTheme.ENDGAME
+                else -> CoachTheme.POSITIONAL
+            }
+            moves.add(
+                CoachMove(
+                    ply = index,
+                    number = board.fullmoveNumber,
+                    side = board.sideToMove,
+                    san = san,
+                    uci = legal.toUci(),
+                    mark = mark,
+                    lossPct = null,
+                    bestSan = bestSan,
+                    bestUci = bestMove?.toUci(),
+                    winBefore = null,
+                    winAfter = null,
+                    phase = phase,
+                    theme = theme,
+                    piece = board.pieceAt(legal.from)?.type?.name?.lowercase() ?: "piece",
+                    cause = null
+                )
+            )
+            board = ChessEngine.applyMove(board, legal)
+        }
+        if (moves.isEmpty()) return null
+        return CoachDossier(
+            meta = CoachGameMeta(white = whiteName, black = blackName, result = "*"),
+            startFen = startBoard.toFen(),
+            finalFen = board.toFen(),
+            finalStatus = GameStatus.ONGOING,
+            moves = moves,
+            whiteAccuracy = null,
+            blackAccuracy = null,
+            bookPlies = 0,
+            reviewComplete = true,
+            playerColor = playerColor
+        )
+    }
+
     fun metaFrom(review: GameReview): CoachGameMeta {
         val lastBoard = review.boards.lastOrNull() ?: review.startBoard
         val status = review.finalStatus

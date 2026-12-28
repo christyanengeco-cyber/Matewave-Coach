@@ -7,6 +7,7 @@ import cc.skysparkle.matewave.engine.Board
 import cc.skysparkle.matewave.engine.ChessEngine
 import cc.skysparkle.matewave.engine.Move
 import cc.skysparkle.matewave.engine.Notation
+import cc.skysparkle.matewave.engine.PieceColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,5 +70,49 @@ class VsCoachFeedbackTest {
     fun `quiet move still gets a note`() {
         val note = noteAfter(Board.startPosition(), "a2", "a3")
         assertTrue(note.text.isNotBlank())
+    }
+
+    private fun opponentNoteAfter(before: Board, from: String, to: String): VsCoachNote {
+        val move = ChessEngine.legalMovesFrom(before, Move.squareFromName(from))
+            .first { it.to == Move.squareFromName(to) }
+        return VsCoachFeedback.opponentNote(0, before, move, ChessEngine.applyMove(before, move))
+    }
+
+    @Test
+    fun `coach checkmate is an opponent alert`() {
+        val board = play("f3", "e5", "g4")
+        val note = opponentNoteAfter(board, "d8", "h4")
+        assertTrue(note.text, note.text.startsWith("Checkmate"))
+        assertTrue(note.alert)
+        assertTrue(note.opponent)
+    }
+
+    @Test
+    fun `coach capture is named`() {
+        val board = Board.fromFen("4k3/8/8/3q4/4N3/8/P7/K7 b - - 0 1")
+        val note = opponentNoteAfter(board, "d5", "e4")
+        assertTrue(note.text, note.text.contains("takes"))
+        assertTrue(note.alert)
+    }
+
+    @Test
+    fun `coach material threat is warned`() {
+        val board = Board.fromFen("7k/8/4q3/8/4N3/8/P7/4K3 b - - 0 1")
+        val note = opponentNoteAfter(board, "h8", "h7")
+        assertTrue(note.text, note.text.contains("Watch out"))
+        assertTrue(note.text, note.text.contains("knight"))
+        assertTrue(note.alert)
+    }
+
+    @Test
+    fun `history steps pair my move with the coach reply`() {
+        assertEquals(0, cc.skysparkle.matewave.coach.VsCoachHistory.undoPly(1, PieceColor.WHITE, PieceColor.WHITE))
+        assertEquals(0, cc.skysparkle.matewave.coach.VsCoachHistory.undoPly(2, PieceColor.WHITE, PieceColor.WHITE))
+        assertEquals(2, cc.skysparkle.matewave.coach.VsCoachHistory.undoPly(3, PieceColor.WHITE, PieceColor.WHITE))
+        assertEquals(null, cc.skysparkle.matewave.coach.VsCoachHistory.undoPly(1, PieceColor.WHITE, PieceColor.BLACK))
+        assertEquals(
+            1,
+            cc.skysparkle.matewave.coach.VsCoachHistory.lastPlayerPly(3, PieceColor.WHITE, PieceColor.BLACK)
+        )
     }
 }

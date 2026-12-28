@@ -194,6 +194,17 @@ fun SettingsScreen(
             )
         }
 
+        var coachMode by remember {
+            mutableStateOf(cc.skysparkle.matewave.coach.CoachModeSettings.load(context))
+        }
+        SectionCaption(stringResource(R.string.vscoach_settings_section))
+        ListGroup {
+            CoachModeOptions(coachMode) { updated ->
+                coachMode = updated
+                cc.skysparkle.matewave.coach.CoachModeSettings.save(context, updated)
+            }
+        }
+
         SectionCaption(stringResource(R.string.settings_section_system))
         ListGroup {
             ListRow(
@@ -375,6 +386,53 @@ private fun AboutRow(iconRes: Int, title: String, subtitle: String, onClick: () 
             R.drawable.ic_arrow_forward, size = 20.dp, tint = ink.copy(alpha = 0.7f)
         )
     }
+}
+
+/** The "Vs Coach" display switches; shared by the Settings section and the in-game dialog. */
+@Composable
+internal fun CoachModeOptions(
+    prefs: cc.skysparkle.matewave.coach.CoachModePrefs,
+    onChange: (cc.skysparkle.matewave.coach.CoachModePrefs) -> Unit
+) {
+    CoachModeRow(R.string.vscoach_opt_eval, R.string.vscoach_opt_eval_sub, R.drawable.ic_leaderboard, prefs.evalBar) {
+        onChange(prefs.copy(evalBar = it))
+    }
+    ListDivider()
+    CoachModeRow(R.string.vscoach_opt_note, R.string.vscoach_opt_note_sub, R.drawable.ic_ai_app, prefs.coachNote) {
+        onChange(prefs.copy(coachNote = it))
+    }
+    ListDivider()
+    CoachModeRow(R.string.vscoach_opt_opponent, R.string.vscoach_opt_opponent_sub, R.drawable.ic_hint, prefs.opponentWarnings) {
+        onChange(prefs.copy(opponentWarnings = it))
+    }
+    ListDivider()
+    CoachModeRow(R.string.vscoach_opt_class, R.string.vscoach_opt_class_sub, R.drawable.ic_star_badge, prefs.moveClass) {
+        onChange(prefs.copy(moveClass = it))
+    }
+    ListDivider()
+    CoachModeRow(R.string.vscoach_opt_undo, R.string.vscoach_opt_undo_sub, R.drawable.ic_undo, prefs.undoRedo) {
+        onChange(prefs.copy(undoRedo = it))
+    }
+    ListDivider()
+    CoachModeRow(R.string.vscoach_opt_movelist, R.string.vscoach_opt_movelist_sub, R.drawable.ic_move_list, prefs.moveList) {
+        onChange(prefs.copy(moveList = it))
+    }
+}
+
+@Composable
+private fun CoachModeRow(
+    @androidx.annotation.StringRes title: Int,
+    @androidx.annotation.StringRes subtitle: Int,
+    icon: Int,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    ListRow(
+        title = stringResource(title),
+        subtitle = stringResource(subtitle),
+        icon = icon,
+        trailing = { SettingSwitch(checked, onChange) }
+    )
 }
 
 @Composable

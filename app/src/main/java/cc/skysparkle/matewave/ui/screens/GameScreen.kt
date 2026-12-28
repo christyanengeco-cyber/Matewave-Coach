@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
@@ -38,8 +40,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cc.skysparkle.matewave.R
 import cc.skysparkle.matewave.ai.OpponentLevel
+import cc.skysparkle.matewave.analysis.MoveMark
 import cc.skysparkle.matewave.clock.ClockState
+import cc.skysparkle.matewave.coach.CoachChatMessage
+import cc.skysparkle.matewave.coach.CoachModePrefs
+import cc.skysparkle.matewave.coach.CoachModeSettings
+import cc.skysparkle.matewave.coach.CoachTemplates
+import cc.skysparkle.matewave.coach.VsCoachHistory
 import cc.skysparkle.matewave.coach.VsCoachNote
+import cc.skysparkle.matewave.ui.components.CoachChatBox
 import cc.skysparkle.matewave.ui.components.DialogText
 import cc.skysparkle.matewave.ui.components.DialogAction
 import cc.skysparkle.matewave.ui.components.AppDialog
@@ -61,6 +70,7 @@ import cc.skysparkle.matewave.viewmodel.GameMode
 import cc.skysparkle.matewave.viewmodel.GameUiState
 import cc.skysparkle.matewave.viewmodel.GameViewModel
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.roundToInt
 
 @Composable
 fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Unit = {}) {
@@ -75,8 +85,35 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
     // On one phone the player across the table sees their pieces and clock the right way up.
     val faceToFace = remember { cc.skysparkle.matewave.settings.BoardAppearance(context).faceToFace }
     var showAnalysis by remember { mutableStateOf(cc.skysparkle.matewave.analysis.AnalysisSettings.enabled(context)) }
-    val marks = if (showAnalysis && state.mode != GameMode.PUZZLE) state.moveMarks else emptyList()
+    val coachMode = state.mode == GameMode.VS_COACH
+    var coachPrefs by remember { mutableStateOf(CoachModeSettings.load(context)) }
+    val saveCoachPrefs: (CoachModePrefs) -> Unit = { updated ->
+        coachPrefs = updated
+        CoachModeSettings.save(context, updated)
+        viewModel.refreshCoachMode()
+    }
+    var showCoachSettings by remember { mutableStateOf(false) }
+    var showCoachChat by remember { mutableStateOf(false) }
+    val coachChat by viewModel.coachChat.collectAsState()
+    val coachChatBusy by viewModel.coachChatBusy.collectAsState()
+    // In Vs Coach the mark badges follow the "Move classification" switch; other modes keep the eye toggle.
+    val marks = when {
+        state.mode == GameMode.PUZZLE -> emptyList()
+        coachMode -> if (coachPrefs.moveClass) state.moveMarks else emptyList()
+        showAnalysis -> state.moveMarks
+        else -> emptyList()
+    }
     val lastMark = marks.getOrNull(state.moveSans.size - 1)
+    val coachFocus = if (coachMode) {
+        VsCoachHistory.lastPlayerPly(state.moveSans.size, state.startBoard.sideToMove, state.myColor)
+    } else -1
+    val coachAskSan = if (state.moveSans.isEmpty()) null else
+        state.moveSans.getOrNull(if (coachFocus >= 0) coachFocus else state.moveSans.lastIndex)
+    val coachAskQuestion = when {
+        coachAskSan == null -> ""
+        coachFocus >= 0 -> stringResource(R.string.vscoach_ask_my_move, coachAskSan)
+        else -> stringResource(R.string.vscoach_ask_coach_move, coachAskSan)
+    }
 
     // Leaving an ongoing network game counts as a loss, so ask first; a game against the AI is saved.
     var confirmLeave by remember { mutableStateOf(false) }
@@ -120,6 +157,9 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
     val bottomColor = state.myColor
     val topColor = if (bottomColor == PieceColor.WHITE) PieceColor.BLACK else PieceColor.WHITE
     val kingInCheckSquare = remember(state.board) { ChessEngine.checkedKingSquare(state.board) }
+    val kingBadges = remember(state.board, state.status, state.timedOutSide, state.resignedSide) {
+        cc.skysparkle.matewave.ui.components.resultBadges(state.board, state.status, state.timedOutSide, state.resignedSide)
+    }
 
     // Portrait: opponent, board, you and the controls one under another.
     // Landscape: the board on the left, players and controls on the right.
@@ -130,8 +170,38 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
             if (state.mode == GameMode.VS_PLAYER_NETWORK && state.spectatorCount > 0) {
                 cc.skysparkle.matewave.ui.components.SpectatorBadge(state.spectatorCount)
             }
+            // Vs Coach: take back / replay my move with the coach's reply, and its display settings.
+            if (coachMode && coachPrefs.undoRedo) {
+                IconButton(onClick = { viewModel.undoMove() }, enabled = state.canUndo) {
+                    AppIcon(
+                        R.drawable.ic_undo,
+                        size = 22.dp,
+                        tint = if (state.canUndo) ink else ink.copy(alpha = 0.25f),
+                        contentDescription = stringResource(R.string.vscoach_undo)
+                    )
+                }
+                IconButton(onClick = { viewModel.redoMove() }, enabled = state.canRedo) {
+                    AppIcon(
+                        R.drawable.ic_undo,
+                        size = 22.dp,
+                        tint = if (state.canRedo) ink else ink.copy(alpha = 0.25f),
+                        modifier = Modifier.rotate(180f),
+                        contentDescription = stringResource(R.string.vscoach_redo)
+                    )
+                }
+            }
+            if (coachMode) {
+                IconButton(onClick = { showCoachSettings = true }) {
+                    AppIcon(
+                        R.drawable.ic_settings,
+                        size = 22.dp,
+                        tint = ink,
+                        contentDescription = stringResource(R.string.vscoach_gear)
+                    )
+                }
+            }
             // Quick switch for the marks (? ! !! and the board badge): they only appear after a move.
-            if (state.mode != GameMode.PUZZLE) {
+            if (state.mode != GameMode.PUZZLE && !coachMode) {
                 IconButton(
                     onClick = {
                         showAnalysis = !showAnalysis
@@ -159,40 +229,71 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
             }
         },
         board = { boardModifier ->
-            ChessBoardView(
-                modifier = boardModifier,
-                board = state.board,
-                selectedSquare = state.selectedSquare,
-                legalTargets = state.legalTargetsFromSelected,
-                kingInCheckSquare = kingInCheckSquare,
-                flipped = state.myColor == PieceColor.BLACK,
-                onSquareClick = viewModel::onSquareClicked,
-                lastMove = state.lastMove,
-                badgeSquare = if (lastMark != null) state.lastMove?.to else null,
-                badgeRes = lastMark?.badgeRes,
-                premove = state.premove,
-                dragSide = if (state.mode == GameMode.VS_AI || state.mode == GameMode.VS_COACH ||
-                    state.mode == GameMode.VS_PLAYER_NETWORK) state.myColor else null,
-                upsideDownSide = if (faceToFace && state.mode == GameMode.LOCAL) topColor else null,
-                kingBadges = remember(state.board, state.status, state.timedOutSide, state.resignedSide) {
-                    cc.skysparkle.matewave.ui.components.resultBadges(state.board, state.status, state.timedOutSide, state.resignedSide)
-                },
-                interactionEnabled = state.status == GameStatus.ONGOING && state.pendingPromotion == null &&
-                    (state.mode != GameMode.VS_PLAYER_NETWORK ||
-                        (state.connectionState == ConnectionState.CONNECTED &&
-                            state.handshake == cc.skysparkle.matewave.viewmodel.HandshakeState.PLAYING))
-            )
+            val boardContent: @Composable (Modifier) -> Unit = { mod ->
+                ChessBoardView(
+                    modifier = mod,
+                    board = state.board,
+                    selectedSquare = state.selectedSquare,
+                    legalTargets = state.legalTargetsFromSelected,
+                    kingInCheckSquare = kingInCheckSquare,
+                    flipped = state.myColor == PieceColor.BLACK,
+                    onSquareClick = viewModel::onSquareClicked,
+                    lastMove = state.lastMove,
+                    badgeSquare = if (lastMark != null) state.lastMove?.to else null,
+                    badgeRes = lastMark?.badgeRes,
+                    premove = state.premove,
+                    dragSide = if (state.mode == GameMode.VS_AI || state.mode == GameMode.VS_COACH ||
+                        state.mode == GameMode.VS_PLAYER_NETWORK) state.myColor else null,
+                    upsideDownSide = if (faceToFace && state.mode == GameMode.LOCAL) topColor else null,
+                    kingBadges = kingBadges,
+                    interactionEnabled = state.status == GameStatus.ONGOING && state.pendingPromotion == null &&
+                        (state.mode != GameMode.VS_PLAYER_NETWORK ||
+                            (state.connectionState == ConnectionState.CONNECTED &&
+                                state.handshake == cc.skysparkle.matewave.viewmodel.HandshakeState.PLAYING))
+                )
+            }
+            // Vs Coach: the Stockfish evaluation bar sits beside the board.
+            if (coachMode && coachPrefs.evalBar) {
+                Box(modifier = boardModifier, contentAlignment = Alignment.Center) {
+                    boardContent(Modifier.fillMaxWidth().padding(start = EVAL_BAR_INSET))
+                    EvalBar(
+                        whiteWin = state.whiteWin,
+                        flipped = state.myColor == PieceColor.BLACK,
+                        modifier = Modifier.matchParentSize()
+                    )
+                }
+            } else {
+                boardContent(boardModifier)
+            }
         }
     ) {
         PlayerRow(state, bottomColor, isMe = true, material = material, clock = viewModel.clockState)
 
-        // The coach's note about my last move: never a dialog, so the game and the clock go on.
-        if (state.mode == GameMode.VS_COACH) {
-            state.coachNote?.let { CoachNoteCard(it, onDismiss = viewModel::dismissCoachNote) }
+        // Vs Coach: my last move's mark, the on-demand AI button and the coach's line.
+        if (coachMode) {
+            if (coachPrefs.moveClass || state.moveSans.isNotEmpty()) {
+                CoachLastMoveCard(
+                    state = state,
+                    lastMine = coachFocus,
+                    showMark = coachPrefs.moveClass,
+                    canAsk = state.moveSans.isNotEmpty(),
+                    onAsk = {
+                        if (coachAskQuestion.isNotEmpty()) {
+                            viewModel.resetCoachChat()
+                            viewModel.askCoach(coachAskQuestion)
+                        }
+                        showCoachChat = true
+                    }
+                )
+            }
+            // Never a dialog, so the game and the clock go on.
+            if (coachPrefs.coachNote || coachPrefs.opponentWarnings) {
+                state.coachNote?.let { CoachNoteCard(it, onDismiss = viewModel::dismissCoachNote) }
+            }
         }
 
         // The move ribbon: only moves here, the opening name lives in the top bar.
-        if (showOpening) {
+        if (showOpening && (!coachMode || coachPrefs.moveList)) {
             cc.skysparkle.matewave.ui.components.MovesBar(
                 sans = sans,
                 startBoard = start,
@@ -363,6 +464,172 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onReview: () -> Uni
             onDecline = { viewModel.declineRematch() }
         )
     }
+
+    if (showCoachSettings) {
+        AppDialog(
+            onDismissRequest = { showCoachSettings = false },
+            title = stringResource(R.string.vscoach_gear),
+            actions = {
+                DialogAction(stringResource(R.string.chat_close), { showCoachSettings = false })
+            }
+        ) {
+            CoachModeOptions(coachPrefs, saveCoachPrefs)
+        }
+    }
+
+    if (showCoachChat) {
+        CoachAskDialog(
+            chat = coachChat,
+            busy = coachChatBusy,
+            onAsk = viewModel::askCoach,
+            onDismiss = {
+                showCoachChat = false
+                viewModel.resetCoachChat()
+            }
+        )
+    }
+}
+
+/** On-demand AI chat about the current "Vs Coach" game. */
+@Composable
+private fun CoachAskDialog(
+    chat: List<CoachChatMessage>,
+    busy: Boolean,
+    onAsk: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.vscoach_ask_title),
+        actions = { DialogAction(stringResource(R.string.chat_close), onDismiss) }
+    ) {
+        CoachChatBox(
+            chat = chat,
+            busy = busy,
+            placeholder = stringResource(R.string.vscoach_ask_placeholder),
+            onAsk = onAsk
+        )
+    }
+}
+
+/** Vertical bar with each side's winning chance: white fills from White's side of the board. */
+@Composable
+private fun EvalBar(whiteWin: Double?, flipped: Boolean, modifier: Modifier = Modifier) {
+    val fraction = ((whiteWin ?: 50.0) / 100.0).coerceIn(0.0, 1.0).toFloat()
+    Box(modifier = modifier, contentAlignment = Alignment.CenterStart) {
+        Column(
+            modifier = Modifier
+                .width(EVAL_BAR_INSET)
+                .fillMaxHeight()
+                .padding(vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "${(fraction * 100).roundToInt()}%",
+                color = ink.copy(alpha = 0.7f),
+                fontSize = 9.sp,
+                maxLines = 1,
+                softWrap = false
+            )
+            Box(
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .width(10.dp)
+                    .weight(1f)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(Color(0xFF2A2D34))
+                    .border(1.dp, cc.skysparkle.matewave.ui.theme.PanelBorder, RoundedCornerShape(5.dp))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(fraction.coerceAtLeast(0.02f))
+                        .align(if (flipped) Alignment.TopCenter else Alignment.BottomCenter)
+                        .background(Color(0xFFF4F6F8))
+                )
+            }
+        }
+    }
+}
+
+/** My last move in "Vs Coach": mark and label from Stockfish, its best move, and the AI ask button. */
+@Composable
+private fun CoachLastMoveCard(
+    state: GameUiState,
+    lastMine: Int,
+    showMark: Boolean,
+    canAsk: Boolean,
+    onAsk: () -> Unit
+) {
+    if (lastMine < 0 && !canAsk) return
+    val shape = RoundedCornerShape(16.dp)
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(cc.skysparkle.matewave.ui.theme.Surface1)
+            .border(1.dp, cc.skysparkle.matewave.ui.theme.PanelBorder, shape)
+            .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (lastMine >= 0) {
+            val san = state.moveSans[lastMine]
+            val mark = state.moveMarks.getOrNull(lastMine)
+            val best = state.moveBestSans.getOrNull(lastMine)
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (showMark && mark != null) {
+                        AppIcon(mark.badgeRes, size = 20.dp, contentDescription = null)
+                    }
+                    val text = when {
+                        !showMark -> stringResource(R.string.vscoach_last_move, san)
+                        mark != null -> stringResource(R.string.vscoach_last_move, san) + " · " +
+                            CoachTemplates.markName(mark, res)
+                        else -> stringResource(R.string.vscoach_last_move, san) + " · " +
+                            stringResource(R.string.vscoach_analyzing)
+                    }
+                    Text(text, color = ink, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                }
+                val showBest = showMark && mark != null && best != null && best != san &&
+                    mark != MoveMark.BEST && mark != MoveMark.GREAT && mark != MoveMark.BRILLIANT &&
+                    mark != MoveMark.BOOK
+                if (showBest) {
+                    Text(
+                        stringResource(R.string.vscoach_best_move, best!!),
+                        color = ink.copy(alpha = 0.6f),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        if (canAsk) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(ChessGreen.copy(alpha = 0.16f))
+                    .clickable(onClick = onAsk)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                AppIcon(
+                    R.drawable.ic_ai_app,
+                    size = 16.dp,
+                    tint = ChessGreen,
+                    contentDescription = stringResource(R.string.vscoach_ask)
+                )
+                Text(
+                    stringResource(R.string.vscoach_ask),
+                    color = ink,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -496,6 +763,8 @@ private fun GameOverDialog(
 private const val NO_LIMIT_THRESHOLD_SECONDS = 365L * 24 * 3600
 
 private const val NOTICE_VISIBLE_MS = 4_000L
+
+private val EVAL_BAR_INSET = 26.dp
 
 @Composable
 private fun SideCaptured(material: cc.skysparkle.matewave.engine.MaterialBalance, side: PieceColor) {
@@ -631,16 +900,21 @@ private fun PlayerRow(
 @Composable
 private fun CoachNoteCard(note: VsCoachNote, onDismiss: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
+    val tone = if (note.alert) Color(0xFFFFC107) else ChessGreen
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(cc.skysparkle.matewave.ui.theme.Surface1)
-            .border(1.dp, ChessGreen.copy(alpha = 0.5f), shape)
+            .border(1.dp, tone.copy(alpha = 0.5f), shape)
             .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppIcon(R.drawable.ic_ai_app, size = 18.dp, tint = ChessGreen)
+        AppIcon(
+            if (note.opponent || note.alert) R.drawable.ic_hint else R.drawable.ic_ai_app,
+            size = 18.dp,
+            tint = tone
+        )
         Spacer(Modifier.width(10.dp))
         Text(
             note.text,

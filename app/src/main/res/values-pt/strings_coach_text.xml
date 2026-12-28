@@ -159,4 +159,11 @@
     <string name="coach_text_err_network">erro de rede</string>
     <string name="coach_text_select_move">Selecione um lance primeiro.</string>
     <string name="coach_text_offline_suffix">(Resposta offline. Adicione uma chave de API nas configurações do Coach para perguntar à IA diretamente.)</string>
+    <string name="coach_text_vs_opp_mate">Xeque-mate do treinador com %1$s.</string>
+    <string name="coach_text_vs_opp_check">O treinador dá xeque com %1$s: você precisa responder.</string>
+    <string name="coach_text_vs_opp_capture">O treinador captura %1$s.</string>
+    <string name="coach_text_vs_opp_promotion">O treinador promove com %1$s: pare a nova peça.</string>
+    <string name="coach_text_vs_opp_castle">%1$s: o treinador roca e traz a torre para o jogo.</string>
+    <string name="coach_text_vs_opp_move">O treinador joga %1$s: veja o que ele ameaça.</string>
+    <string name="coach_text_vs_opp_threat"> Atenção: %1$s ganha %2$s.</string>
 </resources>

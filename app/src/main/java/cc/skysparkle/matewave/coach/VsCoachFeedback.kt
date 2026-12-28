@@ -9,8 +9,9 @@ import cc.skysparkle.matewave.engine.Material
 import cc.skysparkle.matewave.engine.Move
 import cc.skysparkle.matewave.engine.Notation
 import cc.skysparkle.matewave.engine.PieceType
+import cc.skysparkle.matewave.engine.opposite
 
-/** One short coaching note about the player's last move in the "Vs Coach" mode. */
+/** One short coaching note in the "Vs Coach" mode; [alert] marks a warning that needs attention. */
 data class VsCoachNote(
     /** 0-based ply of the move the note is about. */
     val ply: Int,
@@ -18,7 +19,10 @@ data class VsCoachNote(
     /** Stockfish's mark for the move, when the background analysis has already scored it. */
     val mark: MoveMark? = null,
     /** Engine's better move in SAN, when known. */
-    val bestSan: String? = null
+    val bestSan: String? = null,
+    val alert: Boolean = false,
+    /** True when the note is about the coach's move instead of the player's. */
+    val opponent: Boolean = false
 )
 
 /**
@@ -74,7 +78,62 @@ object VsCoachFeedback {
             } else ""
         } ?: ""
 
-        return VsCoachNote(ply, verdict + warning, mark, bestSan)
+        return VsCoachNote(ply, verdict + warning, mark, bestSan, alert = warning.isNotEmpty())
+    }
+
+    /**
+     * The coach's own move: what it does to the player (check, capture) and what material it
+     * threatens next, still offline and only from facts of the board.
+     */
+    fun opponentNote(
+        ply: Int,
+        before: Board,
+        move: Move,
+        after: Board,
+        res: Resources? = null
+    ): VsCoachNote {
+        val san = Notation.toSan(before, move)
+        val captured = before.squares[move.to]
+        val noMoves = ChessEngine.legalMoves(after).isEmpty()
+        val mate = noMoves && ChessEngine.isInCheck(after, after.sideToMove)
+        val check = !mate && ChessEngine.isInCheck(after, after.sideToMove)
+
+        val verdict = when {
+            mate -> coachText(res, R.string.coach_text_vs_opp_mate, "Checkmate by the coach with %1\$s.", san)
+            check -> coachText(
+                res, R.string.coach_text_vs_opp_check,
+                "The coach gives check with %1\$s: you need to respond.", san
+            )
+            captured != null || move.isEnPassant -> coachText(
+                res, R.string.coach_text_vs_opp_capture, "The coach takes %1\$s.",
+                article(captured?.type ?: PieceType.PAWN, res)
+            )
+            move.promotion != null -> coachText(
+                res, R.string.coach_text_vs_opp_promotion,
+                "The coach promotes with %1\$s: stop the new piece.", san
+            )
+            move.isCastleKingSide || move.isCastleQueenSide -> coachText(
+                res, R.string.coach_text_vs_opp_castle,
+                "%1\$s: the coach castles and brings the rook into play.", san
+            )
+            else -> coachText(
+                res, R.string.coach_text_vs_opp_move,
+                "The coach plays %1\$s: check what it threatens.", san
+            )
+        }
+
+        // In check the reply is forced, so only look for a free capture when the player is not in check.
+        val coachView = after.copy(sideToMove = before.sideToMove, enPassantTarget = null)
+        val threat = if (mate || check) null else bestOpponentCapture(coachView)?.takeIf { it.second >= 3 }
+        val warning = threat?.let { (reply, _) ->
+            val target = after.squares[reply.to]?.type
+            if (target == null) "" else coachText(
+                res, R.string.coach_text_vs_opp_threat, " Watch out: %1\$s wins %2\$s.",
+                Notation.toSan(coachView, reply), article(target, res)
+            )
+        } ?: ""
+        val alert = mate || check || captured != null || threat != null
+        return VsCoachNote(ply, verdict + warning, alert = alert, opponent = true)
     }
 
     /**

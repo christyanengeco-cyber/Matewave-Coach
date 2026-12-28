@@ -160,4 +160,11 @@
     <string name="coach_text_err_network">network error</string>
     <string name="coach_text_select_move">Select a move first.</string>
     <string name="coach_text_offline_suffix">(Offline answer. Add an API key in Coach settings to ask the AI directly.)</string>
+    <string name="coach_text_vs_opp_mate">Checkmate by the coach with %1$s.</string>
+    <string name="coach_text_vs_opp_check">The coach gives check with %1$s: you need to respond.</string>
+    <string name="coach_text_vs_opp_capture">The coach takes %1$s.</string>
+    <string name="coach_text_vs_opp_promotion">The coach promotes with %1$s: stop the new piece.</string>
+    <string name="coach_text_vs_opp_castle">%1$s: the coach castles and brings the rook into play.</string>
+    <string name="coach_text_vs_opp_move">The coach plays %1$s: check what it threatens.</string>
+    <string name="coach_text_vs_opp_threat">\u0020Watch out: %1$s wins %2$s.</string>
 </resources>
