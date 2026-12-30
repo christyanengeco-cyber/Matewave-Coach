@@ -20,7 +20,12 @@ object CoachClient {
 
     data class ToolCall(val id: String, val name: String, val arguments: String)
 
-    data class Turn(val content: String, val toolCalls: List<ToolCall> = emptyList())
+    data class Turn(
+        val content: String,
+        val toolCalls: List<ToolCall> = emptyList(),
+        /** Hidden reasoning of a thinking model; sent back with tool calls when present. */
+        val reasoning: String? = null
+    )
 
     private class ApiError(val httpCode: Int, message: String) : IllegalStateException(message)
 
@@ -57,6 +62,7 @@ object CoachClient {
         messages: List<JSONObject>,
         tools: JSONArray? = null,
         temperature: Double = 0.3,
+        reasoningEffort: String? = null,
         res: Resources? = null
     ): Result<Turn> = withContext(Dispatchers.IO) {
         runCatching {
@@ -74,8 +80,13 @@ object CoachClient {
                 put("model", model.trim())
                 put("temperature", temperature)
                 put("stream", false)
-                // Coach answers are short and tool-checked; no need to pay for hidden reasoning tokens.
-                put("thinking", JSONObject().put("type", "disabled"))
+                if (reasoningEffort != null) {
+                    // Live chat asks for the model's reasoning at this effort; the provider default applies otherwise.
+                    put("reasoning_effort", reasoningEffort)
+                } else {
+                    // Coach answers are short and tool-checked; no need to pay for hidden reasoning tokens.
+                    put("thinking", JSONObject().put("type", "disabled"))
+                }
                 put("messages", JSONArray(messages))
                 if (tools != null) {
                     put("tools", tools)
@@ -88,6 +99,7 @@ object CoachClient {
                 // Some proxies reject the thinking switch with a 400; retry once without it.
                 if (e.httpCode == 400 || e.httpCode == 422) {
                     body.remove("thinking")
+                    body.remove("reasoning_effort")
                     try {
                         post(url, body, apiKey, res)
                     } catch (second: ApiError) {
@@ -151,17 +163,23 @@ object CoachClient {
         if (content.isEmpty() && calls.isEmpty()) {
             throw IllegalStateException(coachText(res, R.string.coach_text_empty_answer, "The API returned an empty answer."))
         }
-        return Turn(content, calls)
+        val rawReasoning = message?.optString("reasoning_content")?.takeIf { it.isNotBlank() }
+            ?: message?.optString("reasoning").orEmpty()
+        val reasoning = if (rawReasoning == "null") "" else rawReasoning
+        return Turn(content, calls, reasoning.takeIf { it.isNotBlank() })
     }
 
-    fun message(role: String, content: String): JSONObject =
-        JSONObject().put("role", role).put("content", content)
+    fun message(role: String, content: String, reasoning: String? = null): JSONObject =
+        JSONObject().put("role", role).put("content", content).apply {
+            if (reasoning != null) put("reasoning_content", reasoning)
+        }
 
     /** Assistant message that requested [calls]; sent back so the model can read the tool results. */
-    fun assistantToolMessage(content: String, calls: List<ToolCall>): JSONObject =
+    fun assistantToolMessage(content: String, calls: List<ToolCall>, reasoning: String? = null): JSONObject =
         JSONObject().apply {
             put("role", "assistant")
             put("content", content)
+            if (reasoning != null) put("reasoning_content", reasoning)
             put("tool_calls", JSONArray().apply {
                 for (call in calls) {
                     put(JSONObject().apply {

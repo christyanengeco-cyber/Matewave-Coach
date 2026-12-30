@@ -228,6 +228,8 @@ class CoachBoardTest {
         assertTrue(system.contains("se eu fosse você"))
         assertTrue(system.contains("Não chequei"))
         assertTrue(system.contains("plain text"))
+        assertTrue(system.contains("Natural conversation"))
+        assertTrue(system.contains("Corte seco"))
         val prompt = CoachPrompts.chatPrompt(dossier(), 2, "qual lance?")
         assertTrue(prompt.contains("real coach texting a student"))
         assertTrue(prompt.contains("Se eu fosse você"))

@@ -47,7 +47,10 @@ Teaching method (how a coach teaches, on top of the facts and tools):
 - Draw on standard chess principles when they fit the position: develop minor pieces before the queen and castle early; before moving, check captures, checks, threats and what the opponent wants to do next; don't move the same piece twice in the opening without reason; rooks go to open files; knights want protected outposts; a bishop blocked by its own pawns is a bad bishop; don't weaken the king's pawn shield for a pawn; forcing moves first; trade when ahead in material, avoid trades when behind; in endgames activate the king and push passed pawns; understand the plan before memorizing opening moves.
 - Remember the player's level from how they talk and name the game: keep it simple for a beginner, go deeper for a stronger player.
 - Never claim to be a titled player, master or to have a personal history; let the coaching speak.
-""".trim()
+
+Siga sempre a skill de conversa natural abaixo para o tom e a estrutura das respostas. As regras de verificação, de texto puro (sem markdown) e de não citar ferramentas continuam valendo por cima dela quando houver conflito.
+
+""" + NATURAL_CONVERSATION_SKILL.trim()
 
     /**
      * Prompt for a chat question about one move: the player's side, the whole game index, the
@@ -183,6 +186,102 @@ Teaching method (how a coach teaches, on top of the facts and tools):
             append("Never invent a piece, square, move, threat or reason for the engine's choice. \"You/your\" follows the player's color stated above. ")
             append("Respect the engine's facts and lines; mark your own coaching ideas as your opinion. ")
             append("If the answer is simple, 2-4 short sentences; when comparing options or explaining a mistake, up to about 6 short lines (at most 140 words unless more detail is asked).")
+        }
+    }
+
+    /**
+     * Prompt for the live chat in "Vs Coach": the current position of the game in progress,
+     * whose turn it is, the player's own move or the opponent's last move, and the default
+     * coaching protocol (check questions before the player's move, verdict after it).
+     */
+    fun liveChatPrompt(
+        dossier: CoachDossier,
+        playerColor: PieceColor?,
+        playerToMove: Boolean,
+        whiteWin: Double?,
+        finished: Boolean,
+        question: String,
+        history: List<CoachChatMessage> = emptyList()
+    ): String {
+        val boards = CoachBoard.boards(dossier)
+        val board = boards.lastOrNull() ?: Board.fromFen(dossier.finalFen)
+        val moves = dossier.moves
+        val last = moves.lastOrNull()
+        val playerLine = when (playerColor) {
+            PieceColor.WHITE -> "The player plays White: \"you/your\" means White's pieces and moves, never Black's."
+            PieceColor.BLACK -> "The player plays Black: \"you/your\" means Black's pieces and moves, never White's."
+            null -> "The player's color is unknown: never say \"your\" piece or guess a side; name White or Black explicitly."
+        }
+        val turnLine = when {
+            finished -> "The game is over."
+            last == null && playerToMove -> "No moves have been played yet. It is the player's turn to move."
+            last == null -> "No moves have been played yet. It is the opponent's turn to move."
+            playerToMove -> "It is the player's turn to move: the opponent just played ${last.label}."
+            else -> "It is the opponent's turn to move: the player just played ${last.label}."
+        }
+        val winLine = if (whiteWin == null) {
+            "Stockfish winning chance from the evaluation bar: not ready yet (use analyze_line if you need the evaluation)."
+        } else {
+            val white = CoachDossier.pct(whiteWin)
+            val black = CoachDossier.pct(100.0 - whiteWin)
+            val mine = if (playerColor == PieceColor.BLACK) 100.0 - whiteWin else whiteWin
+            "Stockfish winning chance from the evaluation bar: White $white%, Black $black% (the player's side: ${CoachDossier.pct(mine)}%)."
+        }
+        val modeRule = when {
+            finished -> "The game is over: answer directly with the analysis or verdict about the final position; no quiz and no asking for a move."
+            last == null && !playerToMove -> "The game just started and the opponent is about to move: answer directly (or ask the player about their plan if they want to talk chess); no verdict and no asking for a move."
+            playerToMove -> "Default coaching mode is ON, and right now it is the player's turn to move. Unless the player explicitly asks for the answer, the best move, the engine line or a full analysis (e.g. \"me fala o lance\", \"qual o melhor lance?\", \"me dá a resposta\", \"analisa fundo\"), do NOT reveal the best move, engine lines, evaluation numbers or which move to play. Instead, make the player think first: ask 1 to 3 short check questions about this position (what the opponent's last move attacks or threatens, which pieces are undefended, which checks, captures or forks exist, what candidate moves to consider and why), then ask the player which move they choose and the reason. You may call the tools and Stockfish privately to prepare accurate questions, but never show or hint at the engine's answer. If the player asks for a hint, give one short hint (a square or a threat to look at), not the move."
+            else -> "Default coaching mode is ON, and the player just moved (it is now the opponent's turn). Give the verdict on the player's last move${last?.let { " (${it.label})" } ?: ""}: start with the verdict (boa / imprecisão / erro / erro grave), give the Stockfish evaluation as winning chance or pawns, say what was better and why when the engine preferred another move (with its line), the practical rule to remember, and finish by asking the player to come back when the opponent replies. If the move was good, say briefly why and what to watch next. If the player asked something specific, answer that first."
+        }
+        val focusBlock = buildString {
+            append("Position facts for the live game (verified by the board rules and Stockfish):\n")
+            append(turnLine).append('\n')
+            append(winLine).append('\n')
+            append("All moves so far (SAN, verdict): ").append(dossier.indexText().ifBlank { "(none yet)" }).append('\n')
+            append(positionBlock("Current position", board))
+            if (last != null) {
+                append("\n- Last move played: ").append(last.label)
+                append(" (by ").append(CoachBoard.sideName(last.side)).append(").")
+                val to = runCatching { Move.squareFromName(last.uci.substring(2, 4)) }.getOrNull()
+                if (to != null) {
+                    append("\n- After the last move: ").append(CoachBoard.squareFacts(board, CoachBoard.squareName(to)))
+                }
+            }
+            val askedSquares = Regex("(?i)\\b[a-h][1-8]\\b").findAll(question)
+                .map { it.value.lowercase() }.distinct().take(4).toList()
+            if (askedSquares.isNotEmpty()) {
+                append("\n- Verified square facts in the current position for squares named in the question:")
+                for (sq in askedSquares) {
+                    append("\n  - ").append(CoachBoard.squareFacts(board, sq))
+                }
+            }
+        }
+        val recent = history.takeLast(MAX_HISTORY)
+        val earlier = if (recent.isEmpty()) "" else buildString {
+            append("\nEarlier in this conversation (this is a live game chat; messages may be about earlier positions or general chess questions; keep them for continuity, but ground every board claim in the current facts; earlier Coach messages are context only, not verified facts - if one contradicts the facts above, correct it plainly instead of repeating it):\n")
+            for (message in recent) {
+                append(if (message.fromUser) "Player: " else "Coach: ")
+                append(message.text.take(500).replace('\n', ' ')).append('\n')
+            }
+        }
+        val header = buildString {
+            append("Game in progress: ").append(dossier.meta.white).append(" vs ").append(dossier.meta.black)
+                .append(" | result ").append(dossier.meta.result).append('\n')
+            append("Player: ").append(playerLine)
+        }
+        return buildString {
+            append("Here is the live game the player is playing right now.\n\n").append(header).append("\n\n")
+            append(focusBlock).append("\n")
+            append(earlier)
+            append("\nQuestion from the player: ").append(question.trim().take(MAX_QUESTION_CHARS)).append('\n')
+            append("How to answer:\n")
+            append("- ").append(modeRule).append('\n')
+            append("- Direct questions always get a direct answer, without quiz: a concrete question about chess, an opening, a rule or an idea; the player's own candidate move or reasoning (\"estou pensando em Nf6\", \"e se eu jogar ...?\" - check it against the facts and Stockfish and say whether it is good or bad and why); or an explicit request for the answer/analysis.\n")
+            append("- The tools already treat the current position as after_move (the position now), so analyze_line with no line evaluates the current position; call it before giving an evaluation, a verdict or an engine line not present in the facts.\n")
+            append("- The facts above are verified and exact: if they already answer the question, answer directly; call the tools only when you need something not listed.\n")
+            append("- Only name moves that are legal: in the legal-move lists, in an engine line returned by a tool, or in the moves already played. Before saying that any piece attacks, defends, watches or threatens a square, check the attack facts or call square_facts; if it is not there, do not say it. Never invent a piece, square, move, threat or reason for the engine's choice. \"You/your\" follows the player's color stated above. Respect the engine's facts and lines; mark your own coaching ideas as opinion. If the player challenges something, verify it first and do not just agree.\n")
+            append("- Write in the player's language, plain text, like a real coach texting a student: no markdown symbols, headings, tables, emojis or exclamation marks; name game moves with their move number and side as in the facts; numbered questions get the same numbers in order; options compared get one short line each starting with \"- \" and the move first. Start with the answer itself. Keep it short: quiz = at most 3 questions, one short line each; verdict = 3 to 5 short lines.\n")
+            append("- If something was not verified, close with one short honest line (e.g. \"Não chequei X; risco: ...\").")
         }
     }
 

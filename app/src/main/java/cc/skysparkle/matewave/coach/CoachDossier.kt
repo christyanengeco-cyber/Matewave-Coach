@@ -124,8 +124,9 @@ object CoachDossierBuilder {
     }
 
     /**
-     * Dossier of a game still in progress ("Vs Coach"), so the on-demand chat can talk about the
-     * moves already played. Marks and best moves are added as Stockfish finds them.
+     * Dossier of a game still in progress ("Vs Coach"), so the live chat can talk about the
+     * position now and the moves already played (possibly none yet). Marks and best moves are
+     * added as Stockfish finds them.
      */
     fun fromGame(
         startBoard: Board,
@@ -135,8 +136,7 @@ object CoachDossierBuilder {
         playerColor: PieceColor,
         whiteName: String = "White",
         blackName: String = "Black"
-    ): CoachDossier? {
-        if (sans.isEmpty()) return null
+    ): CoachDossier {
         val moves = ArrayList<CoachMove>(sans.size)
         var board = startBoard
         for ((index, san) in sans.withIndex()) {
@@ -177,7 +177,6 @@ object CoachDossierBuilder {
             )
             board = ChessEngine.applyMove(board, legal)
         }
-        if (moves.isEmpty()) return null
         return CoachDossier(
             meta = CoachGameMeta(white = whiteName, black = blackName, result = "*"),
             startFen = startBoard.toFen(),

@@ -24,8 +24,9 @@ object CoachChat {
         dossier: CoachDossier,
         ply: Int,
         system: String,
-        prompt: String
-    ): String = run(context, baseUrl, model, apiKey, dossier, ply, system, prompt).getOrElse { message ->
+        prompt: String,
+        reasoningEffort: String? = null
+    ): String = run(context, baseUrl, model, apiKey, dossier, ply, system, prompt, reasoningEffort).getOrElse { message ->
         context.getString(
             R.string.coach_text_err_answer,
             message ?: context.getString(R.string.coach_text_err_network)
@@ -52,7 +53,8 @@ object CoachChat {
         dossier: CoachDossier,
         ply: Int,
         system: String,
-        prompt: String
+        prompt: String,
+        reasoningEffort: String? = null
     ): Result<String> {
         val res = context.resources
         val tools = CoachTools.definitions()
@@ -62,27 +64,32 @@ object CoachChat {
         var calls = 0
         suspend fun step(): Result<CoachClient.Turn> {
             calls++
-            val result = CoachClient.turn(baseUrl, model, apiKey, messages, tools, temperature = 0.7, res = res)
+            val result = CoachClient.turn(
+                baseUrl, model, apiKey, messages, tools, temperature = 0.7,
+                reasoningEffort = reasoningEffort, res = res
+            )
             // A cancelled question (the player asked again) must stop here, not update the chat.
             val error = result.exceptionOrNull()
             if (error is CancellationException) throw error
             return result
         }
         var draft = ""
+        var draftReasoning: String? = null
         while (calls < MAX_MAIN_CALLS) {
             val turn = step().getOrElse { error -> return Result.failure(error) }
             if (turn.toolCalls.isEmpty()) {
                 draft = turn.content
+                draftReasoning = turn.reasoning
                 break
             }
-            messages.add(CoachClient.assistantToolMessage(turn.content, turn.toolCalls))
+            messages.add(CoachClient.assistantToolMessage(turn.content, turn.toolCalls, turn.reasoning))
             for (call in turn.toolCalls) {
                 messages.add(CoachClient.toolMessage(call, CoachTools.run(dossier, ply, call.name, call.arguments)))
             }
         }
         if (draft.isBlank()) return Result.failure(IllegalStateException())
         // Self-review: fix any unchecked claim before the answer reaches the player.
-        messages.add(CoachClient.message("assistant", draft))
+        messages.add(CoachClient.message("assistant", draft, draftReasoning))
         messages.add(CoachClient.message("user", CoachPrompts.selfReviewPrompt()))
         var reviewed = ""
         while (calls < MAX_TOTAL_CALLS) {
@@ -91,7 +98,7 @@ object CoachChat {
                 reviewed = turn.content
                 break
             }
-            messages.add(CoachClient.assistantToolMessage(turn.content, turn.toolCalls))
+            messages.add(CoachClient.assistantToolMessage(turn.content, turn.toolCalls, turn.reasoning))
             for (call in turn.toolCalls) {
                 messages.add(CoachClient.toolMessage(call, CoachTools.run(dossier, ply, call.name, call.arguments)))
             }
