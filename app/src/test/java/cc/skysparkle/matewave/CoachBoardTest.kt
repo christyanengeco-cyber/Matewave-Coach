@@ -221,4 +221,16 @@ class CoachBoardTest {
         val mate = CoachBoard.legalLine(Board.fromFen("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"))
         assertEquals("No legal moves (checkmate)", mate)
     }
+
+    @Test
+    fun coachVoiceMatchesTheChatCoachStyle() {
+        val system = CoachPrompts.system("Brazilian Portuguese")
+        assertTrue(system.contains("se eu fosse você"))
+        assertTrue(system.contains("Não chequei"))
+        assertTrue(system.contains("plain text"))
+        val prompt = CoachPrompts.chatPrompt(dossier(), 2, "qual lance?")
+        assertTrue(prompt.contains("real coach texting a student"))
+        assertTrue(prompt.contains("Se eu fosse você"))
+        assertTrue(prompt.contains("Não chequei"))
+    }
 }
